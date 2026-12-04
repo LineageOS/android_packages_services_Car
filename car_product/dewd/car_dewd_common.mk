@@ -15,7 +15,6 @@
 
 # TODO(b/432217693) remove StubCarLauncher once dedicated visibility barrier is present
 PRODUCT_PACKAGES += \
-    car-ui-lib-portrait-proxyplugin \
     StubCarLauncher
 
 PRODUCT_COPY_FILES += \
