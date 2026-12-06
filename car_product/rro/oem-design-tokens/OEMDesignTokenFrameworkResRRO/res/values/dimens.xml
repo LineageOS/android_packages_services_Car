@@ -42,12 +42,6 @@
     <!-- The size of the right icon. This size is used to down-sample the bitmaps for "large icon". -->
     <dimen name="notification_right_icon_size">@*android:dimen/car_touch_target_size</dimen>
 
-    <!-- The height of the header of a notification. -->
-    <dimen name="notification_header_height">58dp</dimen>
-
-    <!-- The absolute size of the notification expand icon. -->
-    <dimen name="notification_header_expand_icon_size">55dp</dimen>
-
     <!-- The top padding for the notification expand button. -->
     <dimen name="notification_expand_button_padding_top">0dp</dimen>
 
@@ -57,20 +51,8 @@
     <!-- The margins before the start of the app name in the header. -->
     <dimen name="notification_header_app_name_margin_start">@*android:dimen/notification_header_separating_margin</dimen>
 
-    <!-- Top margin to accommodate for the header before the notification content. This value
-         is 8dp smaller than the notification_header_height to bring the text closer. Otherwise,
-         spacing in the font itself makes the space look too large. -->
-    <dimen name="notification_content_margin_top">55dp</dimen>
-
     <!-- The bottom margin after the notification content.-->
     <dimen name="notification_content_margin_bottom">24dp</dimen>
-
-    <!-- The margin on the start of the content view. This value should match card keyline1. -->
-    <dimen name="notification_content_margin_start">24dp</dimen>
-
-    <!-- The margin on the end of the content view. Keep in sync with
-         notification_content_plus_picture_margin! -->
-    <dimen name="notification_content_margin_end">52dp</dimen>
 
     <!-- The margin on the end of the content view with a picture. This value is the size of
          the right icon (64dp) + notification_content_margin_end + 16dp. -->
@@ -89,12 +71,6 @@
     <!-- Size of smaller notification text (see TextAppearance.StatusBar.EventContent.Line2,
          Info, Time). -->
     <dimen name="notification_subtext_size">@*android:dimen/notification_text_size</dimen>
-
-    <!-- The margin on top of the text of the notification. -->
-    <dimen name="notification_text_margin_top">0dp</dimen>
-
-    <!-- The height of the notification action list. -->
-    <dimen name="notification_action_list_height">76dp</dimen>
 
     <!-- The size of the media actions in the media notification. -->
     <dimen name="media_notification_action_button_size">36dp</dimen>
@@ -184,13 +160,22 @@
     <!-- Horizontal padding for the SeekBar.-->
     <dimen name="car_seekbar_horizontal_padding">24dp</dimen>
     <!-- The SeekBar track height.-->
-    <dimen name="car_seekbar_track_height">24dp</dimen>
+    <dimen name="car_seekbar_track_height">8dp</dimen>
     <!-- Vertical padding that extends the touch area for the SeekBar. -->
     <dimen name="car_seekbar_track_vertical_padding">26dp</dimen>
     <!-- The stroke with of the ring around the SeekBar thumb when selected. -->
     <dimen name="car_seekbar_thumb_selected_stroke_width">8dp</dimen>
     <!-- The size of the SeekBar thumb. -->
-    <dimen name="car_seekbar_thumb_size">68dp</dimen>
+    <dimen name="car_seekbar_thumb_size">36dp</dimen>
+    <dimen name="car_seekbar_thumb_width">8dp</dimen>
+    <dimen name="car_seekbar_thumb_height">36dp</dimen>
+    <dimen name="car_seekbar_thumb_radius">4dp</dimen>
+    <dimen name="car_seekbar_track_radius">8dp</dimen>
+    <dimen name="car_seekbar_gap">8dp</dimen>
+    <dimen name="car_seekbar_thumb_full_width">24dp</dimen>
+    <dimen name="car_seekbar_padding_top">16dp</dimen>
+    <dimen name="car_seekbar_thumb_pressed_width">12dp</dimen>
+    <dimen name="car_seekbar_thumb_pressed_height">54dp</dimen>
 
     <!-- Sets the Theme android:disabledAlpha value -->
     <dimen name="car_disabled_alpha">0.35</dimen>
@@ -203,4 +188,5 @@
     <dimen name="car_alert_dialog_icon_size">64dp</dimen>
     <dimen name="car_alert_dialog_button_spacing">16dp</dimen>
     <dimen name="car_alert_dialog_button_height">88dp</dimen>
+    <dimen name="toast_corner_radius">48dp</dimen>
 </resources>

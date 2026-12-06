@@ -18,12 +18,19 @@ package com.android.car.obd2.test;
 
 import static com.android.car.obd2.test.Utils.concatIntArrays;
 import static com.android.car.obd2.test.Utils.stringsToIntArray;
-import static org.junit.Assert.*;
+
+import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
+import static com.google.common.truth.OptionalSubject.optionals;
+
+import com.google.common.truth.Truth8;
 
 import com.android.car.obd2.Obd2Command;
 import com.android.car.obd2.Obd2Connection;
-import java.util.Optional;
+
 import org.junit.Test;
+
+import java.util.Optional;
 
 public class Obd2CommandTest {
     private static final String[] EXPECTED_INIT_COMMANDS =
@@ -63,15 +70,14 @@ public class Obd2CommandTest {
         Obd2Connection obd2Connection = new Obd2Connection(transport);
         Obd2Command<Integer> commandObject =
                 Obd2Command.getLiveFrameCommand(Obd2Command.getIntegerCommand(pid));
-        assertNotNull(commandObject);
+        assertThat(commandObject).isNotNull();
         Optional<Integer> receivedResponse = Optional.empty();
         try {
             receivedResponse = commandObject.run(obd2Connection);
         } catch (Exception e) {
-            assertTrue("live frame command " + pid + " caused an exception: " + e, false);
+            assertWithMessage("live frame command " + pid + " caused an exception: " + e).fail();
         }
-        assertTrue("live frame contains a response", receivedResponse.isPresent());
-        assertEquals(expectedResponse, (int) receivedResponse.get());
+        Truth8.assertThat(receivedResponse).hasValue(expectedResponse);
     }
 
     void checkLiveFrameFloatCommand(int pid, String responseBytes, float expectedResponse) {
@@ -91,15 +97,20 @@ public class Obd2CommandTest {
         Obd2Connection obd2Connection = new Obd2Connection(transport);
         Obd2Command<Float> commandObject =
                 Obd2Command.getLiveFrameCommand(Obd2Command.getFloatCommand(pid));
-        assertNotNull(commandObject);
+        assertThat(commandObject).isNotNull();
         Optional<Float> receivedResponse = Optional.empty();
         try {
             receivedResponse = commandObject.run(obd2Connection);
         } catch (Exception e) {
-            assertTrue("live frame command " + pid + " caused an exception: " + e, false);
+            assertWithMessage("live frame command " + pid + " caused an exception: " + e).fail();
         }
-        assertTrue("live frame contains a response", receivedResponse.isPresent());
-        assertEquals(expectedResponse, (float) receivedResponse.get(), FLOAT_EQUALITY_DELTA);
+        assertWithMessage("live frame contains a response")
+                .about(optionals())
+                .that(receivedResponse)
+                .isPresent();
+        assertThat(receivedResponse.get())
+                .isWithin(FLOAT_EQUALITY_DELTA)
+                .of(expectedResponse);
     }
 
     void checkFreezeFrameIntCommand(int pid, String responseBytes, int expectedResponse) {
@@ -119,15 +130,14 @@ public class Obd2CommandTest {
         Obd2Connection obd2Connection = new Obd2Connection(transport);
         Obd2Command<Integer> commandObject =
                 Obd2Command.getFreezeFrameCommand(Obd2Command.getIntegerCommand(pid), 0x1);
-        assertNotNull(commandObject);
+        assertThat(commandObject).isNotNull();
         Optional<Integer> receivedResponse = Optional.empty();
         try {
             receivedResponse = commandObject.run(obd2Connection);
         } catch (Exception e) {
-            assertTrue("freeze frame command " + pid + " caused an exception: " + e, false);
+            assertWithMessage("freeze frame command " + pid + " caused an exception: " + e).fail();
         }
-        assertTrue("freeze frame contains a response", receivedResponse.isPresent());
-        assertEquals(expectedResponse, (int) receivedResponse.get());
+        Truth8.assertThat(receivedResponse).hasValue(expectedResponse);
     }
 
     void checkFreezeFrameFloatCommand(int pid, String responseBytes, float expectedResponse) {
@@ -147,15 +157,20 @@ public class Obd2CommandTest {
         Obd2Connection obd2Connection = new Obd2Connection(transport);
         Obd2Command<Float> commandObject =
                 Obd2Command.getFreezeFrameCommand(Obd2Command.getFloatCommand(pid), 0x1);
-        assertNotNull(commandObject);
+        assertThat(commandObject).isNotNull();
         Optional<Float> receivedResponse = Optional.empty();
         try {
             receivedResponse = commandObject.run(obd2Connection);
         } catch (Exception e) {
-            assertTrue("freeze frame command " + pid + " caused an exception: " + e, false);
+            assertWithMessage("freeze frame command " + pid + " caused an exception: " + e).fail();
         }
-        assertTrue("freeze frame contains a response", receivedResponse.isPresent());
-        assertEquals(expectedResponse, (float) receivedResponse.get(), FLOAT_EQUALITY_DELTA);
+        assertWithMessage("freeze frame contains a response")
+                .about(optionals())
+                .that(receivedResponse)
+                .isPresent();
+        assertThat(receivedResponse.get())
+                .isWithin(FLOAT_EQUALITY_DELTA)
+                .of(expectedResponse);
     }
 
     void checkCommand(int pid, String responseBytes, int expectedResponse) {

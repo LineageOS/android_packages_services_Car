@@ -32,6 +32,7 @@ namespace powerpolicy {
 using ::aidl::android::frameworks::automotive::powerpolicy::CarPowerPolicy;
 using ::aidl::android::frameworks::automotive::powerpolicy::PowerComponent;
 
+using ::testing::UnorderedElementsAre;
 using ::testing::UnorderedElementsAreArray;
 
 namespace {
@@ -188,6 +189,46 @@ TEST_F(PowerComponentHandlerTest, TestApplyPowerPolicy_change_policies_with_cust
     expectedPolicy.get()->disabledCustomComponents = {CUSTOM_COMPONENT_ID_1002};
 
     ASSERT_NO_FATAL_FAILURE(assertEqual(handler.getAccumulatedPolicy(), expectedPolicy));
+}
+
+TEST_F(PowerComponentHandlerTest, TestApplyPowerPolicy_returnsChangedComponents) {
+    // 1. Apply initial policy: Enable WIFI and AUDIO, and custom component 1000.
+    CarPowerPolicyPtr policy1 =
+            createPolicy("test_policy1", {PowerComponent::WIFI, PowerComponent::AUDIO}, {},
+                         {CUSTOM_COMPONENT_ID_1000}, {});
+    auto [accumulatedPolicy1, changedComponents1, changedCustomComponents1] =
+            handler.applyPowerPolicy(policy1);
+    // WIFI and AUDIO change from disabled (initial state) to enabled.
+    EXPECT_THAT(changedComponents1,
+                UnorderedElementsAre(PowerComponent::WIFI, PowerComponent::AUDIO));
+    // Custom component 1000 changes from not present to enabled.
+    EXPECT_THAT(changedCustomComponents1,
+                UnorderedElementsAre(CUSTOM_COMPONENT_ID_1000));
+
+    // 2. Apply second policy: Disable WIFI, keep AUDIO enabled, enable DISPLAY,
+    // disable custom 1000, enable custom 1002.
+    CarPowerPolicyPtr policy2 =
+            createPolicy("test_policy2", {PowerComponent::DISPLAY}, {PowerComponent::WIFI},
+                         {CUSTOM_COMPONENT_ID_1002}, {CUSTOM_COMPONENT_ID_1000});
+    auto [accumulatedPolicy2, changedComponents2, changedCustomComponents2] =
+            handler.applyPowerPolicy(policy2);
+    // WIFI changes (enabled -> disabled), DISPLAY changes (disabled -> enabled).
+    // AUDIO remains enabled, so it is not included in changedComponents.
+    EXPECT_THAT(changedComponents2,
+                UnorderedElementsAre(PowerComponent::WIFI, PowerComponent::DISPLAY));
+    // Custom 1000 changes (enabled -> disabled), Custom 1002 changes (not present -> enabled).
+    EXPECT_THAT(changedCustomComponents2,
+                UnorderedElementsAre(CUSTOM_COMPONENT_ID_1000, CUSTOM_COMPONENT_ID_1002));
+
+    // 3. Apply a redundant policy that doesn't change any states.
+    CarPowerPolicyPtr policy3 =
+            createPolicy("test_policy3", {PowerComponent::DISPLAY}, {PowerComponent::WIFI},
+                         {CUSTOM_COMPONENT_ID_1002}, {CUSTOM_COMPONENT_ID_1000});
+    auto [accumulatedPolicy3, changedComponents3, changedCustomComponents3] =
+            handler.applyPowerPolicy(policy3);
+    // No components changed state, so the returned sets should be empty.
+    EXPECT_TRUE(changedComponents3.empty());
+    EXPECT_TRUE(changedCustomComponents3.empty());
 }
 
 }  // namespace powerpolicy

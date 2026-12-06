@@ -17,6 +17,7 @@
 package android.car.app;
 
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 
@@ -25,8 +26,10 @@ import java.util.List;
 /**
  * This class provides the required configuration to create a {@link RemoteCarRootTaskView}.
  *
- * @hide
+ * @deprecated Use <a href="https://source.android.com/docs/automotive/scalableui">Scalable UI</a> instead.
  */
+@Deprecated
+@Hide
 public final class RemoteCarRootTaskViewConfig {
     private static final String TAG = RemoteCarRootTaskViewConfig.class.getSimpleName();
 
@@ -59,9 +62,8 @@ public final class RemoteCarRootTaskViewConfig {
 
     /**
      * A builder class for {@link RemoteCarRootTaskViewConfig}.
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private int mDisplayId;
 

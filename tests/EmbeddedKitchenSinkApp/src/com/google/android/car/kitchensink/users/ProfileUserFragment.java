@@ -462,7 +462,7 @@ public class ProfileUserFragment extends Fragment {
             builder.append(displayId);
             builder.append(",");
             DisplayAddress address = disp.getAddress();
-            if (address instanceof  DisplayAddress.Physical) {
+            if (address instanceof DisplayAddress.StablePhysical) {
                 builder.append("P,");
             }
             builder.append(address);

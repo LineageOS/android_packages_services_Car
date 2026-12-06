@@ -269,7 +269,7 @@ protected:
         mMockVehicle = SharedRefBase::make<NiceMock<MockVehicle>>();
         mMockVhalClient = std::make_shared<NiceMock<MockVhalClient>>(mMockVehicle);
         mMockHidlServiceManager = sp<MockHidlServiceManager>::make();
-        mMockDeathRegistrationWrapper = sp<MockAIBinderDeathRegistrationWrapper>::make();
+        mMockDeathRegistrationWrapper = std::make_shared<MockAIBinderDeathRegistrationWrapper>();
         mSupportedVehicleProperties = {VehicleProperty::VHAL_HEARTBEAT};
         mNotSupportedVehicleProperties = {VehicleProperty::WATCHDOG_ALIVE,
                                           VehicleProperty::WATCHDOG_TERMINATED_PROCESS};
@@ -291,7 +291,7 @@ protected:
 
     void TearDown() override {
         terminateService();
-        mMockDeathRegistrationWrapper.clear();
+        mMockDeathRegistrationWrapper.reset();
         mMockHidlServiceManager.clear();
         mMockVhalClient.reset();
         mMockVehicle.reset();
@@ -386,7 +386,7 @@ protected:
     // Expect the requestAidlVhalPid call from the implementation on registering CarWatchdogService
     // and mimic CarWatchdogService response by posting the onAidlVhalPidFetched call on the looper.
     void expectRequestAidlVhalPidAndRespond(
-            const sp<MockWatchdogServiceHelper>& mockServiceHelper) {
+            const std::shared_ptr<MockWatchdogServiceHelper>& mockServiceHelper) {
         EXPECT_CALL(*mockServiceHelper, requestAidlVhalPid()).WillOnce([&]() {
             mHandlerLooper->sendMessageDelayed(kTestVhalPidCachingRetryDelayNs.count() / 2,
                                                mMessageHandler,
@@ -439,7 +439,7 @@ protected:
     std::shared_ptr<NiceMock<MockVhalClient>> mMockVhalClient;
     std::shared_ptr<NiceMock<MockVehicle>> mMockVehicle;
     sp<MockHidlServiceManager> mMockHidlServiceManager;
-    sp<MockAIBinderDeathRegistrationWrapper> mMockDeathRegistrationWrapper;
+    std::shared_ptr<MockAIBinderDeathRegistrationWrapper> mMockDeathRegistrationWrapper;
     std::vector<VehicleProperty> mSupportedVehicleProperties;
     std::vector<VehicleProperty> mNotSupportedVehicleProperties;
     std::shared_ptr<MockPackageInfoResolver> mMockPackageInfoResolver;
@@ -566,7 +566,8 @@ private:
 };
 
 void WatchdogProcessServiceTest::setupMockCarServiceAndWaitForAidlVhalPidFetched() {
-    sp<MockWatchdogServiceHelper> mockServiceHelper = sp<MockWatchdogServiceHelper>::make();
+    std::shared_ptr<MockWatchdogServiceHelper> mockServiceHelper =
+            std::make_shared<MockWatchdogServiceHelper>();
 
     std::shared_ptr<MockCarWatchdogServiceForSystem> mockService =
             SharedRefBase::make<MockCarWatchdogServiceForSystem>();
@@ -662,7 +663,8 @@ TEST_F(WatchdogProcessServiceTest, TestHandleClientBinderDeath) {
 }
 
 TEST_F(WatchdogProcessServiceTest, TestRegisterCarWatchdogService) {
-    sp<MockWatchdogServiceHelper> mockServiceHelper = sp<MockWatchdogServiceHelper>::make();
+    std::shared_ptr<MockWatchdogServiceHelper> mockServiceHelper =
+            std::make_shared<MockWatchdogServiceHelper>();
 
     std::shared_ptr<MockCarWatchdogServiceForSystem> mockService =
             SharedRefBase::make<MockCarWatchdogServiceForSystem>();
@@ -811,7 +813,8 @@ TEST_F(WatchdogProcessServiceTest, TestTellDumpFinished) {
 }
 
 TEST_F(WatchdogProcessServiceTest, TestCacheAidlVhalPidFromCarWatchdogService) {
-    sp<MockWatchdogServiceHelper> mockServiceHelper = sp<MockWatchdogServiceHelper>::make();
+    std::shared_ptr<MockWatchdogServiceHelper> mockServiceHelper =
+            std::make_shared<MockWatchdogServiceHelper>();
 
     std::shared_ptr<MockCarWatchdogServiceForSystem> mockService =
             SharedRefBase::make<MockCarWatchdogServiceForSystem>();
@@ -833,7 +836,8 @@ TEST_F(WatchdogProcessServiceTest, TestCacheAidlVhalPidFromCarWatchdogService) {
 }
 
 TEST_F(WatchdogProcessServiceTest, TestFailsCacheAidlVhalPidWithNoCarWatchdogServiceResponse) {
-    sp<MockWatchdogServiceHelper> mockServiceHelper = sp<MockWatchdogServiceHelper>::make();
+    std::shared_ptr<MockWatchdogServiceHelper> mockServiceHelper =
+            std::make_shared<MockWatchdogServiceHelper>();
 
     std::shared_ptr<MockCarWatchdogServiceForSystem> mockService =
             SharedRefBase::make<MockCarWatchdogServiceForSystem>();
@@ -868,7 +872,8 @@ TEST_F(WatchdogProcessServiceTest, TestNoCacheAidlVhalPidWithUnsupportedVhalHear
 
     startService();
 
-    sp<MockWatchdogServiceHelper> mockServiceHelper = sp<MockWatchdogServiceHelper>::make();
+    std::shared_ptr<MockWatchdogServiceHelper> mockServiceHelper =
+            std::make_shared<MockWatchdogServiceHelper>();
     std::shared_ptr<MockCarWatchdogServiceForSystem> mockService =
             SharedRefBase::make<MockCarWatchdogServiceForSystem>();
     const auto binder = mockService->asBinder();

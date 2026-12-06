@@ -31,9 +31,10 @@ namespace watchdog {
 class MockPackageInfoResolver : public PackageInfoResolverInterface {
 public:
     MockPackageInfoResolver() {}
-    MOCK_METHOD(android::base::Result<void>, initWatchdogServiceHelperBase,
-                (const android::sp<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase),
-                (override));
+    MOCK_METHOD(
+            android::base::Result<void>, initWatchdogServiceHelperBase,
+            (const std::shared_ptr<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase),
+            (override));
     MOCK_METHOD(void, asyncFetchPackageNamesForUids,
                 (const std::vector<uid_t>&,
                  const std::function<void(std::unordered_map<uid_t, std::string>)>&),

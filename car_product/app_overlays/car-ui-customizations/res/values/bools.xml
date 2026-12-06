@@ -18,5 +18,7 @@
     <!-- Whether two action switch preference's secondary action focus should outline the switch-->
     <!-- true outlines switch, false outlines surrounding container (car_ui_secondary_action) -->
     <bool name="car_ui_preference_two_action_switch_widget_focusable">true</bool>
+    <!-- Specifies that the app theme has a light background with dark text on top -->
+    <bool name="car_ui_is_light_theme">true</bool>
 </resources>
 

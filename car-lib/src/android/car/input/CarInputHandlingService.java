@@ -19,6 +19,7 @@ import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DE
 
 import android.annotation.CallSuper;
 import android.annotation.MainThread;
+import android.annotation.RemovedFromApi;
 import android.annotation.SystemApi;
 import android.app.Service;
 import android.car.Car;
@@ -55,11 +56,8 @@ import java.lang.ref.WeakReference;
  *
  * @deprecated No longer needed after the new Car Input API was introduced (see
  *         {@link CarInputManager} for more details).
- *
- * @removed
- *
- * @hide
  */
+@RemovedFromApi
 @SystemApi
 @Deprecated
 @ExcludeFromCodeCoverageGeneratedReport(reason = DEPRECATED_CODE)

@@ -26,10 +26,9 @@ import java.util.List;
  * should always be in sync with IOemCarAudioFocusService. Oem will implement
  * OemCarAudioFocusServiceInterface which would be used by OemCarAudioFocusService.
  */
+
 /**
  * Interface for Audio focus for OEM Service.
- *
- * @hide
  */
 @SystemApi
 public interface OemCarAudioFocusService extends OemCarServiceComponent {

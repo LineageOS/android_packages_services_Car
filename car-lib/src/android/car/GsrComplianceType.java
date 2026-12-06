@@ -15,6 +15,7 @@
  */
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -35,7 +36,7 @@ public final class GsrComplianceType {
      */
     public static final int GSR_COMPLIANCE_TYPE_REQUIRED_V1 = 1;
 
-    /** @hide */
+    @Hide
     @IntDef({
         GSR_COMPLIANCE_TYPE_NOT_REQUIRED,
         GSR_COMPLIANCE_TYPE_REQUIRED_V1

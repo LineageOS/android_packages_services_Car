@@ -68,7 +68,7 @@ public:
     }
 
     // Returns the WatchdogServiceHelperBase instance.
-    const android::sp<WatchdogServiceHelperBaseInterface>& getWatchdogServiceHelperBase() {
+    const std::shared_ptr<WatchdogServiceHelperBaseInterface>& getWatchdogServiceHelperBase() {
         return mWatchdogServiceHelperBase;
     }
 
@@ -80,7 +80,7 @@ private:
     android::sp<IoOveruseMonitorBaseInterface> mIoOveruseMonitorBase;
     std::shared_ptr<WatchdogBinderMediatorInterface> mWatchdogBinderMediatorBase;
     android::sp<WatchdogPerfServiceBaseInterface> mWatchdogPerfServiceBase;
-    android::sp<WatchdogServiceHelperBaseInterface> mWatchdogServiceHelperBase;
+    std::shared_ptr<WatchdogServiceHelperBaseInterface> mWatchdogServiceHelperBase;
 };
 
 }  // namespace watchdog

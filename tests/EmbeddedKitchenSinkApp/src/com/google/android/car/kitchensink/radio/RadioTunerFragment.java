@@ -19,7 +19,6 @@ package com.google.android.car.kitchensink.radio;
 import android.annotation.Nullable;
 import android.app.NotificationChannel;
 import android.content.Context;
-import android.hardware.radio.Flags;
 import android.hardware.radio.ProgramList;
 import android.hardware.radio.ProgramSelector;
 import android.hardware.radio.RadioAlert;
@@ -318,9 +317,7 @@ public class RadioTunerFragment extends Fragment {
         public void onProgramInfoChanged(RadioManager.ProgramInfo info) {
             setProgramInfo(info);
             setTuningStatus(info);
-            if (Flags.hdRadioEmergencyAlertSystem()) {
-                handleRadioAlert(info);
-            }
+            handleRadioAlert(info);
         }
 
         @Override
@@ -355,9 +352,6 @@ public class RadioTunerFragment extends Fragment {
                     new ProgramInfoExt.ProgramInfoComparator();
             list.sort(selectorComparator);
             mProgramInfoAdapter.updateProgramInfos(list.toArray(new RadioManager.ProgramInfo[0]));
-            if (!Flags.hdRadioEmergencyAlertSystem()) {
-                return;
-            }
             for (int i = 0; i < list.size(); i++) {
                 handleRadioAlert(list.get(i));
             }

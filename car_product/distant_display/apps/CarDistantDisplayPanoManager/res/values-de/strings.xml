@@ -18,7 +18,7 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_name" msgid="8781877640168164420">"Pano Manager"</string>
-    <string name="reorder_text" msgid="7608420601224723391">"Reihenfolge per Drag‑and‑drop ändern"</string>
+    <string name="reorder_text" msgid="7608420601224723391">"Reihenfolge per Drag and Drop ändern"</string>
     <string name="add_replace_button" msgid="2626543395053145392">"Hinzufügen oder ersetzen"</string>
     <string name="done_button" msgid="3285551876610127365">"Fertig"</string>
 </resources>

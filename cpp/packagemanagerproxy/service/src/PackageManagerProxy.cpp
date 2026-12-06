@@ -23,8 +23,6 @@
 #include <log/log.h>
 #include <utils/Looper.h>
 
-#include <android_car_feature.h>
-
 #include <sstream>
 
 namespace google {
@@ -48,12 +46,6 @@ using ::ndk::ScopedAStatus;
 }  // namespace
 
 Result<void> PackageManagerProxy::init() {
-    // If the feature flag is not enabled, do not initialize the service
-    if (!android::car::feature::package_manager_extensions_for_sdv()) {
-        ALOGI("Flag package_manager_extensions_for_sdv disabled, disabling service");
-        return {};
-    }
-
     const auto instanceName = std::string(IPackageManagerProxy::descriptor) + "/default";
     const binder_exception_t err =
             AServiceManager_addService(this->asBinder().get(), instanceName.data());

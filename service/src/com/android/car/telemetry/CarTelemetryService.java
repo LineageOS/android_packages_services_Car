@@ -25,6 +25,7 @@ import static android.car.telemetry.CarTelemetryManager.STATUS_GET_METRICS_CONFI
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DUMP_INFO;
 
+import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -39,6 +40,7 @@ import android.car.telemetry.ICarTelemetryService;
 import android.car.telemetry.TelemetryProto;
 import android.car.telemetry.TelemetryProto.TelemetryError;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.ParcelFileDescriptor;
@@ -46,6 +48,7 @@ import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.Log;
 import android.util.proto.ProtoOutputStream;
 
@@ -113,7 +116,7 @@ public class CarTelemetryService extends ICarTelemetryService.Stub implements Ca
     private final CarPowerManagementService mCarPowerManagementService;
     private final CarPropertyService mCarPropertyService;
     private final Dependencies mDependencies;
-    private final HandlerThread mTelemetryThread = CarServiceUtils.getHandlerThread(
+    private final HandlerThread mTelemetryThread = CarServiceUtils.acquireHandlerThread(
             HANDLER_THREAD_NAME);
     private final Handler mTelemetryHandler = new Handler(mTelemetryThread.getLooper());
     private final UidPackageMapper mUidMapper;
@@ -355,13 +358,62 @@ public class CarTelemetryService extends ICarTelemetryService.Stub implements Ca
      * @param callback          to send status code to CarTelemetryManager.
      */
     @Override
-    public void addMetricsConfig(@NonNull String metricsConfigName, @NonNull byte[] config,
+    public void addMetricsConfig(
+            @NonNull String metricsConfigName,
+            @NonNull byte[] config,
             @NonNull ResultReceiver callback) {
         mContext.enforceCallingOrSelfPermission(
                 Car.PERMISSION_USE_CAR_TELEMETRY_SERVICE, "addMetricsConfig");
+        TelemetryProto.MetricsConfig metricsConfig;
+        try {
+            metricsConfig = TelemetryProto.MetricsConfig.parseFrom(config);
+        } catch (InvalidProtocolBufferException e) {
+            Slogf.e(CarLog.TAG_TELEMETRY, "Failed to parse MetricsConfig.", e);
+            callback.send(STATUS_ADD_METRICS_CONFIG_PARSE_FAILED, null);
+            return;
+        }
+
+        boolean checkedConnectivity = false;
+        boolean checkedStats = false;
+        ArraySet<String> checkedPropertyPermissions = new ArraySet<>();
+        for (TelemetryProto.Subscriber subscriber : metricsConfig.getSubscribersList()) {
+            if (subscriber.hasPublisher()) {
+                TelemetryProto.Publisher publisher = subscriber.getPublisher();
+                if (!checkedConnectivity && publisher.hasConnectivity()) {
+                    mContext.enforceCallingOrSelfPermission(
+                            Manifest.permission.READ_NETWORK_USAGE_HISTORY,
+                            "addMetricsConfig with ConnectivityPublisher");
+                    mContext.enforceCallingOrSelfPermission(
+                            Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+                            "addMetricsConfig with ConnectivityPublisher");
+                    checkedConnectivity = true;
+                }
+                if (!checkedStats && publisher.hasStats()) {
+                    mContext.enforceCallingOrSelfPermission(
+                            Manifest.permission.DUMP, "addMetricsConfig with StatsPublisher");
+                    mContext.enforceCallingOrSelfPermission(
+                            Manifest.permission.PACKAGE_USAGE_STATS,
+                            "addMetricsConfig with StatsPublisher");
+                    checkedStats = true;
+                }
+                if (publisher.hasVehicleProperty()) {
+                    int propertyId = publisher.getVehicleProperty().getVehiclePropertyId();
+                    String readPermission = mCarPropertyService.getReadPermission(propertyId);
+                    if (readPermission != null && checkedPropertyPermissions.add(readPermission)) {
+                        mContext.enforceCallingOrSelfPermission(
+                                readPermission, "addMetricsConfig with VehiclePropertyPublisher");
+                    }
+                }
+            }
+        }
+
+        boolean hasInteractAcrossUsersFull = mContext.checkCallingOrSelfPermission(
+                Manifest.permission.INTERACT_ACROSS_USERS_FULL)
+                == PackageManager.PERMISSION_GRANTED;
         mTelemetryHandler.post(() -> {
             mTelemetryThreadTraceLog.traceBegin("addMetricsConfig");
-            int status = addMetricsConfigInternal(metricsConfigName, config);
+            int status = addMetricsConfigInternal(
+                    metricsConfigName, metricsConfig, hasInteractAcrossUsersFull);
             callback.send(status, null);
             mTelemetryThreadTraceLog.traceEnd();
         });
@@ -369,15 +421,22 @@ public class CarTelemetryService extends ICarTelemetryService.Stub implements Ca
 
     /** Adds the MetricsConfig and returns the status. */
     private int addMetricsConfigInternal(
-            @NonNull String metricsConfigName, @NonNull byte[] config) {
+            @NonNull String metricsConfigName,
+            @NonNull TelemetryProto.MetricsConfig metricsConfig,
+            boolean hasInteractAcrossUsersFull) {
         Slogf.d(CarLog.TAG_TELEMETRY,
                 "Adding metrics config: " + metricsConfigName + " to car telemetry service");
-        TelemetryProto.MetricsConfig metricsConfig;
-        try {
-            metricsConfig = TelemetryProto.MetricsConfig.parseFrom(config);
-        } catch (InvalidProtocolBufferException e) {
-            Slogf.e(CarLog.TAG_TELEMETRY, "Failed to parse MetricsConfig.", e);
-            return STATUS_ADD_METRICS_CONFIG_PARSE_FAILED;
+
+        if (!hasInteractAcrossUsersFull) {
+            for (TelemetryProto.Subscriber subscriber : metricsConfig.getSubscribersList()) {
+                if (subscriber.hasPublisher()
+                        && subscriber.getPublisher().hasMemory()
+                        && subscriber.getPublisher().getMemory().getPackageNamesCount() > 0) {
+                    Slogf.e(CarLog.TAG_TELEMETRY, "INTERACT_ACROSS_USERS_FULL is required to use "
+                            + "package_names in MemoryPublisher.");
+                    return STATUS_ADD_METRICS_CONFIG_PARSE_FAILED;
+                }
+            }
         }
         if (metricsConfig.getName().length() == 0) {
             Slogf.e(CarLog.TAG_TELEMETRY, "MetricsConfig name cannot be an empty string");

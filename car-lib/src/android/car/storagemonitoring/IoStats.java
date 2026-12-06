@@ -17,6 +17,7 @@ package android.car.storagemonitoring;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.car.storagemonitoring.IoStatsEntry.Metrics;
 import android.os.Parcel;
@@ -37,8 +38,6 @@ import java.util.StringJoiner;
 
 /**
  * Delta of uid_io stats taken at a sample point.
- *
- * @hide
  *
  * @deprecated use {@link android.car.watchdog.CarWatchdogManager} and its related classes
  * for I/O related tasks.
@@ -71,9 +70,7 @@ public final class IoStats implements Parcelable {
         mUptimeTimestamp = in.readLong();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IoStats(JSONObject in) throws JSONException {
         mUptimeTimestamp = in.getInt("uptime");
         JSONArray statsArray = in.getJSONArray("stats");
@@ -89,9 +86,7 @@ public final class IoStats implements Parcelable {
         dest.writeLong(mUptimeTimestamp);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeToJson(JsonWriter jsonWriter) throws IOException {
         jsonWriter.beginObject();
         jsonWriter.name("uptime").value(mUptimeTimestamp);

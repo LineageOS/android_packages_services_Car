@@ -17,6 +17,7 @@
 package android.car.remoteaccess;
 
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcelable;
 
@@ -76,8 +77,8 @@ public final class RemoteTaskClientRegistrationInfo implements Parcelable {
      *   Locally unique identifier to specify the processor where the task execution will be done.
      * @param clientId
      *   Locally unique identifier to specify the remote task client.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public RemoteTaskClientRegistrationInfo(
             @NonNull String serviceId,
@@ -148,7 +149,7 @@ public final class RemoteTaskClientRegistrationInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ RemoteTaskClientRegistrationInfo(@NonNull android.os.Parcel in) {

@@ -15,10 +15,19 @@
   -->
 
 <overlay>
+    <item target="attr/oemColorPrimary" value="@attr/oemColorPrimary"/>
+    <item target="attr/oemColorOnPrimary" value="@attr/oemColorOnPrimary"/>
+    <item target="attr/oemColorOnSurface" value="@attr/oemColorOnSurface"/>
+    <item target="attr/oemColorSurfaceContainer" value="@attr/oemColorSurfaceContainer"/>
+    <item target="attr/oemColorSurfaceContainerHighest" value="@attr/oemColorSurfaceContainerHighest"/>
+    <item target="attr/oemColorSurface" value="@attr/oemColorSurface"/>
+    <item target="attr/oemColorOutline" value="@attr/oemColorOutline"/>
+
     <item target="layout/car_bottom_system_bar" value="@layout/car_passenger_bottom_system_bar"/>
 
     <item target="bool/config_enableTopSystemBar" value="false"/>
-    <item target="bool/config_enableScalableUI" value="false"/>
+    <item target="bool/config_enableBottomSystemBar" value="true"/>
+    <item target="bool/config_enableScalableUI" value="@bool/config_enableScalableUI"/>
     <item target="string/config_notificationPanelViewMediator" value="@string/config_notificationPanelViewMediator" />
 
     <item target="id/notifications" value="@id/notifications" />
@@ -30,6 +39,7 @@
     <item target="attr/intent" value="@attr/intent"/>
     <item target="attr/longIntent" value="@attr/longIntent"/>
     <item target="attr/componentNames" value="@attr/componentNames"/>
+    <item target="attr/panelNames" value="@attr/panelNames"/>
     <item target="attr/highlightWhenSelected" value="@attr/highlightWhenSelected"/>
     <item target="attr/categories" value="@attr/categories"/>
     <item target="attr/packages" value="@attr/packages"/>
@@ -76,25 +86,20 @@
     <item target="id/passenger_hvac" value="@id/passenger_hvac"/>
     <item target="id/hvac_decrease_button" value="@id/hvac_decrease_button"/>
     <item target="id/hvac_temperature_text" value="@id/hvac_temperature_text"/>
+    <item target="id/hvac_off_text" value="@id/hvac_off_text"/>
+    <item target="string/hvac_off" value="@string/hvac_off"/>
     <item target="id/hvac_increase_button" value="@id/hvac_increase_button"/>
     <item target="id/control_center_nav" value="@id/control_center_nav"/>
     <item target="string/system_bar_control_center_label" value="@string/system_bar_control_center_label"/>
+    <item target="string/config_homePanelVisibilities" value="@string/config_homePanelVisibilities"/>
     <item target="dimen/system_bar_button_size" value="@dimen/system_bar_button_size"/>
     <item target="dimen/system_bar_button_padding" value="@dimen/system_bar_button_padding"/>
 
 
     <!-- Passenger QuickControls related fields -->
-    <item target="color/system_bar_icon_selected_color" value="@color/system_bar_icon_selected_color"/>
-    <item target="color/system_bar_icon_color" value="@color/system_bar_icon_color"/>
-    <item target="color/system_bar_text_color_with_selection" value="@color/system_bar_text_color_with_selection"/>
-    <item target="color/system_bar_text_selected_color" value="@color/system_bar_text_selected_color"/>
-    <item target="color/system_bar_text_color" value="@color/system_bar_text_color"/>
-    <item target="color/car_user_switcher_add_user_background_color" value="@color/car_user_switcher_add_user_background_color"/>
     <item target="drawable/status_icon_background" value="@drawable/status_icon_background"/>
-    <item target="color/status_icon_selected_button_color" value="@color/status_icon_selected_button_color"/>
     <item target="dimen/system_bar_pill_radius" value="@dimen/system_bar_pill_radius"/>
     <item target="drawable/system_bar_pill_rotary_background" value="@drawable/system_bar_pill_rotary_background"/>
-    <item target="color/system_bar_background_pill_color" value="@color/system_bar_background_pill_color"/>
     <item target="drawable/car_quick_controls_pill_button_background" value="@drawable/car_quick_controls_pill_button_background"/>
     <item target="id/user_icon" value="@id/user_icon"/>
     <item target="id/user_name_text" value="@id/user_name_text"/>

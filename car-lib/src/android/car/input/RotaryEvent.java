@@ -17,6 +17,7 @@ package android.car.input;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -33,8 +34,6 @@ import java.util.Arrays;
  *
  * <p>A rotary input event can be either clockwise or counterclockwise and can contain more than 1
  * click. Each click has its own event time.
- *
- * @hide
  */
 @SystemApi
 @DataClass(
@@ -225,7 +224,7 @@ public final class RotaryEvent implements Parcelable {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ RotaryEvent(@NonNull Parcel in) {

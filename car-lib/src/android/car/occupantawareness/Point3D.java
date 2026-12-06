@@ -18,6 +18,7 @@ package android.car.occupantawareness;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -26,9 +27,8 @@ import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
 
 /**
  * A point in 3D space, in millimeters.
- *
- * @hide
  */
+@Hide
 public final class Point3D implements Parcelable {
     /** The x-component of the point. */
     public final double x;

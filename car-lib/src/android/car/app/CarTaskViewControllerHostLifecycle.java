@@ -17,6 +17,8 @@
 package android.car.app;
 
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.ArrayList;
@@ -27,9 +29,8 @@ import java.util.List;
  * This class represents a handle to the lifecycle of the host (container) that creates the
  * {@link CarTaskViewController}.
  * The container can be an activity, fragment, view or a window.
- *
- * @hide
  */
+@Hide
 public final class CarTaskViewControllerHostLifecycle {
     /** An interface for observing the lifecycle of the container (host). */
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)

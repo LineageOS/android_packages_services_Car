@@ -61,18 +61,20 @@ namespace internal {
 
 class WatchdogServiceHelperBasePeer : public RefBase {
 public:
-    explicit WatchdogServiceHelperBasePeer(const sp<WatchdogServiceHelperBase>& helper) :
+    explicit WatchdogServiceHelperBasePeer(
+            const std::shared_ptr<WatchdogServiceHelperBase>& helper) :
           mWatchdogServiceHelperBase(helper) {}
-    ~WatchdogServiceHelperBasePeer() { mWatchdogServiceHelperBase.clear(); }
+    ~WatchdogServiceHelperBasePeer() { mWatchdogServiceHelperBase.reset(); }
 
-    void init(const sp<AIBinderDeathRegistrationWrapperInterface>& deathRegistrationWrapper) {
+    void init(const std::shared_ptr<AIBinderDeathRegistrationWrapperInterface>&
+                      deathRegistrationWrapper) {
         mWatchdogServiceHelperBase->mDeathRegistrationWrapper = deathRegistrationWrapper;
     }
 
     void terminate() { mWatchdogServiceHelperBase->terminate(); }
 
 private:
-    sp<WatchdogServiceHelperBase> mWatchdogServiceHelperBase;
+    std::shared_ptr<WatchdogServiceHelperBase> mWatchdogServiceHelperBase;
 };
 
 }  // namespace internal
@@ -80,8 +82,8 @@ private:
 class WatchdogServiceHelperBaseTest : public ::testing::Test {
 protected:
     virtual void SetUp() {
-        mMockDeathRegistrationWrapper = sp<MockAIBinderDeathRegistrationWrapper>::make();
-        mWatchdogServiceHelperBase = sp<WatchdogServiceHelperBase>::make();
+        mMockDeathRegistrationWrapper = std::make_shared<MockAIBinderDeathRegistrationWrapper>();
+        mWatchdogServiceHelperBase = std::make_shared<WatchdogServiceHelperBase>();
         mWatchdogServiceHelperBasePeer =
                 sp<internal::WatchdogServiceHelperBasePeer>::make(mWatchdogServiceHelperBase);
         mMockCarWatchdogServiceForSystem = SharedRefBase::make<MockCarWatchdogServiceForSystem>();
@@ -96,9 +98,9 @@ protected:
         }
         mWatchdogServiceHelperBasePeer->terminate();
         mWatchdogServiceHelperBasePeer.clear();
-        mWatchdogServiceHelperBase.clear();
+        mWatchdogServiceHelperBase.reset();
 
-        mMockDeathRegistrationWrapper.clear();
+        mMockDeathRegistrationWrapper.reset();
         mMockCarWatchdogServiceForSystem.reset();
         mWatchdogServiceHelperBasePeer.clear();
     }
@@ -136,8 +138,8 @@ protected:
                 .Times(0);
     }
 
-    sp<WatchdogServiceHelperBase> mWatchdogServiceHelperBase;
-    sp<MockAIBinderDeathRegistrationWrapper> mMockDeathRegistrationWrapper;
+    std::shared_ptr<WatchdogServiceHelperBase> mWatchdogServiceHelperBase;
+    std::shared_ptr<MockAIBinderDeathRegistrationWrapper> mMockDeathRegistrationWrapper;
     std::shared_ptr<MockCarWatchdogServiceForSystem> mMockCarWatchdogServiceForSystem;
     sp<internal::WatchdogServiceHelperBasePeer> mWatchdogServiceHelperBasePeer;
 };

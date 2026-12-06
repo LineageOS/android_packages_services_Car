@@ -37,4 +37,16 @@
         android:layout_height="wrap_content"
         android:text="Start LaunchTestActivity1 in a new task with launch adjacent flag"/>
 
+    <Button
+        android:id="@+id/start_always_finishing_activity_new_task"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/start_always_finishing_activity_new_task"/>
+
+    <Button
+        android:id="@+id/start_always_crashing_activity_new_task"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/start_always_crashing_activity_new_task"/>
+
 </LinearLayout>

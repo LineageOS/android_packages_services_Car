@@ -17,7 +17,6 @@
 package com.android.car.evs;
 
 import static android.car.feature.Flags.FLAG_CAR_EVS_DEPRECATION;
-
 import static android.car.evs.CarEvsManager.ERROR_NONE;
 import static android.car.evs.CarEvsManager.ERROR_UNAVAILABLE;
 import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_UNLOCKED;
@@ -182,7 +181,7 @@ public final class CarEvsService extends android.car.evs.ICarEvsService.Stub
     private final Object mLock = new Object();
     private final ArraySet<IBinder> mSessionTokens = new ArraySet<>();
     private final boolean mIsEvsAvailable;
-    private final HandlerThread mStateMachineHandlerThread = CarServiceUtils.getHandlerThread(
+    private final HandlerThread mStateMachineHandlerThread = CarServiceUtils.acquireHandlerThread(
             STATE_MACHINE_HANDLER_THREAD_NAME);
     private final Handler mStateMachineHandler = new Handler(
             mStateMachineHandlerThread.getLooper());

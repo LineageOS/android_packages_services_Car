@@ -24,7 +24,6 @@ import android.view.View;
 
 /**
  * Provides access to a view {@link View} related hidden APIs.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class ViewHelper {

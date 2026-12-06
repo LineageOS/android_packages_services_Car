@@ -22,5 +22,5 @@
     <item
         android:state_enabled="false"
         android:color="?oemColorNeutralPalette40"/>
-    <item android:color="?oemColorSurfaceInverse"/>
+    <item android:color="?oemColorPrimary"/>
 </selector>

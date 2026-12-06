@@ -704,7 +704,7 @@ void EvsV4lCamera::forwardFrame(imageBuffer* pV4lBuff, void* pData[VIDEO_MAX_PLA
 
         ::android::base::unique_fd fd(
                 open(filename.data(), O_WRONLY | O_CREAT, S_IRUSR | S_IWUSR | S_IRGRP));
-        LOG(ERROR) << filename << ", " << fd;
+        LOG(ERROR) << filename << ", " << fd.get();
         if (fd == -1) {
             PLOG(ERROR) << "Failed to open a file, " << filename;
         } else {

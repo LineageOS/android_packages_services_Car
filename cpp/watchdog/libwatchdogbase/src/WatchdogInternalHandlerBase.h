@@ -33,6 +33,8 @@
 #include <utils/Errors.h>
 #include <utils/Vector.h>
 
+#include <memory>
+
 namespace android {
 namespace automotive {
 namespace watchdog {
@@ -60,7 +62,7 @@ public:
 class WatchdogInternalHandlerBase : public WatchdogInternalHandlerInterface {
 public:
     WatchdogInternalHandlerBase(
-            const android::sp<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
+            const std::shared_ptr<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
             const android::sp<WatchdogPerfServiceBaseInterface>& watchdogPerfServiceBase,
             const android::sp<IoOveruseMonitorBaseInterface>& ioOveruseMonitorBase) :
           mWatchdogServiceHelperBase(watchdogServiceHelperBase),
@@ -150,7 +152,7 @@ public:
                     userPackageIoUsageStats) override;
 
     void terminate() override {
-        mWatchdogServiceHelperBase.clear();
+        mWatchdogServiceHelperBase.reset();
         mWatchdogPerfServiceBase.clear();
         mIoOveruseMonitorBase.clear();
     }
@@ -166,7 +168,7 @@ protected:
             userid_t userId,
             const aidl::android::automotive::watchdog::internal::UserState& userState);
 
-    android::sp<WatchdogServiceHelperBaseInterface> mWatchdogServiceHelperBase;
+    std::shared_ptr<WatchdogServiceHelperBaseInterface> mWatchdogServiceHelperBase;
     android::sp<IoOveruseMonitorBaseInterface> mIoOveruseMonitorBase;
 
 private:

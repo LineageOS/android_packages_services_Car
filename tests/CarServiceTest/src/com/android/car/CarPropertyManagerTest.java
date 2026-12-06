@@ -51,7 +51,10 @@ import android.car.hardware.property.PropertyNotAvailableAndRetryException;
 import android.car.hardware.property.PropertyNotAvailableException;
 import android.car.hardware.property.VehicleHalStatusCode;
 import android.hardware.automotive.vehicle.HasSupportedValueInfo;
+import android.hardware.automotive.vehicle.IVehicleCallback;
 import android.hardware.automotive.vehicle.RawPropValues;
+import android.hardware.automotive.vehicle.SetValueRequest;
+import android.hardware.automotive.vehicle.SetValueRequests;
 import android.hardware.automotive.vehicle.VehicleArea;
 import android.hardware.automotive.vehicle.VehicleAreaConfig;
 import android.hardware.automotive.vehicle.VehicleAreaSeat;
@@ -243,6 +246,9 @@ public class CarPropertyManagerTest extends MockedCarTestBase {
     // It must be filtered out at car service layer.
     private static final int PROP_UNSUPPORTED =
             0x0100 | VehiclePropertyGroup.SYSTEM | VehiclePropertyType.INT32 | VehicleArea.GLOBAL;
+
+    private static final int PROP_WITH_NONE_ACCESS =
+            0x1601 | VehiclePropertyGroup.VENDOR | VehiclePropertyType.INT32 | VehicleArea.SEAT;
 
     private static final int DRIVER_SIDE_AREA_ID = VehicleAreaSeat.ROW_1_LEFT
             | VehicleAreaSeat.ROW_2_LEFT;
@@ -1883,6 +1889,46 @@ public class CarPropertyManagerTest extends MockedCarTestBase {
         assertThrows(SecurityException.class, () -> carPropertyValue.getPropertyVendorStatus());
     }
 
+    @Test
+    public void testRegisterCallback_dropsNoneArea() throws Exception {
+        // Initialize the value in VHAL for the readable area (PASSENGER_SIDE_AREA_ID)
+        VehiclePropValue propValue = new VehiclePropValue();
+        propValue.prop = PROP_WITH_NONE_ACCESS;
+        propValue.areaId = PASSENGER_SIDE_AREA_ID;
+        propValue.value = new RawPropValues();
+        propValue.value.int32Values = new int[] {42};
+
+        SetValueRequests requests = new SetValueRequests();
+        SetValueRequest request = new SetValueRequest();
+        request.value = propValue;
+        requests.payloads = new SetValueRequest[] {request};
+
+        IVehicleCallback mockCallback = mock(IVehicleCallback.class);
+        getAidlMockedVehicleHal().setValues(mockCallback, requests);
+        TestCallback callback =
+                new TestCallback(
+                        /* initValueCount= */ 1,
+                        /* changeEventCount= */ 0,
+                        /* errorEventCount= */ 0);
+
+        assertThat(
+                        mManager.registerCallback(
+                                callback,
+                                PROP_WITH_NONE_ACCESS,
+                                CarPropertyManager.SENSOR_RATE_ONCHANGE))
+                .isTrue();
+        try {
+            callback.assertRegisterCompleted();
+        } finally {
+            mManager.unregisterCallback(callback, PROP_WITH_NONE_ACCESS);
+        }
+
+        List<CarPropertyValue> initialValues = callback.getInitialValues();
+
+        assertThat(initialValues).hasSize(1);
+        assertThat(initialValues.get(0).getAreaId()).isEqualTo(PASSENGER_SIDE_AREA_ID);
+    }
+
     @Override
     protected void configureMockedHal() {
         PropertyHandler handler = new PropertyHandler();
@@ -1944,6 +1990,11 @@ public class CarPropertyManagerTest extends MockedCarTestBase {
         addAidlProperty(NULL_VALUE_PROP, handler);
         addAidlProperty(PROP_UNSUPPORTED, handler);
         addAidlProperty(PROP_ERROR_EVENT_NOT_AVAILABLE_DISABLED, handler);
+        addAidlProperty(PROP_WITH_NONE_ACCESS, handler)
+                .setChangeMode(CarPropertyConfig.VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE)
+                .setAccess(VehiclePropertyAccess.NONE)
+                .addAreaConfig(DRIVER_SIDE_AREA_ID, VehiclePropertyAccess.NONE)
+                .addAreaConfig(PASSENGER_SIDE_AREA_ID, VehiclePropertyAccess.READ);
 
         // Add properties for permission testing.
         addAidlProperty(SUPPORT_CUSTOM_PERMISSION, handler).setConfigArray(

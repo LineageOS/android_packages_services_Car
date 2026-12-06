@@ -241,7 +241,7 @@ protected:
     virtual void SetUp() {
         mElapsedTimeSinceBootMs = 0;
         mMockUidStatsCollector = sp<MockUidStatsCollector>::make();
-        mMockWatchdogServiceHelper = sp<MockWatchdogServiceHelper>::make();
+        mMockWatchdogServiceHelper = std::make_shared<MockWatchdogServiceHelper>();
         mMockDataProcessor = sp<StrictMock<MockDataProcessor>>::make();
         mMockProcDiskStatsCollector = sp<NiceMock<MockProcDiskStatsCollector>>::make();
         mMockProcStatCollector = sp<NiceMock<MockProcStatCollector>>::make();
@@ -263,7 +263,7 @@ protected:
         mServicePeer.clear();
         mLooperStub.clear();
         mMockUidStatsCollector.clear();
-        mMockWatchdogServiceHelper.clear();
+        mMockWatchdogServiceHelper.reset();
         mMockDataProcessor.clear();
         mMockProcDiskStatsCollector.clear();
         mMockProcStatCollector.clear();
@@ -367,7 +367,7 @@ protected:
     sp<MockUidStatsCollector> mMockUidStatsCollector;
     sp<MockProcStatCollector> mMockProcStatCollector;
     sp<MockProcDiskStatsCollector> mMockProcDiskStatsCollector;
-    sp<MockWatchdogServiceHelper> mMockWatchdogServiceHelper;
+    std::shared_ptr<MockWatchdogServiceHelper> mMockWatchdogServiceHelper;
     sp<MockDataProcessor> mMockDataProcessor;
     int64_t mElapsedTimeSinceBootMs;
 };

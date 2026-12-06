@@ -17,6 +17,7 @@
 #ifndef CPP_EVS_MANAGER_AIDL_INCLUDE_ENUMERATOR_H
 #define CPP_EVS_MANAGER_AIDL_INCLUDE_ENUMERATOR_H
 
+#include "Constants.h"
 #include "HalCamera.h"
 #include "VirtualCamera.h"
 #include "stats/include/StatsCollector.h"
@@ -119,7 +120,13 @@ private:
     std::vector<uint8_t> mDisplayPorts;
 
     // Display port the internal display is connected to.
-    int32_t mInternalDisplayPort;
+    int32_t mInternalDisplayPort = kDisplayIdUnavailable;
+
+    // Flag to track if displays have been enumerated
+    bool mDisplaysEnumerated = false;
+
+    // Helper to enumerate displays if not already done. Must be called with mLock held.
+    void checkAndEnumerateDisplaysLocked();
 
     // Collecting camera usage statistics from clients
     ::android::sp<StatsCollector> mClientsMonitor;

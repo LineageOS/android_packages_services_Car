@@ -16,6 +16,7 @@
 
 package android.car.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -35,8 +36,6 @@ import java.lang.annotation.RetentionPolicy;
  * ({@code SCHED_FIFO}, {@code SCHED_RR}) with a {@code sched_priority} value in the range within
  * [{@link PRIORITY_MIN}, {@link PRIORITY_MAX}]. This API also supports the default round-robin
  * time-sharing scheduling algorithm: {@code SCHED_DEFAULT}.
- *
- * @hide
  */
 @SystemApi
 @DataClass(genConstructor = false, genHiddenConstDefs = true)
@@ -54,7 +53,7 @@ public final class ThreadPolicyWithPriority implements Parcelable {
     @Priority
     public static final int PRIORITY_MAX = 99;
 
-    /** @hide */
+    @Hide
     @IntDef({SCHED_DEFAULT, SCHED_FIFO, SCHED_RR})
     @Retention(RetentionPolicy.SOURCE)
     public @interface SchedPolicy {}
@@ -129,7 +128,7 @@ public final class ThreadPolicyWithPriority implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "PRIORITY_", value = {
         PRIORITY_MIN,
         PRIORITY_MAX
@@ -138,7 +137,7 @@ public final class ThreadPolicyWithPriority implements Parcelable {
     @DataClass.Generated.Member
     public @interface Priority {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String priorityToString(@Priority int value) {
         switch (value) {
@@ -150,7 +149,7 @@ public final class ThreadPolicyWithPriority implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "SCHED_", value = {
         SCHED_DEFAULT,
         SCHED_FIFO,
@@ -160,7 +159,7 @@ public final class ThreadPolicyWithPriority implements Parcelable {
     @DataClass.Generated.Member
     public @interface Sched {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String schedToString(@Sched int value) {
         switch (value) {
@@ -198,7 +197,7 @@ public final class ThreadPolicyWithPriority implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ ThreadPolicyWithPriority(@NonNull android.os.Parcel in) {

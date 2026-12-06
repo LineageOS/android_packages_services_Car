@@ -18,6 +18,7 @@ package android.car.input;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -31,8 +32,6 @@ import com.android.car.internal.util.DataClass;
  *
  * <p>A custom input event representing HW_CUSTOM_INPUT event defined in
  * {@code hardware/interfaces/automotive/vehicle/2.0/types.hal}.
- *
- * @hide
  */
 @SystemApi
 @DataClass(
@@ -173,7 +172,7 @@ public final class CustomInputEvent implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ CustomInputEvent(@NonNull Parcel in) {

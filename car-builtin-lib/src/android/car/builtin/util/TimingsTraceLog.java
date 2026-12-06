@@ -21,7 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * Wrapper class for {@code android.util.TimingsTraceLog}. Check the class for API documentation.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class TimingsTraceLog {

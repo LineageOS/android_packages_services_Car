@@ -758,6 +758,50 @@ TEST(UidProcStatsCollectorTest, TestErrorOnCorruptedProcessStatFile) {
     ASSERT_FALSE(collector.collect().ok()) << "No error returned for invalid process stat file";
 }
 
+TEST(UidProcStatsCollectorTest, TestProcessStatWithParenthesesAndSpacesInComm) {
+    std::unordered_map<pid_t, std::vector<pid_t>> pidToTids = {
+            {1, {1}},
+    };
+
+    std::unordered_map<pid_t, std::string> perProcessStat = {
+            {1, "1 (fake ) cutime ) S 0 0 0 0 0 0 0 0 220 0 6 4 0 0 0 0 2 0 19\n"},
+    };
+
+    std::unordered_map<pid_t, std::string> perProcessStatus = {
+            {1, pidStatusStr(1, 0)},
+    };
+
+    std::unordered_map<pid_t, std::string> perProcessSmapsRollup = {
+            {1, smapsRollupStr(/*rssKb=*/1000, /*pssKb=*/865, /*ussKb=*/656, /*swapPssKb=*/200)},
+    };
+
+    std::unordered_map<pid_t, std::string> perThreadStat = {
+            {1, "1 (fake ) cutime ) S 0 0 0 0 0 0 0 0 200 0 3 2 0 0 0 0 2 0 19\n"},
+    };
+
+    std::unordered_map<pid_t, std::string> perThreadTimeInState = {
+            {1, "cpu0\n300000 5\n1700000 0\ncpu4\n710000 0\n1800000 0\ncpu7\n2000000 0"},
+    };
+
+    TemporaryDir procDir;
+    ASSERT_RESULT_OK(populateProcPidDir(procDir.path, pidToTids, perProcessStat, perProcessStatus,
+                                        perProcessSmapsRollup, /*processStatm=*/{}, perThreadStat,
+                                        perThreadTimeInState));
+
+    UidProcStatsCollector collector(procDir.path, isSmapsRollupSupported(procDir.path));
+    collector.init();
+
+    ASSERT_TRUE(collector.enabled())
+            << "Files under the path `" << procDir.path << "` are inaccessible";
+    ASSERT_RESULT_OK(collector.collect());
+
+    auto actual = collector.latestStats();
+    ASSERT_NE(actual.find(0), actual.end());
+    ASSERT_NE(actual[0].processStatsByPid.find(1), actual[0].processStatsByPid.end());
+    EXPECT_EQ(actual[0].processStatsByPid[1].comm, "fake ) cutime ");
+    EXPECT_EQ(actual[0].processStatsByPid[1].startTimeMillis, ticksToMillis(19));
+}
+
 TEST(UidProcStatsCollectorTest, TestErrorOnCorruptedProcessStatusFile) {
     std::unordered_map<pid_t, std::vector<pid_t>> pidToTids = {
             {1, {1}},

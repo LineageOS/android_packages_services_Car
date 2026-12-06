@@ -221,7 +221,8 @@ public class CarOccupantZoneServiceTest {
             int portAddress) {
         when(displayManager.getDisplay(displayId)).thenReturn(display);
         when(display.getDisplayId()).thenReturn(displayId);
-        when(display.getAddress()).thenReturn(DisplayAddress.fromPhysicalDisplayId(portAddress));
+        when(display.getAddress()).thenReturn(DisplayAddress.fromPhysicalDisplayId(
+                (long) portAddress, portAddress));
     }
 
     private void mockDisplay(DisplayManager displayManager, Display display, int displayId,

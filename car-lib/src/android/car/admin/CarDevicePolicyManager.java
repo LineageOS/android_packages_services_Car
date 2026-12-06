@@ -18,6 +18,7 @@ package android.car.admin;
 
 import static android.os.Process.myUid;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -61,15 +62,11 @@ import java.util.concurrent.TimeoutException;
  *   <li>Its methods take in consideration driver-safety restrictions.
  *   <li>Callers don't need to be a {@code DPC}, but rather have the proper permissions.
  * </ol>
- *
- * @hide
  */
 @SystemApi
 public final class CarDevicePolicyManager extends CarManagerBase {
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static final String TAG = CarDevicePolicyManager.class.getSimpleName();
 
@@ -92,16 +89,23 @@ public final class CarDevicePolicyManager extends CarManagerBase {
      */
     public static final int USER_TYPE_GUEST = 2;
 
-    /** @hide - Used on test cases only */
+    /**
+     * - Used on test cases only
+     */
+    @Hide
     public static final int FIRST_USER_TYPE = USER_TYPE_REGULAR;
-    /** @hide - Used on test cases only */
+
+    /**
+     * - Used on test cases only
+     */
+    @Hide
     public static final int LAST_USER_TYPE = USER_TYPE_GUEST;
 
     private static final int DEVICE_POLICY_MANAGER_TIMEOUT_MS =
             CarSystemProperties.getDevicePolicyManagerTimeout().orElse(60_000);
     private static final int REMOVE_USER_CALL_TIMEOUT_MS = 60_000;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = PREFIX_USER_TYPE, value = {
             USER_TYPE_REGULAR,
             USER_TYPE_ADMIN,
@@ -111,16 +115,12 @@ public final class CarDevicePolicyManager extends CarManagerBase {
     public @interface UserType {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public CarDevicePolicyManager(@NonNull Car car, @NonNull IBinder service) {
         this(car, ICarDevicePolicyService.Stub.asInterface(service));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public CarDevicePolicyManager(@NonNull Car car, @NonNull ICarDevicePolicyService service) {
         super(car);
@@ -136,8 +136,6 @@ public final class CarDevicePolicyManager extends CarManagerBase {
      * @param user identification of the user to be removed.
      *
      * @return whether the user was successfully removed.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -187,8 +185,6 @@ public final class CarDevicePolicyManager extends CarManagerBase {
      * or {@link #USER_TYPE_GUEST}.
      *
      * @return whether the user was successfully removed.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -232,7 +228,6 @@ public final class CarDevicePolicyManager extends CarManagerBase {
      * @return whether the user was successfully started.
      *
      * @deprecated Use {@link android.car.user.CarUserManager#startUser(UserStartRequest)} instead.
-     * @hide
      */
     @TestApi
     @RequiresPermission(anyOf = {android.Manifest.permission.MANAGE_USERS,
@@ -271,8 +266,6 @@ public final class CarDevicePolicyManager extends CarManagerBase {
      * @param user identification of the user to stop.
      *
      * @return whether the user was successfully stopped.
-     *
-     * @hide
      * @deprecated Use {@link android.car.user.CarUserManager#stopUser(UserStopRequest)} instead.
      */
     @TestApi
@@ -306,7 +299,7 @@ public final class CarDevicePolicyManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     public void setUserDisclaimerShown(@NonNull UserHandle user) {
         Objects.requireNonNull(user, "user cannot be null");
         try {
@@ -316,7 +309,7 @@ public final class CarDevicePolicyManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @RequiresPermission(anyOf = {
         android.Manifest.permission.MANAGE_USERS,
         android.Manifest.permission.INTERACT_ACROSS_USERS})
@@ -329,7 +322,7 @@ public final class CarDevicePolicyManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         // nothing to do

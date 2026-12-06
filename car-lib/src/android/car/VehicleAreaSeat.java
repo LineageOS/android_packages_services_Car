@@ -15,6 +15,7 @@
  */
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -58,7 +59,7 @@ public final class VehicleAreaSeat {
     /** Row 3 right side seat*/
     public static final int SEAT_ROW_3_RIGHT = 0x0400;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SEAT_"}, value = {
         SEAT_UNKNOWN,
         SEAT_ROW_1_LEFT,
@@ -76,19 +77,22 @@ public final class VehicleAreaSeat {
     public @interface Enum {}
     private VehicleAreaSeat() {}
 
-    /** @hide */
+    @Hide
     public static final int SIDE_LEFT = -1;
-    /** @hide */
+
+    @Hide
     public static final int SIDE_CENTER = 0;
-    /** @hide */
+
+    @Hide
     public static final int SIDE_RIGHT = 1;
+
     /**
      * Convert row number and side into {@link Enum}.
      *
      * @param rowNumber should be 1, 2 or 3
      * @param side {@link #SIDE_LEFT}. {@link #SIDE_CENTER}, {@link #SIDE_RIGHT}.
-     *
-     * @hide */
+     */
+    @Hide
     @Enum
     public static int fromRowAndSide(int rowNumber, int side) {
         if (rowNumber < 1 || rowNumber > 3) {

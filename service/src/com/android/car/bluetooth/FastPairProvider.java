@@ -178,7 +178,7 @@ public class FastPairProvider {
 
         mBluetoothAdapter = mContext.getSystemService(BluetoothManager.class).getAdapter();
         mFastPairAccountKeyStorage = new FastPairAccountKeyStorage(mContext, 5);
-        mHandlerThread = CarServiceUtils.getHandlerThread(THREAD_NAME);
+        mHandlerThread = CarServiceUtils.acquireHandlerThread(THREAD_NAME);
         mFastPairAdvertiser = new FastPairAdvertiser(mContext, mHandlerThread.getLooper());
         mFastPairGattServer = new FastPairGattServer(mContext, mModelId, mAntiSpoofKey,
                 mGattServerCallbacks, mAutomaticAcceptance, mFastPairAccountKeyStorage,

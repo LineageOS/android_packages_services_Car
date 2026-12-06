@@ -431,17 +431,58 @@ public final class CarAudioZoneUnitTest extends AbstractExpectableTestCase {
     }
 
     @Test
-    public void validateCanUseDynamicMixRouting() {
-        when(mMockZoneConfig0.validateCanUseDynamicMixRouting(/* useCoreAudioRouting= */ false))
-                .thenReturn(true);
-        when(mMockZoneConfig1.validateCanUseDynamicMixRouting(
-                /* useCoreAudioRouting= */ false)).thenReturn(false);
+    public void validateDynamicMixRoutingForCurrentConfig() {
+        when(mMockZoneConfig0.validateDynamicMixRouting()).thenReturn(true);
+        when(mMockZoneConfig1.validateDynamicMixRouting()).thenReturn(false);
         mTestAudioZone.addZoneConfig(mMockZoneConfig0);
         mTestAudioZone.addZoneConfig(mMockZoneConfig1);
 
         expectWithMessage("Using dynamic mix routing validated")
-                .that(mTestAudioZone.validateCanUseDynamicMixRouting(
-                        /* useCoreAudioRouting= */ false)).isTrue();
+                .that(mTestAudioZone.validateDynamicMixRoutingForCurrentConfig()).isTrue();
+    }
+
+    @Test
+    public void validateDynamicMixRoutingForAllConfigs_withValidConfigs_returnsTrue() {
+        when(mMockZoneConfig0.validateDynamicMixRouting()).thenReturn(true);
+        when(mMockZoneConfig1.validateDynamicMixRouting()).thenReturn(true);
+        mTestAudioZone.addZoneConfig(mMockZoneConfig0);
+        mTestAudioZone.addZoneConfig(mMockZoneConfig1);
+
+        expectWithMessage("All zone configurations validated")
+                .that(mTestAudioZone.validateDynamicMixRoutingForAllConfigs()).isTrue();
+    }
+
+    @Test
+    public void validateDynamicMixRoutingForAllConfigs_withInvalidConfigs_returnsFalse() {
+        when(mMockZoneConfig0.validateDynamicMixRouting()).thenReturn(true);
+        when(mMockZoneConfig1.validateDynamicMixRouting()).thenReturn(false);
+        mTestAudioZone.addZoneConfig(mMockZoneConfig0);
+        mTestAudioZone.addZoneConfig(mMockZoneConfig1);
+
+        expectWithMessage("All zone configurations validated")
+                .that(mTestAudioZone.validateDynamicMixRoutingForAllConfigs()).isFalse();
+    }
+
+    @Test
+    public void resetDynamicMixRoutingForCurrentConfig() {
+        mTestAudioZone.addZoneConfig(mMockZoneConfig0);
+        mTestAudioZone.addZoneConfig(mMockZoneConfig1);
+
+        mTestAudioZone.resetDynamicMixRoutingForCurrentConfig();
+
+        verify(mMockZoneConfig0).resetDynamicMixRouting();
+        verify(mMockZoneConfig1, never()).resetDynamicMixRouting();
+    }
+
+    @Test
+    public void resetDynamicMixRoutingForAllConfigs() {
+        mTestAudioZone.addZoneConfig(mMockZoneConfig0);
+        mTestAudioZone.addZoneConfig(mMockZoneConfig1);
+
+        mTestAudioZone.resetDynamicMixRoutingForAllConfigs();
+
+        verify(mMockZoneConfig0).resetDynamicMixRouting();
+        verify(mMockZoneConfig1).resetDynamicMixRouting();
     }
 
     @Test

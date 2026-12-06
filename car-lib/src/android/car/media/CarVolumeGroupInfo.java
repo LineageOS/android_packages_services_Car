@@ -19,6 +19,7 @@ package android.car.media;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -40,8 +41,6 @@ import java.util.Set;
 
 /**
  * Class to encapsulate car volume group information.
- *
- * @hide
  */
 @SystemApi
 public final class CarVolumeGroupInfo implements Parcelable {
@@ -51,6 +50,11 @@ public final class CarVolumeGroupInfo implements Parcelable {
      */
     @FlaggedApi(Flags.FLAG_AUDIO_SEND_RESTRICTIONS_TO_OEM_VOLUME_SERVICE)
     public static final int INDEX_UNINITIALIZED = -1;
+
+    /**
+     * Volume gain index value for an uninitialized volume group.
+     */
+    private static final int UNINITIALIZED_VOLUME_GAIN_INDEX = 0;
 
     private static final long IS_USED_FIELD_SET = 0x01;
 
@@ -124,9 +128,8 @@ public final class CarVolumeGroupInfo implements Parcelable {
 
     /**
      * Creates volume info from parcel
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting()
     public CarVolumeGroupInfo(Parcel in) {
         int zoneId = in.readInt();
@@ -254,7 +257,6 @@ public final class CarVolumeGroupInfo implements Parcelable {
      *
      * @return {@code true} if the volume is muted by the system
      */
-    @FlaggedApi(Flags.FLAG_CAR_AUDIO_MUTE_AMBIGUITY)
     public boolean isMutedBySystem() {
         return mIsMutedBySystem;
     }
@@ -673,9 +675,8 @@ public final class CarVolumeGroupInfo implements Parcelable {
 
         /**
          * Sets the volume group muted by system state, {@code true} for system muted
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setMutedBySystem(boolean isMutedBySystem) {
             checkNotUsed();
             mIsMutedBySystem = isMutedBySystem;
@@ -788,7 +789,10 @@ public final class CarVolumeGroupInfo implements Parcelable {
         }
 
         private void validateGainIndexRange() {
-            Preconditions.checkArgument(mMinVolumeGainIndex < mMaxVolumeGainIndex,
+            Preconditions.checkArgument(
+                    mMinVolumeGainIndex < mMaxVolumeGainIndex
+                            || (mMinVolumeGainIndex == mMaxVolumeGainIndex
+                            && mMinVolumeGainIndex == UNINITIALIZED_VOLUME_GAIN_INDEX),
                     "Min volume gain index %d must be smaller than max volume gain index %d",
                     mMinVolumeGainIndex, mMaxVolumeGainIndex);
 
@@ -803,8 +807,11 @@ public final class CarVolumeGroupInfo implements Parcelable {
                     mMinVolumeGainIndex, mMaxVolumeGainIndex,
                     "Max activation volume gain index");
 
-            Preconditions.checkArgument(mMinActivationVolumeGainIndex
-                            < mMaxActivationVolumeGainIndex, "Min activation volume gain index"
+            Preconditions.checkArgument(
+                    mMinActivationVolumeGainIndex < mMaxActivationVolumeGainIndex
+                            || (mMinActivationVolumeGainIndex == mMaxActivationVolumeGainIndex
+                            && mMinActivationVolumeGainIndex == UNINITIALIZED_VOLUME_GAIN_INDEX),
+                    "Min activation volume gain index"
                             + " %d must be smaller than max activation volume gain index %d",
                     mMinActivationVolumeGainIndex, mMaxActivationVolumeGainIndex);
         }

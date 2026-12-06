@@ -9,9 +9,6 @@ This RRO applies the token values defined in `OEMDesignTokenBase` to `framework-
 ### OEMDesignTokenRRO
 This RRO applies the token values defined in `OEMDesignTokenBase` to the OEM Design Token Shared Library installed on the system. Apps that directly reference token values will resolve values defined in this RRO.
 
-### OEMDesignTokenCarUiPluginRRO
-This RRO overlays the resources of the Car UI Library plugin to reference OEM Design Token values where appropriate.
-
 ```
                            +-----------------------------+            +-----------------+
                            |                             |            |                 |
@@ -42,20 +39,5 @@ This RRO overlays the resources of the Car UI Library plugin to reference OEM De
                          |                          |            |                                 |
                          |                          |            |                                 |
                          +--------------------------+            +-----------------+---------------+
-                                                                                   |
-                                                                                   |
-                                                                                   |
-                                                                                   |References tokens
-                                                                                   |
-                                                                                   |
-                                                                                   |
-                                                                   +---------------v--------------+            +-----------------------+
-                                                                   |                              |            |                       |
-                                                                   |                              |            |                       |
-                                                                   |                              |            |                       |
-                                                                   | OEMDesignTokenCarUiPluginRRO +------------>  Car UI Proxy Plugin  |
-                                                                   |                              | Customizes |                       |
-                                                                   |                              |            |                       |
-                                                                   |                              |            |                       |
-                                                                   +------------------------------+            +-----------------------+
+
 ```

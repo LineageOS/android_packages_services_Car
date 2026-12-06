@@ -16,6 +16,7 @@
 
 package android.car.hardware.property;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -28,8 +29,8 @@ import java.util.Set;
  *
  * The list of status codes may be extended in future releases to include
  * additional values.
- * @hide
  */
+@Hide
 public final class VehicleHalStatusCode {
 
     /** No error detected in HAL.*/
@@ -164,7 +165,7 @@ public final class VehicleHalStatusCode {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef({STATUS_OK, STATUS_TRY_AGAIN, STATUS_INVALID_ARG, STATUS_NOT_AVAILABLE,
         STATUS_ACCESS_DENIED, STATUS_INTERNAL_ERROR, STATUS_NOT_AVAILABLE_DISABLED,
         STATUS_NOT_AVAILABLE_SPEED_LOW, STATUS_NOT_AVAILABLE_SPEED_HIGH,

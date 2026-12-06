@@ -363,7 +363,7 @@ public final class DisplayInterfaceTest {
     }
 
     private void createDisplayInterface(boolean visibleBgUsersSupported) {
-        when(mUserManager.isVisibleBackgroundUsersSupported()).thenReturn(
+        when(mUserManager.isVisibleBackgroundFullUsersSupported()).thenReturn(
                 visibleBgUsersSupported);
 
         mDisplayInterface = new DisplayInterface.DefaultImpl(mContext, mWakeLockInterface,

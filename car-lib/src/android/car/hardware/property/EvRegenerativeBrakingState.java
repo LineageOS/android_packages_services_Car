@@ -16,6 +16,7 @@
 
 package android.car.hardware.property;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -74,7 +75,7 @@ public final class EvRegenerativeBrakingState {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef({STATE_UNKNOWN, STATE_DISABLED, STATE_PARTIALLY_ENABLED, STATE_FULLY_ENABLED})
     @Retention(RetentionPolicy.SOURCE)
     public @interface EvRegenerativeBrakingStateInt {

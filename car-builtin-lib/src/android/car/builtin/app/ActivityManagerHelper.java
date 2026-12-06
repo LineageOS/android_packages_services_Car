@@ -27,7 +27,7 @@ import android.app.ActivityOptions;
 import android.app.ActivityTaskManager;
 import android.app.ActivityTaskManager.RootTaskInfo;
 import android.app.IActivityManager;
-import android.app.IProcessObserver;
+import android.app.ProcessObserver;
 import android.car.builtin.util.Slogf;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -38,7 +38,6 @@ import java.util.concurrent.Callable;
 
 /**
  * Provide access to {@code android.app.IActivityManager} calls.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class ActivityManagerHelper {
@@ -235,34 +234,22 @@ public final class ActivityManagerHelper {
      * Callback to monitor Processes in the system
      */
     public abstract static class ProcessObserverCallback {
-        /** Called when the foreground Activities are changed. */
+        /** Called when the foreground activities are changed. */
         public void onForegroundActivitiesChanged(int pid, int uid, boolean foregroundActivities) {
         }
-        /** Called when the Process is died. */
+        /** Called when the process died. */
         public void onProcessDied(int pid, int uid) {}
 
-        final IProcessObserver.Stub mIProcessObserver = new IProcessObserver.Stub() {
+        final ProcessObserver mProcessObserver = new ProcessObserver() {
             @Override
             public void onForegroundActivitiesChanged(
-                    int pid, int uid, boolean foregroundActivities) throws RemoteException {
+                    int pid, int uid, boolean foregroundActivities) {
                 ProcessObserverCallback.this.onForegroundActivitiesChanged(
                         pid, uid, foregroundActivities);
             }
 
             @Override
-            public void onForegroundServicesChanged(int pid, int uid, int fgServiceTypes)
-                    throws RemoteException {
-                // Not used
-            }
-
-            @Override
-            public void onProcessStarted(int pid, int processUid, int packageUid,
-                    String packageName, String processName) {
-                // Not used
-            }
-
-            @Override
-            public void onProcessDied(int pid, int uid) throws RemoteException {
+            public void onProcessDied(int pid, int uid) {
                 ProcessObserverCallback.this.onProcessDied(pid, uid);
             }
         };
@@ -274,7 +261,7 @@ public final class ActivityManagerHelper {
      */
     public static void registerProcessObserverCallback(ProcessObserverCallback callback) {
         try {
-            getActivityManager().registerProcessObserver(callback.mIProcessObserver);
+            getActivityManager().registerProcessObserver(callback.mProcessObserver);
         } catch (RemoteException e) {
             Slogf.e(TAG, "Failed to register ProcessObserver", e);
             throw new RuntimeException(e);
@@ -287,7 +274,7 @@ public final class ActivityManagerHelper {
      */
     public static void unregisterProcessObserverCallback(ProcessObserverCallback callback) {
         try {
-            getActivityManager().unregisterProcessObserver(callback.mIProcessObserver);
+            getActivityManager().unregisterProcessObserver(callback.mProcessObserver);
         } catch (RemoteException e) {
             Slogf.e(TAG, "Failed to unregister listener", e);
             throw new RuntimeException(e);

@@ -269,7 +269,7 @@ public final class AutoDecor {
      */
     // TODO(b/442578643) root cause NPEs and make this non-nullable
     @Nullable
-    SurfaceControlViewHost getViewHost() {
+    public SurfaceControlViewHost getViewHost() {
         return mViewHost;
     }
 

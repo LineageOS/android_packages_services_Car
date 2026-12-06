@@ -18,6 +18,7 @@ package android.car.hardware.property;
 
 import static com.android.car.internal.util.DebugUtils.toAreaIdString;
 
+import android.annotation.Hide;
 import android.car.VehiclePropertyIds;
 
 /**
@@ -25,9 +26,8 @@ import android.car.VehiclePropertyIds;
  * not available. It's likely that retrying will be successful.
  */
 public class PropertyNotAvailableAndRetryException extends IllegalStateException {
-    /**
-     * @hide
-     */
+
+    @Hide
     public PropertyNotAvailableAndRetryException(int propertyId, int areaId) {
         super("Property ID: " + VehiclePropertyIds.toString(propertyId) + " area ID: "
                 + toAreaIdString(propertyId, areaId)

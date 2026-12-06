@@ -48,6 +48,7 @@
     <attr name="oemColorSecondaryContainer" format="color" />
     <attr name="oemColorOnSecondaryContainer" format="color" />
     <attr name="oemColorOnSurface" format="color" />
+    <attr name="oemColorOnSurfaceVariant" format="color" />
     <attr name="oemColorOutline" format="color" />
     <attr name="oemColorSurfaceContainer" format="color" />
     <attr name="oemColorSurfaceContainerHigh" format="color" />
@@ -56,6 +57,7 @@
 
     <attr name="oemTextAppearanceHeadlineSmall" format="reference" />
     <attr name="oemTextAppearanceTitleMedium" format="reference" />
+    <attr name="oemTextAppearanceTitleSmall" format="reference" />
     <attr name="oemTextAppearanceLabelLarge" format="reference" />
     <attr name="oemTextAppearanceBodyLarge" format="reference" />
     <attr name="oemTextAppearanceBodySmall" format="reference" />

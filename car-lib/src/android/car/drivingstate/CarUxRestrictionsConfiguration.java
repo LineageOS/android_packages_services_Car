@@ -25,7 +25,10 @@ import static android.car.drivingstate.CarUxRestrictionsManager.UX_RESTRICTION_M
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DUMP_INFO;
 
+import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -34,6 +37,7 @@ import android.car.CarOccupantZoneManager;
 import android.car.CarOccupantZoneManager.OccupantZoneInfo;
 import android.car.builtin.os.BuildHelper;
 import android.car.drivingstate.CarDrivingStateEvent.CarDrivingState;
+import android.car.feature.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.SystemClock;
@@ -43,12 +47,16 @@ import android.util.JsonToken;
 import android.util.JsonWriter;
 import android.util.Log;
 import android.util.Slog;
+import android.view.Display;
 
 import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
+import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.CharArrayWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -59,17 +67,42 @@ import java.util.Set;
 
 /**
  * Configuration for Car UX Restrictions service.
- *
- * @hide
  */
 @SystemApi
 public final class CarUxRestrictionsConfiguration implements Parcelable {
     private static final String TAG = "CarUxRConfig";
 
+    /**
+     * Indicates the scope at which this UX restrictions configuration applies.
+     *
+     * <p>{@link #RESTRICTION_SCOPE_DISPLAY} defines that the configuration applies broadly
+     * to an entire display.
+     * <p>{@link #RESTRICTION_SCOPE_ROOT_TASK} defines that the configuration applies exclusively
+     * to a specific root task.
+     */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = "RESTRICTION_SCOPE_", value = {
+            RESTRICTION_SCOPE_DISPLAY,
+            RESTRICTION_SCOPE_ROOT_TASK
+    })
+    public @interface RestrictionScope {}
+
+    @Hide
+    @VisibleForTesting
+    @FlaggedApi(Flags.FLAG_ENABLE_CAR_UXRE_PER_ROOT_TASK)
+    public static final int RESTRICTION_SCOPE_DISPLAY = 0;
+    @Hide
+    @VisibleForTesting
+    @FlaggedApi(Flags.FLAG_ENABLE_CAR_UXRE_PER_ROOT_TASK)
+    public static final int RESTRICTION_SCOPE_ROOT_TASK = 1;
+
     // Constants used by json de/serialization.
     private static final String JSON_NAME_PHYSICAL_PORT = "physical_port";
     private static final String JSON_NAME_OCCUPANT_ZONE_ID = "occupant_zone_id";
     private static final String JSON_NAME_DISPLAY_TYPE = "display_type";
+    private static final String JSON_NAME_DISPLAY_ID = "display_id";
+    private static final String JSON_NAME_RESTRICTION_SCOPE = "restriction_scope";
     private static final String JSON_NAME_MAX_CONTENT_DEPTH = "max_content_depth";
     private static final String JSON_NAME_MAX_CUMULATIVE_CONTENT_ITEMS =
             "max_cumulative_content_items";
@@ -83,6 +116,7 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
     private static final String JSON_NAME_SPEED_RANGE = "speed_range";
     private static final String JSON_NAME_MIN_SPEED = "min_speed";
     private static final String JSON_NAME_MAX_SPEED = "max_speed";
+    private static final String JSON_NAME_ROOT_TASK_NAME = "root_task_name";
 
     private final int mMaxContentDepth;
     private final int mMaxCumulativeContentItems;
@@ -103,10 +137,62 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
 
     private final int mDisplayType;
 
+    /**
+     * Encapsulates fields that are dynamically inferred from the runtime environment
+     * (e.g., during XML parsing) rather than being explicitly declared in the static configuration.
+     *
+     * These fields are populated early in the Builder lifecycle before validation occurs.
+     */
+    private static final class InferredFields {
+        /**
+         * The logical display ID this configuration targets.
+         *
+         * <p>This is specifically utilized for root task configurations to temporarily identify the
+         * display associated at time of parsing before the system successfully resolves the
+         * display's physical properties (e.g. physical port or occupant zone).
+         */
+        private final int mDisplayId;
+
+        private InferredFields(Builder builder) {
+            mDisplayId = builder.mDisplayId;
+        }
+
+        static final class Builder {
+            private int mDisplayId = Display.INVALID_DISPLAY;
+
+            Builder setDisplayId(int displayId) {
+                mDisplayId = displayId;
+                return this;
+            }
+
+            InferredFields build() {
+                return new InferredFields(this);
+            }
+        }
+    }
+
+    private final InferredFields mInferredFields;
+
+    private final @RestrictionScope int mRestrictionScope;
+
+    /**
+     * The name of the root task this configuration targets. If {@code null}, the
+     * configuration acts as a display fallback configuration.
+     *
+     * <p>Configurations targeting a root task must still specify the display hosting
+     * that task (e.g. via logical display ID).
+     */
+    @Nullable private final String mRootTaskName;
+
     private CarUxRestrictionsConfiguration(CarUxRestrictionsConfiguration.Builder builder) {
         mPhysicalPort = builder.mPhysicalPort;
         mOccupantZoneId = builder.mOccupantZoneId;
         mDisplayType = builder.mDisplayType;
+        mInferredFields = new InferredFields.Builder()
+                .setDisplayId(builder.mDisplayId)
+                .build();
+        mRootTaskName = builder.mRootTaskName;
+        mRestrictionScope = builder.mRestrictionScope;
         mMaxContentDepth = builder.mMaxContentDepth;
         mMaxCumulativeContentItems = builder.mMaxCumulativeContentItems;
         mMaxStringLength = builder.mMaxStringLength;
@@ -127,8 +213,8 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
 
     /**
      * Gets all supported Restriction Modes.
-     * @hide
      */
+    @Hide
     public Set<String> getSupportedRestrictionModes() {
         return mRestrictionModes.keySet();
     }
@@ -258,6 +344,61 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
     }
 
     /**
+     * Returns the logical display ID this configuration targets. Returns {@link
+     * android.view.Display#INVALID_DISPLAY} if not set.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_ENABLE_CAR_UXRE_PER_ROOT_TASK)
+    public int getInferredDisplayId() {
+        return mInferredFields.mDisplayId;
+    }
+
+    /**
+     * Returns the name of the root task this configuration targets. Returns {@code
+     * null} if the configuration is display scoped.
+     */
+    @Hide
+    @Nullable
+    @FlaggedApi(Flags.FLAG_ENABLE_CAR_UXRE_PER_ROOT_TASK)
+    public String getRootTaskName() {
+        return mRootTaskName;
+    }
+
+    /**
+     * Returns the semantic restriction scope for this configuration.
+     */
+    @Hide
+    @RestrictionScope
+    @FlaggedApi(Flags.FLAG_ENABLE_CAR_UXRE_PER_ROOT_TASK)
+    public int getRestrictionScope() {
+        return mRestrictionScope;
+    }
+
+    /** Returns whether the restrictions apply to the entire display. */
+    @Hide
+    @FlaggedApi(Flags.FLAG_ENABLE_CAR_UXRE_PER_ROOT_TASK)
+    public boolean isDisplayScoped() {
+        return mRestrictionScope == RESTRICTION_SCOPE_DISPLAY;
+    }
+
+    /** Returns whether the restrictions apply exclusively to a specific root task. */
+    @Hide
+    @FlaggedApi(Flags.FLAG_ENABLE_CAR_UXRE_PER_ROOT_TASK)
+    public boolean isRootTaskScoped() {
+        return mRestrictionScope == RESTRICTION_SCOPE_ROOT_TASK;
+    }
+
+    /** Checks whether there are active UX restrictions configured for the given driving state. */
+    @Hide
+    public boolean hasUxRestrictions(@CarDrivingState int drivingState) {
+        RestrictionModeContainer container = mRestrictionModes.get(UX_RESTRICTION_MODE_BASELINE);
+        if (container == null) return false;
+        List<RestrictionsPerSpeedRange> restrictions =
+                container.getRestrictionsForDriveState(drivingState);
+        return restrictions != null && !restrictions.isEmpty();
+    }
+
+    /**
      * Returns the restrictions based on current driving state and speed.
      */
     @Nullable
@@ -344,8 +485,8 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
 
     /**
      * Writes current configuration as Json.
-     * @hide
      */
+    @Hide
     public void writeJson(@NonNull JsonWriter writer) throws IOException {
         Objects.requireNonNull(writer, "writer must not be null");
         // We need to be lenient to accept infinity number (as max speed).
@@ -366,6 +507,15 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
             writer.name(JSON_NAME_DISPLAY_TYPE).nullValue();
         } else {
             writer.name(JSON_NAME_DISPLAY_TYPE).value(mDisplayType);
+        }
+        if (mInferredFields.mDisplayId != Display.INVALID_DISPLAY) {
+            writer.name(JSON_NAME_DISPLAY_ID).value(mInferredFields.mDisplayId);
+        }
+        writer.name(JSON_NAME_RESTRICTION_SCOPE).value(mRestrictionScope);
+        if (mRootTaskName == null) {
+            writer.name(JSON_NAME_ROOT_TASK_NAME).nullValue();
+        } else {
+            writer.name(JSON_NAME_ROOT_TASK_NAME).value(mRootTaskName);
         }
         writer.name(JSON_NAME_MAX_CONTENT_DEPTH).value(mMaxContentDepth);
         writer.name(JSON_NAME_MAX_CUMULATIVE_CONTENT_ITEMS).value(
@@ -440,8 +590,8 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
      *
      * <p>Supports reading files persisted in multiple JSON schemas, including the pre-R version 1
      * format, and the R format version 2.
-     * @hide
      */
+    @Hide
     @NonNull
     public static CarUxRestrictionsConfiguration readJson(@NonNull JsonReader reader,
             int schemaVersion) throws IOException {
@@ -477,6 +627,20 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
                         builder.setDisplayType(Builder.validateDisplayType(reader.nextInt()));
                     }
                     break;
+                case JSON_NAME_DISPLAY_ID:
+                    if (reader.peek() == JsonToken.NULL) {
+                        reader.nextNull();
+                    } else {
+                        builder.setInferredDisplayId(reader.nextInt());
+                    }
+                    break;
+                case JSON_NAME_ROOT_TASK_NAME:
+                    if (reader.peek() == JsonToken.NULL) {
+                        reader.nextNull();
+                    } else {
+                        builder.setRootTaskName(reader.nextString());
+                    }
+                    break;
                 case JSON_NAME_MAX_CONTENT_DEPTH:
                     builder.setMaxContentDepth(reader.nextInt());
                     break;
@@ -485,6 +649,9 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
                     break;
                 case JSON_NAME_MAX_STRING_LENGTH:
                     builder.setMaxStringLength(reader.nextInt());
+                    break;
+                case JSON_NAME_RESTRICTION_SCOPE:
+                    reader.skipValue();
                     break;
                 default:
                     parser.readJson(reader, name, builder);
@@ -658,8 +825,17 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(mPhysicalPort, mOccupantZoneId, mDisplayType, mMaxStringLength,
-                mMaxCumulativeContentItems, mMaxContentDepth, mRestrictionModes);
+        return Objects.hash(
+                mPhysicalPort,
+                mOccupantZoneId,
+                mDisplayType,
+                mInferredFields.mDisplayId,
+                mRootTaskName,
+                mRestrictionScope,
+                mMaxStringLength,
+                mMaxCumulativeContentItems,
+                mMaxContentDepth,
+                mRestrictionModes);
     }
 
     @Override
@@ -676,14 +852,17 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
         return Objects.equals(mPhysicalPort, other.mPhysicalPort)
                 && mOccupantZoneId == other.mOccupantZoneId
                 && mDisplayType == other.mDisplayType
+                && mInferredFields.mDisplayId == other.mInferredFields.mDisplayId
+                && Objects.equals(mRootTaskName, other.mRootTaskName)
+                && mRestrictionScope == other.mRestrictionScope
                 && hasSameParameters(other)
                 && mRestrictionModes.equals(other.mRestrictionModes);
     }
 
     /**
      * Compares {@code this} configuration object with {@code other} on restriction parameters.
-     * @hide
      */
+    @Hide
     public boolean hasSameParameters(@NonNull CarUxRestrictionsConfiguration other) {
         Objects.requireNonNull(other, "other must not be null");
         return mMaxContentDepth == other.mMaxContentDepth
@@ -693,14 +872,27 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
 
     /**
      * Dump the driving state to UX restrictions mapping.
-     * @hide
      */
+    @Hide
     @ExcludeFromCodeCoverageGeneratedReport(reason = DUMP_INFO)
     public void dump(@NonNull PrintWriter writer) {
         Objects.requireNonNull(writer, "writer must not be null");
-        writer.println("Physical display port: " + mPhysicalPort);
-        writer.println("Occupant zone id of the display: " + mOccupantZoneId);
-        writer.println("Display type: " + mDisplayType);
+        if (mPhysicalPort != null) {
+            writer.println("Physical display port: " + mPhysicalPort);
+        }
+        if (mOccupantZoneId != OccupantZoneInfo.INVALID_ZONE_ID) {
+            writer.println("Occupant zone id of the display: " + mOccupantZoneId);
+        }
+        if (mDisplayType != CarOccupantZoneManager.DISPLAY_TYPE_UNKNOWN) {
+            writer.println("Display type: " + mDisplayType);
+        }
+        if (mInferredFields.mDisplayId != Display.INVALID_DISPLAY) {
+            writer.println("Inferred Display ID: " + mInferredFields.mDisplayId);
+        }
+        writer.println("Restriction Scope: " + mRestrictionScope);
+        if (mRootTaskName != null) {
+            writer.println("Root task name: " + mRootTaskName);
+        }
 
         for (Map.Entry<String, RestrictionModeContainer> entry : mRestrictionModes.entrySet()) {
             writer.println("===========================================");
@@ -797,6 +989,11 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
         mPhysicalPort = nullPhysicalPort ? null : physicalPort;
         mOccupantZoneId = in.readInt();
         mDisplayType = in.readInt();
+        mInferredFields = new InferredFields.Builder()
+                .setDisplayId(in.readInt())
+                .build();
+        mRootTaskName = in.readString();
+        mRestrictionScope = in.readInt();
 
         mMaxContentDepth = in.readInt();
         mMaxCumulativeContentItems = in.readInt();
@@ -819,15 +1016,16 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
 
         dest.writeInt(mOccupantZoneId);
         dest.writeInt(mDisplayType);
+        dest.writeInt(mInferredFields.mDisplayId);
+        dest.writeString(mRootTaskName);
+        dest.writeInt(mRestrictionScope);
 
         dest.writeInt(mMaxContentDepth);
         dest.writeInt(mMaxCumulativeContentItems);
         dest.writeInt(mMaxStringLength);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final class Builder {
 
         /**
@@ -895,6 +1093,15 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
          */
         private int mDisplayType = CarOccupantZoneManager.DISPLAY_TYPE_UNKNOWN;
 
+        private int mDisplayId = Display.INVALID_DISPLAY;
+
+        /**
+         * The name of the root task this configuration targets. If {@code null}, the
+         * configuration acts as a display fallback configuration.
+         */
+        @Nullable private String mRootTaskName;
+        private @RestrictionScope int mRestrictionScope;
+
         private int mMaxContentDepth = UX_RESTRICTIONS_UNKNOWN;
         private int mMaxCumulativeContentItems = UX_RESTRICTIONS_UNKNOWN;
         private int mMaxStringLength = UX_RESTRICTIONS_UNKNOWN;
@@ -911,7 +1118,7 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
          * <p>The display can be identified by the physical {@code port}.
          *
          * @param port Port that is connected to a display.
-         *             See {@link android.view.DisplayAddress.Physical#getPort()}.
+         *             See {@link android.view.DisplayAddress.StablePhysical#getPort()}.
          */
         public Builder setPhysicalPort(int port) {
             mPhysicalPort = port;
@@ -940,6 +1147,28 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
          */
         public Builder setDisplayType(@DisplayTypeEnum int displayType) {
             mDisplayType = displayType;
+            return this;
+        }
+
+        /**
+         * Sets the logical display ID this configuration applies to.
+         *
+         * @param displayId The ID of the logical display.
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_CAR_UXRE_PER_ROOT_TASK)
+        public Builder setInferredDisplayId(int displayId) {
+            mDisplayId = displayId;
+            return this;
+        }
+
+        /**
+         * Sets the root task name on the display this configuration will apply to.
+         *
+         * @param rootTaskName The name of the root task.
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_CAR_UXRE_PER_ROOT_TASK)
+        public Builder setRootTaskName(@Nullable String rootTaskName) {
+            mRootTaskName = rootTaskName;
             return this;
         }
 
@@ -1006,7 +1235,6 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
             return this;
         }
 
-
         /**
          * Sets max string length.
          */
@@ -1065,8 +1293,21 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
          * @return CarUxRestrictionsConfiguration based on builder configuration.
          */
         public CarUxRestrictionsConfiguration build() {
-            // Unspecified driving state should be fully restricted to be safe.
-            addDefaultRestrictionsToBaseline();
+            // Auto-infer semantic restriction scope if root task name is provided
+            if (mRootTaskName != null && !mRootTaskName.isEmpty()) {
+                mRestrictionScope = RESTRICTION_SCOPE_ROOT_TASK;
+            } else {
+                mRestrictionScope = RESTRICTION_SCOPE_DISPLAY;
+            }
+
+            if (mRestrictionScope == RESTRICTION_SCOPE_DISPLAY) {
+                // Unspecified driving states at the display fallback level should be fully
+                // restricted to be safe. However, Root-Task-level configs skip this step to
+                // allow OEMs to declare "sparse" configurations. A sparse Root Task restriction
+                // config intentionally omits redundant states (e.g., parked) so the system
+                // knows it should seamlessly fall back to the Display-level baseline.
+                addDefaultRestrictionsToBaseline();
+            }
 
             validateDisplayIdentifier();
             validateBaselineModeRestrictions();
@@ -1096,9 +1337,22 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
         }
 
         private void validateDisplayIdentifier() {
-            // There are two ways to identify a display when associating with UxR.
-            // A display can be identified by a physical port or the combination of the id of the
-            // occupant zone the display is assigned to and the type of the display.
+            // A configuration identifies its target using a display and an optional
+            // root task name. There are three ways to identify the display:
+            // 1. Logical displayId
+            // 2. Physical port
+            // 3. The combination of occupantZoneId and displayType
+            if (mDisplayId != Display.INVALID_DISPLAY) {
+                // If displayId is set, it cannot co-exist with physicalPort.
+                if (mPhysicalPort != null) {
+                    throw new IllegalStateException(
+                            "physical_port can't be set when display_id is set");
+                }
+                // We allow occupantZoneId to be set alongside displayId (for zone association),
+                // but we don't require displayType.
+                return;
+            }
+
             if (mPhysicalPort != null) {
                 // Physical port and the combination of occupant zone id and display type can't
                 // co-exist.
@@ -1131,7 +1385,13 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
                 if (drivingState != DRIVING_STATE_MOVING) {
                     // Note: For non-moving state, setUxRestrictions() rejects UxRestriction with
                     // speed range, so we don't check here.
-                    if (restrictions.size() != 1) {
+                    // Display-level configurations must explicitly declare exactly one set of
+                    // baseline rules. Conversely, Root-Task-level configs are permitted to have
+                    // zero restriction rules (sparse definition), relying on the system to fall
+                    // back to the overall Display-level constraints.
+                    if (restrictions.size() > 1
+                            || (restrictions.size() == 0
+                                && mRestrictionScope == RESTRICTION_SCOPE_DISPLAY)) {
                         throw new IllegalStateException("Non-moving driving state should "
                                 + "contain one set of restriction rules.");
                     }
@@ -1185,6 +1445,9 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
          * @param restrictions Restrictions to be checked. Must be sorted.
          */
         private void validateRangeOfSpeed(List<RestrictionsPerSpeedRange> restrictions) {
+            if (restrictions.size() == 0) {
+                return;
+            }
             if (restrictions.size() == 1) {
                 SpeedRange speedRange = restrictions.get(0).mSpeedRange;
                 if (speedRange == null) {
@@ -1317,10 +1580,9 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
      * Builder#setUxRestrictions(int, CarUxRestrictionsConfiguration.DrivingStateRestrictions)}.
      * These UX restrictions can also specified to be only applicable to certain speed range and
      * restriction mode.
-     *
-     * @hide
      * @see Builder.SpeedRange
      */
+    @Hide
     public static final class DrivingStateRestrictions {
         private String mMode = UX_RESTRICTION_MODE_BASELINE;
         private boolean mReqOpt = true;
@@ -1475,7 +1737,7 @@ public final class CarUxRestrictionsConfiguration implements Parcelable {
         }
 
         @Override
-        public void writeToParcel(Parcel dest, int flags) {
+        public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeString(mMode);
             dest.writeBoolean(mReqOpt);
             dest.writeInt(mRestrictions);

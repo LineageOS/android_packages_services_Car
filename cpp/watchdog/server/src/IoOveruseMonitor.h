@@ -94,7 +94,7 @@ public:
 class IoOveruseMonitor final : public IoOveruseMonitorInterface, public IoOveruseMonitorBase {
 public:
     explicit IoOveruseMonitor(
-            const android::sp<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
+            const std::shared_ptr<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
             const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver);
 
     virtual ~IoOveruseMonitor();

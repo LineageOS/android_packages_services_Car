@@ -1,10 +1,12 @@
 # TLs
-dnek@google.com
+ankiit@google.com
+babakbo@google.com
+farivar@google.com
 
 # Audio
-per-file src/com/google/android/car/kitchensink/AudioAutoStartActivity.java = hubertmis@google.com
-per-file src/com/google/android/car/kitchensink/audio/* = hubertmis@google.com
-per-file src/com/google/android/car/kitchensink/volume/* = hubertmis@google.com
+per-file src/com/google/android/car/kitchensink/AudioAutoStartActivity.java = hubertmis@google.com,lbienczyk@google.com
+per-file src/com/google/android/car/kitchensink/audio/* = hubertmis@google.com,lbienczyk@google.com
+per-file src/com/google/android/car/kitchensink/volume/* = hubertmis@google.com,lbienczyk@google.com
 
 # Bluetooth
 per-file src/com/google/android/car/kitchensink/bluetooth/* = salsavage@google.com
@@ -25,7 +27,7 @@ per-file src/com/google/android/car/kitchensink/packageinfo/* = gauravbhola@goog
 per-file src/com/google/android/car/kitchensink/power/* = hubertmis@google.com
 
 # Radio
-per-file src/com/google/android/car/kitchensink/radio/* = hubertmis@google.com
+per-file src/com/google/android/car/kitchensink/radio/* = hubertmis@google.com,lbienczyk@google.com
 
 # Watchdog
 per-file src/com/google/android/car/kitchensink/CarWatchdogClient.java = jahdiel@google.com

@@ -17,6 +17,7 @@
 package android.car.vms;
 
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -50,7 +51,6 @@ import com.android.internal.annotations.VisibleForTesting;
  * Publishers must also register a publisher ID by calling {@link #getPublisherId(byte[])}.
  *
  * @deprecated Use {@link VmsClientManager} instead
- * @hide
  */
 @RequiredFeature(Car.VEHICLE_MAP_SERVICE)
 @Deprecated
@@ -96,9 +96,7 @@ public abstract class VmsPublisherClientService extends Service {
         return new Binder();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     protected void onCarLifecycleChanged(Car car, boolean ready) {
         if (DBG) Slog.d(TAG, "Car service ready: " + ready);

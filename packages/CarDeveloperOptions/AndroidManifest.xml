@@ -28,6 +28,13 @@
     <uses-permission android:name="android.permission.RECOVERY"
                      tools:node="remove" />
 
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS"
+                     tools:node="remove" />
+
+    <uses-permission android:name="android.permission.GET_REGISTERED_APP_STORE_INFO"
+                     android:featureFlag="android.permission.flags.registered_app_store"
+                     tools:node="remove" />
+
     <application android:label="@string/development_settings_title"
                  android:theme="@style/Theme.CDOBaseTheme"
                  tools:node="merge"
@@ -149,6 +156,23 @@
             android:enabled="false"
             android:exported="false"
             android:featureFlag="com.android.settings.flags.enable_safety_center_quick_settings"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity android:name="com.android.settings.safetycenter.ui.applock.AppLockAuthenticationActivity"
+            android:enabled="false"
+            android:exported="false"
+            android:featureFlag="android.security.app_lock_core"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity android:name="com.android.settings.Settings$AssociatedDeviceListActivity"
+            android:enabled="false"
+            android:exported="false"
             tools:node="merge"
             tools:replace="android:exported">
             <intent-filter tools:node="removeAll"/>
@@ -463,7 +487,6 @@
             android:name="com.android.settings.vpn2.AppExclusionActivity"
             android:enabled="false"
             android:exported="false"
-            android:featureFlag="android.provider.expose_vpn_app_exclusion_settings"
             tools:node="merge"
             tools:replace="android:exported">
             <intent-filter tools:node="removeAll"/>
@@ -495,6 +518,16 @@
             tools:replace="android:exported">
             <intent-filter tools:node="removeAll"/>
         </activity>
+
+        <activity-alias
+            android:name="com.android.settings.HomeTimeZoneSettings"
+            android:enabled="false"
+            android:exported="false"
+            android:featureFlag="android.timezone.flags.enable_home_time_zone_api"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter tools:node="removeAll"/>
+        </activity-alias>
 
         <activity
             android:name="com.android.settings.Settings$LocalePickerActivity"
@@ -543,6 +576,15 @@
 
         <activity
             android:name="com.android.settings.Settings$ShadeSettingsActivity"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity
+            android:name="com.android.settings.Settings$StatusBarSettingsActivity"
             android:enabled="false"
             android:exported="false"
             tools:node="merge"
@@ -623,16 +665,6 @@
         </activity>
 
         <activity
-            android:name="com.android.settings.Settings$ManageAssistActivity"
-            android:enabled="false"
-            android:exported="false"
-            android:featureFlag="!android.permission.flags.assist_settings_privacy_improvements_enabled"
-            tools:node="merge"
-            tools:replace="android:exported">
-            <intent-filter tools:node="removeAll"/>
-        </activity>
-
-        <activity
             android:name="com.android.settings.Settings$KeyboardLayoutPickerActivity"
             android:enabled="false"
             android:exported="false"
@@ -652,6 +684,15 @@
 
         <activity
             android:name="com.android.settings.Settings$PhysicalKeyboardLayoutPickerActivity"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity
+            android:name="com.android.settings.Settings$PersonalContextSettingsActivity"
             android:enabled="false"
             android:exported="false"
             tools:node="merge"
@@ -1411,13 +1452,35 @@
 
         <activity
             android:name="com.android.settings.supervision.SupervisionDashboardActivity"
-            android:featureFlag="android.app.supervision.flags.enable_supervision_settings_screen"
             tools:node="remove" />
+
+        <activity android:name="com.android.settings.Settings$AudioStreamsDashboardActivity"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported,android:enabled">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity android:name="com.android.settings.Settings$AudioStreamsQrScanActivity"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported,android:enabled">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity android:name="com.android.settings.Settings$AudioStreamDetailActivity"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported,android:enabled">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
 
         <activity android:name="com.android.settings.supervision.credentialmanagement.SupervisionPinManagementActivity"
             android:enabled="false"
             android:exported="false"
-            android:featureFlag="android.app.supervision.flags.enable_supervision_settings_ui_updates"
             tools:node="merge"
             tools:replace="android:exported">
             <intent-filter tools:node="removeAll"/>
@@ -1454,6 +1517,26 @@
             android:enabled="false"
             android:exported="false"
             android:featureFlag="android.app.supervision.flags.supervision_manager_apis"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity
+            android:name="com.android.settings.Settings$PccDashboardActivity"
+            android:enabled="false"
+            android:exported="false"
+            android:featureFlag="com.android.settings.flags.privacy_dashboard_pcc_audit_logs_enabled"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity
+            android:name="com.android.settings.supervision.applimits.view.SupervisionManageAllAppsActivity"
+            android:enabled="false"
+            android:exported="false"
+            android:featureFlag="android.app.supervision.flags.enable_supervision_package_usage_apis"
             tools:node="merge"
             tools:replace="android:exported">
             <intent-filter tools:node="removeAll"/>
@@ -1956,6 +2039,15 @@
 
         <activity
             android:name="com.android.settings.bluetooth.BluetoothPairingDialog"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity
+            android:name="com.android.settings.bluetooth.BluetoothPairingDeviceInfoDialog"
             android:enabled="false"
             android:exported="false"
             tools:node="merge"
@@ -2642,7 +2734,6 @@
             android:name="com.android.settings.Settings$ChangeWifiStateActivity"
             android:enabled="false"
             android:exported="false"
-            android:featureFlag="com.android.settings.flags.deeplink_apps_25q4"
             tools:node="merge"
             tools:replace="android:exported">
             <intent-filter tools:node="removeAll"/>
@@ -3110,7 +3201,7 @@
         </activity>
 
         <activity
-            android:name="com.android.settings.Settings$AccessibilityEditShortcutsActivity"
+            android:name="com.android.settings.accessibility.AccessibilityEditShortcutsActivity"
             android:enabled="false"
             android:exported="false"
             tools:node="merge"
@@ -3283,6 +3374,16 @@
         </activity-alias>
 
         <activity
+            android:name="com.android.settings.accessibility.setupwizard.TextReadingSetupWizardActivity"
+            android:enabled="false"
+            android:exported="false"
+            android:featureFlag="com.android.settings.accessibility.enable_setuplib_in_a11y_setup_page"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity
             android:name="com.android.settings.Settings$TextReadingSettingsActivity"
             android:enabled="false"
             android:exported="false"
@@ -3419,6 +3520,16 @@
         </activity>
 
         <activity
+            android:name="com.android.settings.Settings$ManageContactsActivity"
+            android:enabled="false"
+            android:exported="false"
+            android:featureFlag="android.permission.flags.manage_contacts_permission_enabled"
+            tools:node="merge"
+            tools:replace="android:exported, android:enabled">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity
             android:name="com.android.settings.spa.search.SettingsSpaSearchLandingActivity"
             android:enabled="false"
             android:exported="false"
@@ -3465,6 +3576,14 @@
             <intent-filter tools:node="removeAll"/>
         </activity>
 
+        <activity
+            android:name="com.android.settings.Settings$NotificationHighlightsActivity"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported, android:enabled">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
 
         <activity
             android:name="com.android.settings.Settings$AdaptiveConnectivitySettingsActivity"
@@ -3476,12 +3595,31 @@
             <intent-filter tools:node="removeAll"/>
         </activity>
 
+        <activity
+            android:name="com.android.settings.Settings$ControlAutoSimPinManagementActivity"
+            android:enabled="false"
+            android:exported="false"
+            android:featureFlag="android.security.enable_auto_sim_pin_ui"
+            tools:node="merge"
+            tools:replace="android:exported, android:enabled">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
+        <activity
+            android:name="com.android.settings.Settings$ProtectSimPrimaryScreenActivity"
+            android:enabled="false"
+            android:exported="false"
+            android:featureFlag="com.android.settings.flags.protect_sim_primary_screen"
+            tools:node="merge"
+            tools:replace="android:exported, android:enabled">
+            <intent-filter tools:node="removeAll"/>
+        </activity>
+
 
         <activity
             android:name="com.android.settings.Settings$SpecialAccessSettingsActivity"
             android:enabled="false"
             android:exported="false"
-            android:featureFlag="com.android.settings.flags.deeplink_apps_25q4"
             tools:node="merge"
             tools:replace="android:exported, android:enabled">
             <intent-filter tools:node="removeAll"/>
@@ -3640,7 +3778,35 @@
         </receiver>
 
         <receiver
+            android:name="com.android.settings.bluetooth.quicksettings.auracast_mic.AuracastMicTileReceiver"
+            android:enabled="false"
+            android:exported="false"
+            android:featureFlag="com.android.settings.flags.add_auracast_mic_qs_tile"
+            tools:node="merge"
+            tools:replace="android:exported,android:enabled">
+            <intent-filter tools:node="removeAll"/>
+        </receiver>
+
+        <service
+            android:name="com.android.settings.bluetooth.quicksettings.audiostream.AuracastTileService"
+            android:enabled="false"
+            android:exported="false"
+            android:featureFlag="com.android.settings.flags.leaudio_auracast_eap_qstile"
+            tools:node="merge"
+            tools:replace="android:exported,android:enabled">
+        </service>
+
+        <receiver
             android:name="com.android.settings.network.telephony.NetworkChangeNotification"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter tools:node="removeAll"/>
+        </receiver>
+
+        <receiver
+            android:name="com.android.settings.network.telephony.cellularsecurity.SecurityEventReceiver"
             android:enabled="false"
             android:exported="false"
             tools:node="merge"
@@ -3879,6 +4045,15 @@
             <intent-filter tools:node="removeAll"/>
         </receiver>
 
+	<receiver android:name="com.android.settings.accessibility.ColorCorrectionMigrationReceiver"
+	    android:featureFlag="com.android.graphics.surfaceflinger.flags.improve_color_correction_non_desktop"
+            android:exported="false"
+            android:enabled="false"
+            tools:node="merge"
+            tools:replace="android:exported">
+            <intent-filter tools:node="removeAll"/>
+        </receiver>
+
         <receiver android:name="com.android.settings.accessibility.notification.SurveyNotificationReceiver"
             android:exported="false"
             android:enabled="false"
@@ -4047,8 +4222,7 @@
           android:enabled="false"
           android:exported="false"
           tools:node="merge"
-          android:featureFlag="com.android.settings.flags.device_state"
-          tools:replace="android:exported,android:enabled,android:featureFlag">
+          tools:replace="android:exported,android:enabled">
           <intent-filter tools:node="removeAll" />
         </service>
 
@@ -4126,5 +4300,29 @@
             tools:node="merge"
             tools:replace="android:exported,android:enabled" />
 
+        <activity
+            android:name="com.android.settings.binarytransparency.VerifyAnotherDeviceActivity"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported,android:enabled" />
+
+        <receiver
+            android:name="com.android.settings.safetycenter.AppLockSafetySource$Receiver"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported,android:enabled">
+            <intent-filter tools:node="removeAll"/>
+        </receiver>
+
+        <receiver
+            android:name="com.android.settings.development.VerboseVendorLoggingBootReceiver"
+            android:enabled="false"
+            android:exported="false"
+            tools:node="merge"
+            tools:replace="android:exported,android:enabled">
+            <intent-filter tools:node="removeAll"/>
+        </receiver>
     </application>
 </manifest>

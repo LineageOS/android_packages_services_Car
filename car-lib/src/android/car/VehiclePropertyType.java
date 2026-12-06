@@ -16,6 +16,7 @@
 
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.TestApi;
 
@@ -24,7 +25,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Value type of VehicleProperty
- * @hide
  */
 @TestApi
 public class VehiclePropertyType {
@@ -39,7 +39,8 @@ public class VehiclePropertyType {
     public static final int BYTES           = 0x00700000;
     public static final int MIXED           = 0x00e00000;
     public static final int MASK            = 0x00ff0000;
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             STRING,

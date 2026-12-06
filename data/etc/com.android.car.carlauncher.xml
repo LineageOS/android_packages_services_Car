@@ -30,7 +30,16 @@
         <permission name="android.car.permission.MANAGE_CAR_SYSTEM_UI"/>
         <permission name="android.car.permission.CAR_EXTERIOR_ENVIRONMENT"/>
         <permission name="android.car.permission.CONTROL_CAR_CLIMATE"/>
+        <permission name="android.car.permission.CONTROL_CAR_DOORS"/>
+        <permission name="android.car.permission.READ_ADAS_SETTINGS"/>
         <permission name="android.car.permission.CAR_MONITOR_CLUSTER_NAVIGATION_STATE"/>
+        <permission name="android.car.permission.CAR_TIRES"/>
+        <permission name="android.car.permission.CAR_MILEAGE"/>
+        <permission name="android.car.permission.CONTROL_CAR_SEATS"/>
+        <permission name="android.car.permission.CAR_EXTERIOR_LIGHTS"/>
+        <permission name="android.car.permission.READ_WINDSHIELD_WIPERS"/>
+        <permission name="android.car.permission.CONTROL_CAR_WINDOWS"/>
+        <permission name="android.car.permission.READ_CAR_STEERING"/>
         <permission name="android.car.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS"/>
         <!-- used for broadcasting dock events -->
         <permission name="com.android.car.docklib.permission.BROADCAST_SENDER"/>
@@ -42,5 +51,6 @@
         <deny-permission name="android.permission.READ_COMPAT_CHANGE_CONFIG" />
 	<permission name="android.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE"/>
 	<permission name="android.permission.BIND_APPWIDGET"/>
+        <permission name="android.permission.ACCESS_BROADCAST_RADIO"/>
     </privapp-permissions>
 </permissions>

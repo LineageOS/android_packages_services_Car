@@ -34,8 +34,6 @@ import android.text.TextUtils;
 
 /**
  * Helper class for {@code PackageManager}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class PackageManagerHelper {
@@ -69,8 +67,8 @@ public final class PackageManagerHelper {
 
     /**
      * Gets the name of the {@code SystemUI} package.
-     * @param context
-     * @return
+     * @param context The context used to query resource value
+     * @return The package name of the {@code SystemUI} component
      */
     @NonNull
     public static String getSystemUiPackageName(@NonNull Context context) {

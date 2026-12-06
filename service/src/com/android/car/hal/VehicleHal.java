@@ -63,7 +63,6 @@ import android.util.Log;
 import android.util.SparseArray;
 
 import com.android.car.CarLog;
-import com.android.car.CarServiceUtils;
 import com.android.car.CarSystemService;
 import com.android.car.VehicleStub;
 import com.android.car.VehicleStub.MinMaxSupportedRawPropValues;
@@ -75,6 +74,7 @@ import com.android.car.internal.property.PropIdAreaId;
 import com.android.car.internal.util.ImmutablePairSparseArray;
 import com.android.car.internal.util.ImmutableSparseArray;
 import com.android.car.internal.util.IndentingPrintWriter;
+import com.android.car.internal.util.IntArray;
 import com.android.car.internal.util.Lists;
 import com.android.car.internal.util.PairSparseArray;
 import com.android.car.systeminterface.DisplayHelperInterface;
@@ -171,8 +171,7 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
     @GuardedBy("mLock")
     private ScheduledThreadPoolExecutor mInjectVhalExecutor;
 
-    @GuardedBy("mLock")
-    private final SparseArray<VehiclePropertyEventInfo> mEventLog = new SparseArray<>();
+    private final EventLogger mEventLog = new EventLogger();
 
     // Used by injectVHALEvent for testing purposes.  Delimiter for an array of data
     private static final String DATA_DELIMITER = ",";
@@ -285,14 +284,12 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
             DispatchList<HalServiceBase, VehiclePropError> {
         @Override
         protected void dispatchToClient(HalServiceBase service, List<VehiclePropError> events) {
-            // Copy to make sure events are not modified.
-            var eventsCopy = List.copyOf(events);
             var executor = getExecutorForService(service);
             if (executor == null) {
                 return;
             }
             executor.execute(() -> {
-                service.onPropertySetError(eventsCopy);
+                service.onPropertySetError(events);
             });
         }
     }
@@ -309,14 +306,12 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
             DispatchList<HalServiceBase, HalPropValue> {
         @Override
         protected void dispatchToClient(HalServiceBase service, List<HalPropValue> events) {
-            // Copy to make sure events are not modified.
-            var eventsCopy = List.copyOf(events);
             var executor = getExecutorForService(service);
             if (executor == null) {
                 return;
             }
             executor.execute(() -> {
-                service.onHalEvents(eventsCopy);
+                service.onHalEvents(events);
             });
         }
     }
@@ -473,8 +468,10 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
     private void handleOnPropertyEvent(List<HalPropValue> propValues) {
         var filteredPropValues = maybeHandleRecordingAndInjection(propValues);
         if (filteredPropValues.isEmpty()) {
-            Slogf.d(CarLog.TAG_HAL, "All onPropertyEvent properties filtered: %s",
-                    Arrays.toString(propValues.toArray()));
+            if (DBG) {
+                Slogf.d(CarLog.TAG_HAL, "All onPropertyEvent properties filtered: %s",
+                        Arrays.toString(propValues.toArray()));
+            }
             return;
         }
         dispatchPropertyEvents(filteredPropValues);
@@ -483,25 +480,16 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
     private void dispatchPropertyEvents(List<HalPropValue> propValues) {
         var dispatchList = new HalEventsDispatchList();
         var propertyHandlers = mPropertyHandlersRef.get();
-        synchronized (mLock) {
-            for (int i = 0; i < propValues.size(); i++) {
-                HalPropValue v = propValues.get(i);
-                int propId = v.getPropId();
-                HalServiceBase service = propertyHandlers.get(propId);
-                if (service == null) {
-                    Slogf.e(CarLog.TAG_HAL, "dispatchPropertyEvents: HalService not found for %s",
-                            v);
-                    continue;
-                }
-                dispatchList.addEvent(service, v);
-                VehiclePropertyEventInfo info = mEventLog.get(propId);
-                if (info == null) {
-                    info = new VehiclePropertyEventInfo(v);
-                    mEventLog.put(propId, info);
-                } else {
-                    info.addNewEvent(v);
-                }
+        for (int i = 0; i < propValues.size(); i++) {
+            HalPropValue v = propValues.get(i);
+            int propId = v.getPropId();
+            HalServiceBase service = propertyHandlers.get(propId);
+            if (service == null) {
+                Slogf.e(CarLog.TAG_HAL, "dispatchPropertyEvents: HalService not found for %s", v);
+                continue;
             }
+            dispatchList.addEvent(service, v);
+            mEventLog.logEvent(v);
         }
         dispatchList.dispatchToClients();
     }
@@ -811,7 +799,7 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
     public void subscribeProperty(HalServiceBase service, List<HalSubscribeOptions>
             halSubscribeOptions) throws IllegalArgumentException, ServiceSpecificException {
         synchronized (mLock) {
-            PairSparseArray<RateInfo> previousState = cloneState(mRateInfoByPropIdAreaId);
+            PairSparseArray<RateInfo> previousState = mRateInfoByPropIdAreaId.clone();
             SubscribeOptions[] subscribeOptions = createVhalSubscribeOptionsLocked(
                     service, halSubscribeOptions);
             if (subscribeOptions.length == 0) {
@@ -954,7 +942,7 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
     }
 
     private int[] filterAreaIdsWithSameRateInfo(int property, int[] areaIds, RateInfo rateInfo) {
-        List<Integer> areaIdList = new ArrayList<>();
+        IntArray areaIdList = new IntArray(areaIds.length);
         synchronized (mLock) {
             for (int i = 0; i < areaIds.length; i++) {
                 RateInfo savedRateInfo = mRateInfoByPropIdAreaId.get(property, areaIds[i]);
@@ -988,7 +976,7 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
                 areaIdList.add(areaIds[i]);
             }
         }
-        return CarServiceUtils.toIntArray(areaIdList);
+        return areaIdList.toArray();
     }
 
     private int[] getAllAreaIdsFromPropertyId(HalPropConfig config) {
@@ -1041,7 +1029,7 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
         synchronized (mLock) {
             HalAreaConfig[] halAreaConfigs = config.getAreaConfigs();
             boolean isSubscribed = false;
-            PairSparseArray<RateInfo> previousState = cloneState(mRateInfoByPropIdAreaId);
+            PairSparseArray<RateInfo> previousState = mRateInfoByPropIdAreaId.clone();
             if (halAreaConfigs.length == 0) {
                 int index = mRateInfoByPropIdAreaId.indexOfKeyPair(property, 0);
                 if (hasReadAccess(config.getAccess()) && index >= 0) {
@@ -1354,54 +1342,65 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
     @Override
     public void onPropertyEvent(List<HalPropValue> propValues) {
         // Note that this function runs from a binder thread and should not do heavy works.
-        Binder.clearCallingIdentity();
-
-        handleOnPropertyEvent(propValues);
+        long token = Binder.clearCallingIdentity();
+        try {
+            handleOnPropertyEvent(propValues);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
     }
 
     @Override
     public void onInjectionPropertyEvent(List<HalPropValue> propValues) {
         // Note that this function runs from a binder thread and should not do heavy works.
-        Binder.clearCallingIdentity();
-
-        dispatchPropertyEvents(propValues);
+        long token = Binder.clearCallingIdentity();
+        try {
+            dispatchPropertyEvents(propValues);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
     }
 
     @Override
     public void onPropertySetError(List<VehiclePropError> errors) {
         // Note that this function runs from a binder thread and should not do heavy works.
-        Binder.clearCallingIdentity();
-
-        var filteredErrors = maybeFilterItemsForInjectionMode(errors,
-                (VehiclePropError err) -> err.propId);
-        if (filteredErrors.isEmpty()) {
-            Slogf.d(CarLog.TAG_HAL, "All onPropertySetError events filtered: %s",
-                    Arrays.toString(errors.toArray()));
-            return;
-        }
-        var dispatchList = new PropertySetErrorDispatchList();
-        var propertyHandlers = mPropertyHandlersRef.get();
-        for (int i = 0; i < filteredErrors.size(); i++) {
-            VehiclePropError error = filteredErrors.get(i);
-            int errorCode = error.errorCode;
-            int propId = error.propId;
-            int areaId = error.areaId;
-            Slogf.w(CarLog.TAG_HAL, "onPropertySetError, errorCode: %d, prop: 0x%x, area: 0x%x",
-                    errorCode, propId, areaId);
-            if (propId == VehicleProperty.INVALID) {
-                continue;
+        long token = Binder.clearCallingIdentity();
+        try {
+            var filteredErrors = maybeFilterItemsForInjectionMode(errors,
+                    (VehiclePropError err) -> err.propId);
+            if (filteredErrors.isEmpty()) {
+                if (DBG) {
+                    Slogf.d(CarLog.TAG_HAL, "All onPropertySetError events filtered: %s",
+                            Arrays.toString(errors.toArray()));
+                }
+                return;
             }
-            HalServiceBase service = propertyHandlers.get(propId);
-            if (service == null) {
-                Slogf.e(CarLog.TAG_HAL,
-                        "onPropertySetError: HalService not found for prop: 0x%x", propId);
-                continue;
+            var dispatchList = new PropertySetErrorDispatchList();
+            var propertyHandlers = mPropertyHandlersRef.get();
+            for (int i = 0; i < filteredErrors.size(); i++) {
+                VehiclePropError error = filteredErrors.get(i);
+                int errorCode = error.errorCode;
+                int propId = error.propId;
+                int areaId = error.areaId;
+                Slogf.w(CarLog.TAG_HAL, "onPropertySetError, errorCode: %d, prop: 0x%x, area: 0x%x",
+                        errorCode, propId, areaId);
+                if (propId == VehicleProperty.INVALID) {
+                    continue;
+                }
+                HalServiceBase service = propertyHandlers.get(propId);
+                if (service == null) {
+                    Slogf.e(CarLog.TAG_HAL,
+                            "onPropertySetError: HalService not found for prop: 0x%x", propId);
+                    continue;
+                }
+
+                dispatchList.addEvent(service, error);
             }
 
-            dispatchList.addEvent(service, error);
+            dispatchList.dispatchToClients();
+        } finally {
+            Binder.restoreCallingIdentity(token);
         }
-
-        dispatchList.dispatchToClients();
     }
 
     /**
@@ -1432,13 +1431,7 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
         dumpPropertyConfigs(writer, -1);
         writer.printf("**All Events, now ns:%d**\n",
                 SystemClock.elapsedRealtimeNanos());
-        synchronized (mLock) {
-            for (int i = 0; i < mEventLog.size(); i++) {
-                VehiclePropertyEventInfo info = mEventLog.valueAt(i);
-                writer.printf("event count:%d, lastEvent: ", info.mEventCount);
-                dumpPropValue(writer, info.mLastEvent);
-            }
-        }
+        mEventLog.dump(writer);
         writer.println("**Property handlers**");
         var propertyHandlers = mPropertyHandlersRef.get();
         for (int i = 0; i < propertyHandlers.size(); i++) {
@@ -1970,18 +1963,42 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
         }
     }
 
-    private static class VehiclePropertyEventInfo {
-        private int mEventCount;
-        private HalPropValue mLastEvent;
+    private static final class EventLogger {
+        private static final class VehiclePropertyEventInfo {
+            private int mEventCount;
+            private HalPropValue mLastEvent;
 
-        private VehiclePropertyEventInfo(HalPropValue event) {
-            mEventCount = 1;
-            mLastEvent = event;
+            private VehiclePropertyEventInfo(HalPropValue event) {
+                mEventCount = 1;
+                mLastEvent = event;
+            }
+
+            private void addNewEvent(HalPropValue event) {
+                mEventCount++;
+                mLastEvent = event;
+            }
         }
 
-        private void addNewEvent(HalPropValue event) {
-            mEventCount++;
-            mLastEvent = event;
+        @GuardedBy("this")
+        private final SparseArray<VehiclePropertyEventInfo> mEventLog = new SparseArray<>();
+
+        private synchronized void logEvent(HalPropValue v) {
+            int propId = v.getPropId();
+            VehiclePropertyEventInfo info = mEventLog.get(propId);
+            if (info == null) {
+                info = new VehiclePropertyEventInfo(v);
+                mEventLog.put(propId, info);
+            } else {
+                info.addNewEvent(v);
+            }
+        }
+
+        private synchronized void dump(IndentingPrintWriter writer) {
+            for (int i = 0; i < mEventLog.size(); i++) {
+                VehiclePropertyEventInfo info = mEventLog.valueAt(i);
+                writer.printf("event count:%d, lastEvent: ", info.mEventCount);
+                dumpPropValue(writer, info.mLastEvent);
+            }
         }
     }
 
@@ -2078,15 +2095,6 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
         return result;
     }
 
-    private PairSparseArray<RateInfo> cloneState(PairSparseArray<RateInfo> state) {
-        PairSparseArray<RateInfo> cloned = new PairSparseArray<>();
-        for (int i = 0; i < state.size(); i++) {
-            int[] keyPair = state.keyPairAt(i);
-            cloned.put(keyPair[0], keyPair[1], state.valueAt(i));
-        }
-        return cloned;
-    }
-
     private static boolean isStaticProperty(HalPropConfig config) {
         return config.getChangeMode() == VehiclePropertyChangeMode.STATIC;
     }
@@ -2115,22 +2123,22 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
 
         HalPropValue invokeAction()
                 throws ServiceSpecificException, IllegalArgumentException {
-            mRetryCount++;
+            while (true) {
+                mRetryCount++;
 
-            try {
-                return mAction.run(mRequestValue);
-            } catch (ServiceSpecificException e) {
-                switch (e.errorCode) {
-                    case StatusCode.INVALID_ARG:
-                        throw new IllegalArgumentException(errorMessage(mOperation, mRequestValue,
-                            e.toString()));
-                    case StatusCode.TRY_AGAIN:
-                        return sleepAndTryAgain(e);
-                    default:
-                        throw e;
+                try {
+                    return mAction.run(mRequestValue);
+                } catch (ServiceSpecificException e) {
+                    switch (e.errorCode) {
+                        case StatusCode.INVALID_ARG ->
+                                throw new IllegalArgumentException(
+                                        errorMessage(mOperation, mRequestValue, e.toString()));
+                        case StatusCode.TRY_AGAIN -> handleRetry(e);
+                        default -> throw e;
+                    }
+                } catch (RemoteException e) {
+                    handleRetry(e);
                 }
-            } catch (RemoteException e) {
-                return sleepAndTryAgain(e);
             }
         }
 
@@ -2140,27 +2148,13 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
                     + ", RequestValue=" + mRequestValue
                     + ", MaxDurationForRetryMs=" + mMaxDurationForRetryMs
                     + ", SleepBetweenRetriesMs=" + mSleepBetweenRetryMs
-                    + ", MaxRetries=" + mMaxDurationForRetryMs
+                    + ", MaxRetries=" + mMaxRetries
                     + ", StartTime=" + mStartTime
                     + "}";
         }
 
-        private HalPropValue sleepAndTryAgain(Exception e)
+        private void handleRetry(Exception e)
                 throws ServiceSpecificException, IllegalArgumentException {
-            Slogf.d(CarLog.TAG_HAL, "trying the request: "
-                    + toPropertyIdString(mRequestValue.getPropId()) + ", "
-                    + toAreaIdString(mRequestValue.getPropId(), mRequestValue.getAreaId())
-                    + " again...");
-            try {
-                Thread.sleep(mSleepBetweenRetryMs);
-            } catch (InterruptedException interruptedException) {
-                Thread.currentThread().interrupt();
-                Slogf.w(CarLog.TAG_HAL, "Thread was interrupted while waiting for vehicle HAL.",
-                        interruptedException);
-                throw new ServiceSpecificException(StatusCode.INTERNAL_ERROR,
-                        errorMessage(mOperation, mRequestValue, interruptedException.toString()));
-            }
-
             if (mMaxRetries != 0) {
                 // If mMaxRetries is specified, check the retry count.
                 if (mMaxRetries == mRetryCount) {
@@ -2176,7 +2170,20 @@ public class VehicleHal implements VehicleHalCallback, CarSystemService {
                                 "cannot get property within " + mMaxDurationForRetryMs
                                 + "ms, last exception: " + e));
             }
-            return invokeAction();
+
+            Slogf.d(CarLog.TAG_HAL, "trying the request: "
+                    + toPropertyIdString(mRequestValue.getPropId()) + ", "
+                    + toAreaIdString(mRequestValue.getPropId(), mRequestValue.getAreaId())
+                    + " again...");
+            try {
+                Thread.sleep(mSleepBetweenRetryMs);
+            } catch (InterruptedException interruptedException) {
+                Thread.currentThread().interrupt();
+                Slogf.w(CarLog.TAG_HAL, "Thread was interrupted while waiting for vehicle HAL.",
+                        interruptedException);
+                throw new ServiceSpecificException(StatusCode.INTERNAL_ERROR,
+                        errorMessage(mOperation, mRequestValue, interruptedException.toString()));
+            }
         }
     }
 

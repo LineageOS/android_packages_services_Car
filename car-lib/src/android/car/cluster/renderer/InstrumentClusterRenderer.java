@@ -28,8 +28,6 @@ import com.android.internal.annotations.GuardedBy;
 /**
  * @deprecated This class is unused. Refer to {@link InstrumentClusterRenderingService} for
  * documentation on how to build a instrument cluster renderer.
- *
- * @hide
  */
 @Deprecated
 @SystemApi

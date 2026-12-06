@@ -18,6 +18,7 @@ package android.car.drivingstate;
 
 import static android.car.Car.PERMISSION_CONTROL_APP_BLOCKING;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -39,8 +40,6 @@ import java.lang.ref.WeakReference;
 
 /**
  * API to register and get driving state related information in a car.
- *
- * @hide
  */
 @SystemApi
 public final class CarDrivingStateManager extends CarManagerBase {
@@ -59,14 +58,14 @@ public final class CarDrivingStateManager extends CarManagerBase {
     @GuardedBy("mLock")
     private CarDrivingStateChangeListenerToService mListenerToService;
 
-    /** @hide */
+    @Hide
     public CarDrivingStateManager(Car car, IBinder service) {
         super(car);
         mDrivingService = ICarDrivingState.Stub.asInterface(service);
         mEventCallbackHandler = new EventCallbackHandler(this, getEventHandler().getLooper());
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         synchronized (mLock) {
@@ -77,8 +76,6 @@ public final class CarDrivingStateManager extends CarManagerBase {
 
     /**
      * Listener Interface for clients to implement to get updated on driving state changes.
-     *
-     * @hide
      */
     @SystemApi
     public interface CarDrivingStateEventListener {
@@ -87,14 +84,13 @@ public final class CarDrivingStateManager extends CarManagerBase {
          *
          * @param event Car's driving state.
          */
-        void onDrivingStateChanged(CarDrivingStateEvent event);
+        void onDrivingStateChanged(@NonNull CarDrivingStateEvent event);
     }
 
     /**
      * Register a {@link CarDrivingStateEventListener} to listen for driving state changes.
      *
      * @param listener {@link CarDrivingStateEventListener}
-     * @hide
      */
     @SystemApi
     public void registerListener(@NonNull CarDrivingStateEventListener listener) {
@@ -128,8 +124,6 @@ public final class CarDrivingStateManager extends CarManagerBase {
     /**
      * Unregister the registered {@link CarDrivingStateEventListener} for the given driving event
      * type.
-     *
-     * @hide
      */
     @SystemApi
     public void unregisterListener() {
@@ -154,7 +148,6 @@ public final class CarDrivingStateManager extends CarManagerBase {
      * Get the current value of the car's driving state.
      *
      * @return {@link CarDrivingStateEvent} corresponding to the given eventType
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -171,7 +164,6 @@ public final class CarDrivingStateManager extends CarManagerBase {
      * Requires Permission: {@link Car#PERMISSION_CONTROL_APP_BLOCKING}
      *
      * @param drivingState Value in {@link CarDrivingStateEvent.CarDrivingState}.
-     * @hide
      */
     @TestApi
     @RequiresPermission(PERMISSION_CONTROL_APP_BLOCKING)
@@ -198,7 +190,7 @@ public final class CarDrivingStateManager extends CarManagerBase {
         }
 
         @Override
-        public void onDrivingStateChanged(CarDrivingStateEvent event) {
+        public void onDrivingStateChanged(@NonNull CarDrivingStateEvent event) {
             CarDrivingStateManager manager = mDrvStateMgr.get();
             if (manager != null) {
                 manager.handleDrivingStateChanged(event);

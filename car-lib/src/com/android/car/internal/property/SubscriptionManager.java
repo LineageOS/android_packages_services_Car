@@ -386,10 +386,9 @@ public final class SubscriptionManager<ClientType> {
      * This uses the current state.
      */
     public @Nullable Set<ClientType> getClients(int propertyId, int areaId) {
-        if (!mCurrentRateInfoByClientByPropIdAreaId.contains(propertyId, areaId)) {
-            return null;
-        }
-        return mCurrentRateInfoByClientByPropIdAreaId.get(propertyId, areaId).getClients();
+        RateInfoForClients<ClientType> rateInfo =
+                mCurrentRateInfoByClientByPropIdAreaId.get(propertyId, areaId);
+        return rateInfo != null ? rateInfo.getClients() : null;
     }
 
     /**

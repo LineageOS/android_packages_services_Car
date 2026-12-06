@@ -17,10 +17,16 @@
 package android.car.hardware.power;
 
 
+/*
+ * Copy from android.frameworks.automotive.powerpolicy-java-source/gen/android/frameworks/
+ * automotive/powerpolicy/PowerComponent.java. Must be updated when power components
+ * are added to android.frameworks.automotive.powerpolicy.PowerComponent.
+ */
 /**
- * Copy from android.frameworks.automotive.powerpolicy-java-source/gen/android/frameworks/automotive
- * /powerpolicy/PowerComponent.java. Must be updated when power components are added to
- * {@code android.frameworks.automotive.powerpolicy.PowerComponent}.
+ * Power components that can be controlled by car power policies.
+ *
+ * <p>Components defined in this interface are standard power components. Custom power components
+ * defined by OEMs must have values starting from {@link #MINIMUM_CUSTOM_COMPONENT_VALUE}.
  */
 public @interface PowerComponent {
     /**
@@ -89,7 +95,7 @@ public @interface PowerComponent {
      */
     int CPU = 16;
     /**
-     * This is minimal allowed value for custom defined power components
+     * This is the minimum allowed value for custom defined power components.
      */
     int MINIMUM_CUSTOM_COMPONENT_VALUE = 1000;
 

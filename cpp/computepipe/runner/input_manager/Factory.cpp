@@ -33,8 +33,6 @@ enum InputManagerType {
 
 // Helper function to determine the type of input manager to be created from the
 // input config.
-// TODO(b/147803315): Implement the actual algorithm to determine the input manager to be
-// used. Right now, only EVS manager is enabled, so that is used.
 InputManagerType getInputManagerType(const proto::InputStreamConfig& streamConfig) {
     switch (streamConfig.type()) {
         case proto::InputStreamConfig::CAMERA:

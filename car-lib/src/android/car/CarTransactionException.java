@@ -15,14 +15,15 @@
  */
 
 package android.car;
+import android.annotation.Hide;
+
 
 /**
  * Runtime exception thrown when a transaction-level binder exception has occurred.
  *
  * This allows clients to log or recover transaction errors as appropriate.
- *
- * @hide
  */
+@Hide
 public class CarTransactionException extends UnsupportedOperationException {
     CarTransactionException(Throwable cause, String msg, Object... args) {
         super(String.format(msg, args), cause);

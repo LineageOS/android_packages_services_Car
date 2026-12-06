@@ -18,6 +18,7 @@ package android.car.user;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -33,8 +34,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * User switch results.
- *
- * @hide
  */
 @DataClass(
         genToString = true,
@@ -159,7 +158,7 @@ public final class UserSwitchResult implements Parcelable, OperationResult {
         return mStatus == STATUS_SUCCESSFUL || mStatus == STATUS_OK_USER_ALREADY_IN_FOREGROUND;
     }
 
-    /** @hide */
+    @Hide
     public UserSwitchResult(@Status int status, @Nullable String errorMessage) {
         this(status, /* androidFailureStatus= */ null, errorMessage);
     }
@@ -187,7 +186,7 @@ public final class UserSwitchResult implements Parcelable, OperationResult {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STATUS_", value = {
         STATUS_SUCCESSFUL,
         STATUS_ANDROID_FAILURE,
@@ -261,8 +260,8 @@ public final class UserSwitchResult implements Parcelable, OperationResult {
      *   {@code null} when the {@link #getStatus() status} is not {@link #STATUS_ANDROID_FAILURE}.
      * @param errorMessage
      *   Gets the error message, if any.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public UserSwitchResult(
             @Status int status,
@@ -370,7 +369,7 @@ public final class UserSwitchResult implements Parcelable, OperationResult {
         if (mErrorMessage != null) dest.writeString(mErrorMessage);
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ UserSwitchResult(@android.annotation.NonNull android.os.Parcel in) {

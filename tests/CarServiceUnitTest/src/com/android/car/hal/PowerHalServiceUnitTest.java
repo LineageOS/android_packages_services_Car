@@ -830,7 +830,7 @@ public final class PowerHalServiceUnitTest {
 
     private Display createMockDisplay(int displayId, int displayPort) {
         Display display = mock(Display.class);
-        DisplayAddress.Physical displayAddress = mock(DisplayAddress.Physical.class);
+        DisplayAddress.StablePhysical displayAddress = mock(DisplayAddress.StablePhysical.class);
         when(displayAddress.getPort()).thenReturn(displayPort);
         when(display.getDisplayId()).thenReturn(displayId);
         when(display.getAddress()).thenReturn(displayAddress);

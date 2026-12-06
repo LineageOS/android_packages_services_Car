@@ -27,6 +27,7 @@ import static com.android.car.internal.property.VehiclePropertyIdDebugUtils.isDe
 import static com.android.car.internal.property.VehiclePropertyIdDebugUtils.toName;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.car.hardware.CarHvacFanDirection;
 import android.car.hardware.CarPropertyConfig;
@@ -513,10 +514,14 @@ public final class VehiclePropertyIds {
     @RequiresPermission(Car.PERMISSION_SPEED)
     public static final int PERF_VEHICLE_SPEED = 291504647;
     /**
-     * Speed of the vehicle in meters per second for displays.
+     * Returns the display speed of the car in meters/second.
      *
-     * <p>Some cars display a slightly slower speed than the actual speed. This is
-     * usually displayed on the speedometer.
+     * <p>This is the value expected to be displayed on the speedometer.
+     *
+     * <p>Some cars may display a slightly higher speed than the actual speed.
+     *
+     * <p>The value is positive when the vehicle is moving forward, negative when moving
+     * backwards, and zero when stopped.
      *
      * <p>Property Config:
      * <ul>
@@ -1085,7 +1090,7 @@ public final class VehiclePropertyIds {
     @RequiresPermission.Write(@RequiresPermission(Car.PERMISSION_ADJUST_RANGE_REMAINING))
     public static final int RANGE_REMAINING = 291504904;
     /**
-     * EV battery average temperature
+     * EV battery average temperature in Celsius.
      *
      * <p>Exposes the temperature of the battery in an EV. If multiple batteries exist in the EV, or
      * multiple temperature sensors exist, this property will be set to a meaningful weighted
@@ -1958,30 +1963,27 @@ public final class VehiclePropertyIds {
      *
      * <p>{@link android.car.hardware.property.AreaIdConfig#hasMinSupportedValue()} and {@link
      * android.car.hardware.property.AreaIdConfig#hasMaxSupportedValue()} will be {@code true} for
-     * all areaIds.
-     *
-     * <p>For each areaId, the result for {@code getMinMaxSupportedValue} indicates the range of
-     * HVAC temperature in Celsius.
+     * all areaIds. For each areaId, the result for {@code getMinMaxSupportedValue} indicates the
+     * range of supported HVAC temperature values in Celsius.
      *
      * <p>The vehicle may not support setting a continuous range of temperature values in between
-     * the min and max values.
-     *
-     * <p>Therefore, if the vehicle supports {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION}, the
-     * application should use that property to get a supported value before setting {@code
-     * HVAC_TEMPERATURE_SET}. The application should also use {@link
-     * #HVAC_TEMPERATURE_VALUE_SUGGESTION} for converting the temperature from Celsius to Fahrenheit
-     * and vice versa for this vehicle.
+     * the min and max values. Therefore, if the vehicle supports {@link
+     * #HVAC_TEMPERATURE_VALUE_SUGGESTION}, the application should use that property to get a
+     * supported value before setting {@code HVAC_TEMPERATURE_SET}. The application should also use
+     * {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION} for converting the temperature from Celsius to
+     * Fahrenheit and vice versa for this vehicle.
      *
      * <p>If {@link android.car.hardware.property.AreaIdConfig#hasSupportedValuesList()} is
      * {@code true}, {@link android.car.hardware.property.CarPropertyManager#getSupportedValuesList}
      * specifies the supported temperatures that the user may set in Celsius, e.g.,
-     * [16.0, 16.5, 17, ...]. If {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION}, the supported
-     * temperatures match the result returned by {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION}.
+     * [16.0, 16.5, 17, ...]. If {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION} is supported, the
+     * supported temperatures will match the result returned by {@link
+     * #HVAC_TEMPERATURE_VALUE_SUGGESTION}.
      *
      * <p>If the {@link android.car.hardware.CarPropertyConfig#getConfigArray()} is defined,
      * it describes a lookup table to convert the temperature from Celsius to Fahrenheit and
-     * vice versa for this vehicle. If {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION}, the config array
-     * matches the result returned by {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION}.
+     * vice versa for this vehicle. If {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION} is supported, the
+     * config array will match the result returned by {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION}.
      *
      * <p>The {@code configArray} is set as follows:
      * <ul>
@@ -1997,29 +1999,8 @@ public final class VehiclePropertyIds {
      *      <li>{@code configArray[5]} is [the increment in Fahrenheit] * 10.
      * </ul>
      *
-     * <p>The {@link android.car.hardware.property.CarPropertyManager#getSupportedValuesList} must
-     * be consistent with the config array.
-     *
-     * <p>For example, if the vehicle supports temperature values as:
-     * <pre>
-     * [16.0, 16.5, 17.0 ,..., 28.0] in Celsius
-     * [60.5, 61.5, 62.5 ,..., 84.5] in Fahrenheit
-     * </pre>
-     *
-     * <p>The {@code configArray} should be:
-     * <pre>
-     * {@code configArray = {160, 280, 5, 605, 845, 10}}
-     * </pre>
-     *
-     * <p>The supported values list should be: [16, 16.5, 17, 17.5, ..., 27.5, 28]
-     *
-     * <p>If the {@code configArray} is defined, applications should not use any other method for
-     * converting temperature values besides {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION}, such as the
-     * standard unit conversion formula of {@code F = (9/5) * C + 32}. Any value set that is not
-     * contained within the list of valid values is considered undefined behavior and may result in
-     * inconsistencies in the value set by the application and the value set in the VHAL.
-     *
-     * <p>For converting the temperature from Celsius to Fahrenheit use the following:
+     * <p>When using the {@code configArray} for converting the temperature from Celsius to
+     * Fahrenheit, do the following:
      * <pre>
      * {@code
      * // Given tempC and configArray
@@ -2033,11 +2014,39 @@ public final class VehiclePropertyIds {
      * }
      * </pre>
      * <p>For converting the temperature from Fahrenheit to Celsius, use the same method as above
-     * except changing the Celsius values to the relevant Fahrenheit values.
+     * except changing the Celsius values to the relevant Fahrenheit values. There will be a
+     * one-to-one mapping of all Celsius values to Fahrenheit values defined by the {@code
+     * configArray}.
      *
-     * <p>Othwerise, if neither {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION} nor the {@code
+     * <p>When either {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION} or the {@code configArray} are
+     * defined, applications must only use {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION} or the method
+     * provided above for converting temperature values. Methods such as the standard unit
+     * conversion formula of {@code F = (9/5) * C + 32} must not be used in this scenario. Any value
+     * set that is not contained within the list of valid values is considered undefined behavior
+     * and may result in inconsistencies in the value set by the application and the value set in
+     * the VHAL.
+     *
+     * <p>On the other hand, if neither {@link #HVAC_TEMPERATURE_VALUE_SUGGESTION} nor the {@code
      * configArray} are defined, the application should use the standard unit conversion formula of
      * {@code F = (9/5) * C + 32}.
+     *
+     * <p>If both {@link android.car.hardware.property.AreaIdConfig#hasSupportedValuesList()} is
+     * {@code true} and {@link android.car.hardware.CarPropertyConfig#getConfigArray()} is defined,
+     * the {@link android.car.hardware.property.CarPropertyManager#getSupportedValuesList} will be
+     * consistent with the config array.
+     *
+     * <p>For example, if the vehicle supports temperature values as:
+     * <pre>
+     * [16.0, 16.5, 17.0 ,..., 28.0] in Celsius
+     * [60.5, 61.5, 62.5 ,..., 84.5] in Fahrenheit
+     * </pre>
+     *
+     * <p>The {@code configArray} will be:
+     * <pre>
+     * {@code configArray = {160, 280, 5, 605, 845, 10}}
+     * </pre>
+     *
+     * <p>The supported values list will be: [16, 16.5, 17, 17.5, ..., 27.5, 28]
      *
      * <p>Property Config:
      * <ul>
@@ -2065,7 +2074,7 @@ public final class VehiclePropertyIds {
      *      <li>{@code floatValues[0]} is the requested value that an application wants to set a
      *      temperature to.
      *      <li>{@code floatValues[1]} is the unit for {@code floatValues[0]}. It should be one of
-     *      ({@link VehicleUnit#CELSIUS}, {@link VehicleUnit#FAHRENHEIT}).
+     *      ({@link VehicleUnit#CELSIUS}, {@link VehicleUnit#FAHRENHEIT}) cast to float.
      *      <li>{@code floatValues[2]} is the value OEMs suggested in CELSIUS. This value is not
      *      included in the request.
      *      <li>{@code floatValues[3]} is the value OEMs suggested in FAHRENHEIT. This value is not
@@ -2095,7 +2104,7 @@ public final class VehiclePropertyIds {
      * [21, {@link VehicleUnit#CELSIUS}, 0, 0]. If the suggested value by the OEM for 21
      * Celsius is 70 Fahrenheit, then car must generate a callback with property value
      * [21, {@link VehicleUnit#CELSIUS}, 21.0, 70.0]. In this case, the application can know
-     * that the value is 70.0 Fahrenheit in the car’s UI.
+     * that the value is 70.0 Fahrenheit in the car's UI.
      *
      * <p>Property Config:
      * <ul>
@@ -4526,7 +4535,7 @@ public final class VehiclePropertyIds {
     @RequiresPermission.Read(@RequiresPermission(Car.PERMISSION_READ_CAR_AIRBAGS))
     public static final int SEAT_AIRBAGS_DEPLOYED = 356518821;
     /**
-     * Represents property for seat’s hipside (bottom cushion’s side) support position.
+     * Represents property for seat's hipside (bottom cushion's side) support position.
      *
      * <p>This property is not in any particular unit but in a specified range of relative
      * positions.
@@ -4605,7 +4614,7 @@ public final class VehiclePropertyIds {
     @RequiresPermission(Car.PERMISSION_CONTROL_CAR_SEATS)
     public static final int SEAT_CUSHION_SIDE_SUPPORT_MOVE = 356518816;
     /**
-     * Represents property for seat’s lumbar support vertical position.
+     * Represents property for seat's lumbar support vertical position.
      *
      * <p>This property is not in any particular unit but in a specified range of relative
      * positions.
@@ -5216,7 +5225,7 @@ public final class VehiclePropertyIds {
     /**
      * Steering wheel locked.
      *
-     * <p>Returns true if the steering wheel is locked. If locked, the steering wheel’s position is
+     * <p>Returns true if the steering wheel is locked. If locked, the steering wheel's position is
      * not changeable.
      *
      * <p>Property Config:
@@ -5241,7 +5250,7 @@ public final class VehiclePropertyIds {
      * Steering wheel easy access feature enabled.
      *
      * <p>Returns true if the steering wheel easy access feature is enabled and false if it is
-     * disabled. If enabled, the driver’s steering wheel will automatically adjust to make it easier
+     * disabled. If enabled, the driver's steering wheel will automatically adjust to make it easier
      * for the driver to enter and exit the vehicle.
      *
      * <p>Property Config:
@@ -5589,6 +5598,20 @@ public final class VehiclePropertyIds {
     public static final int OBD2_FREEZE_FRAME_CLEAR = 299896067;
     /**
      * Headlights State.
+     *
+     * <p>This property represents the combined state of the low beam and Daytime Running Lights
+     * (DRL).
+     *
+     * The state is determined as follows:
+     * <ul>
+     *   <li>{@link android.car.VehicleLightState#ON}: Low beams are on (DRL state doesn't matter).
+     *   <li>{@link android.car.VehicleLightState#DAYTIME_RUNNING}: Low beams are off and DRL is on.
+     *   <li>{@link android.car.VehicleLightState#OFF}: Both low beams and DRL are off.
+     * </ul>
+     *
+     * <p>This property does not include the state of high beams or fog lights. Use
+     * {@link #HIGH_BEAM_LIGHTS_STATE} for high beam state and {@link #FOG_LIGHTS_STATE} or
+     * {{@link #FRONT_FOG_LIGHTS_STATE}, {@link #REAR_FOG_LIGHTS_STATE}} for fog light state.
      *
      * <p>For the global area ID(0),
      * {@link android.car.hardware.property.AreaIdConfig#hasSupportedValuesList()} will be
@@ -6045,9 +6068,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Object[]} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int INITIAL_USER_INFO = 299896583;
 
     /**
@@ -6063,9 +6085,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Object[]} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int SWITCH_USER = 299896584;
 
     /**
@@ -6081,9 +6102,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Object[]} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int CREATE_USER = 299896585;
 
     /**
@@ -6099,9 +6119,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_STATIC}
      *  <li>{@code Object[]} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int REMOVE_USER = 299896586;
 
     /**
@@ -6117,9 +6136,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Object[]} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int USER_IDENTIFICATION_ASSOCIATION = 299896587;
 
     /**
@@ -6135,9 +6153,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code String} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int POWER_POLICY_REQ = 286265121;
 
     /**
@@ -6153,9 +6170,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code String} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int POWER_POLICY_GROUP_REQ = 286265122;
 
     /**
@@ -6171,9 +6187,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code String} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int CURRENT_POWER_POLICY = 286265123;
 
     /**
@@ -6189,9 +6204,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Long} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int WATCHDOG_ALIVE = 290459441;
 
     /**
@@ -6207,9 +6221,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Object[]} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int WATCHDOG_TERMINATED_PROCESS = 299896626;
 
     /**
@@ -6225,9 +6238,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Long} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int VHAL_HEARTBEAT = 290459443;
 
     /**
@@ -6243,9 +6255,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Integer} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int CLUSTER_SWITCH_UI = 289410868;
 
     /**
@@ -6261,9 +6272,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Integer[]} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int CLUSTER_DISPLAY_STATE = 289476405;
 
     /**
@@ -6279,9 +6289,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Object[]} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int CLUSTER_REPORT_STATE = 299896630;
 
     /**
@@ -6297,9 +6306,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Integer} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int CLUSTER_REQUEST_DISPLAY = 289410871;
 
     /**
@@ -6315,9 +6323,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code byte[]} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int CLUSTER_NAVIGATION_STATE = 292556600;
 
     /**
@@ -6333,9 +6340,8 @@ public final class VehiclePropertyIds {
      *  <li>{@link android.car.hardware.CarPropertyConfig#VEHICLE_PROPERTY_CHANGE_MODE_ONCHANGE}
      *  <li>{@code Object[]} property type
      * </ul>
-     *
-     * @hide
      */
+    @Hide
     public static final int CLUSTER_HEARTBEAT = 299896651;
 
     /**
@@ -6732,12 +6738,12 @@ public final class VehiclePropertyIds {
     public static final int EV_REGENERATIVE_BRAKING_STATE = 289410884;
 
     /**
-     * Vehicle’s curb weight in kilograms.
+     * Vehicle's curb weight in kilograms.
      *
      * <p>Returns the vehicle's curb weight in kilograms. This is the total weight of a vehicle,
      * inclusive of standard equipment and necessary operating fluids such as motor oil,
      * transmission oil and brake fluid, but without passengers or cargo. configArray[0] specifies
-     * the vehicle’s gross weight in kilograms. This is the vehicle curb weight plus the maximum
+     * the vehicle's gross weight in kilograms. This is the vehicle curb weight plus the maximum
      * payload (passengers + cargo) the vehicle can support.
      *
      * <p>Property Config:
@@ -6792,9 +6798,9 @@ public final class VehiclePropertyIds {
     public static final int TRAILER_PRESENT = 289410885;
 
     /**
-     * EU's General security regulation compliance requirement.
+     * EU's General safety regulation compliance requirement.
      *
-     * <p>Returns whether general security regulation compliance is required, if
+     * <p>Returns whether general safety regulation compliance is required, if
      * so, what type of requirement. See {@link GsrComplianceType} for possible enums.
      *
      * <p>Property Config:
@@ -7045,7 +7051,7 @@ public final class VehiclePropertyIds {
      * Enable and disable Blind Spot Warning (BSW).
      *
      * <p>Returns true if BSW is enabled and false if BSW is disabled. When BSW is enabled, the ADAS
-     * system in the vehicle should be turned on and monitoring for objects in the vehicle’s blind
+     * system in the vehicle should be turned on and monitoring for objects in the vehicle's blind
      * spots.
      *
      * <p>This property is defined as read_write, but OEMs have the option to implement it as read
@@ -7699,7 +7705,7 @@ public final class VehiclePropertyIds {
      * Measured distance from leading vehicle when using Adaptive Cruise Control (ACC) or Predictive
      * Cruise Control in millimeters.
      *
-     * <p>Returns the measured distance in meters from the lead vehicle for ACC between the
+     * <p>Returns the measured distance in millimeters from the lead vehicle for ACC between the
      * rear-most point of the leading vehicle and the front-most point of the ACC vehicle.
      *
      * <p>This value must be non-negative.

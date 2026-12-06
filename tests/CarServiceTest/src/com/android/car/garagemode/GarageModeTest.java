@@ -23,6 +23,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -287,6 +288,25 @@ public final class GarageModeTest {
         public boolean isFinished() {
             return mFinished;
         }
+    }
+
+    @Test
+    public void test_cancel_whenInactive() throws Exception {
+        // Verify that calling cancel when Garage Mode is inactive runs the completor
+        // and does not broadcast any signals.
+        CompletorImpl completor = new CompletorImpl();
+        CountDownLatch latch = new CountDownLatch(1);
+
+        mHandler.post(() -> {
+            mGarageMode.cancel(() -> {
+                completor.run();
+                latch.countDown();
+            });
+        });
+
+        waitForHandlerThreadToFinish(latch);
+        assertThat(completor.isFinished()).isTrue();
+        verify(mController, never()).sendBroadcast(any());
     }
 }
 

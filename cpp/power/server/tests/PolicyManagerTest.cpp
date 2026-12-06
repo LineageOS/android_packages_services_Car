@@ -769,6 +769,116 @@ TEST_F(PolicyManagerTest, TestDefinePowerPolicyGroup_unregisteredPowerPolicy) {
     ASSERT_FALSE(ret.ok()) << "Policy group having unregistered power policy cannot be defined";
 }
 
+TEST_F(PolicyManagerTest, TestDefinePowerPolicy) {
+    PolicyManager policyManager;
+
+    const auto ret = policyManager.definePowerPolicy("new_policy", {"AUDIO"}, {"WIFI"});
+    ASSERT_TRUE(ret.ok()) << "New power policy should be defined";
+
+    const auto powerPolicies = policyManager.getRegisteredPolicies();
+    bool found = false;
+    for (const auto& p : powerPolicies) {
+        if (p.policyId == "new_policy") {
+            found = true;
+            break;
+        }
+    }
+    ASSERT_TRUE(found) << "new_policy should be in registered policies";
+}
+
+TEST_F(PolicyManagerTest, TestRemovePowerPolicy_success) {
+    PolicyManager policyManager;
+
+    // Define first
+    auto ret = policyManager.definePowerPolicy("new_policy", {"AUDIO"}, {"WIFI"});
+    ASSERT_TRUE(ret.ok());
+
+    // Remove
+    ret = policyManager.removePowerPolicy("new_policy");
+    ASSERT_TRUE(ret.ok()) << "Power policy should be removed";
+
+    const auto powerPolicies = policyManager.getRegisteredPolicies();
+    bool found = false;
+    for (const auto& p : powerPolicies) {
+        if (p.policyId == "new_policy") {
+            found = true;
+            break;
+        }
+    }
+    ASSERT_FALSE(found) << "new_policy should not be in registered policies";
+}
+
+TEST_F(PolicyManagerTest, TestRemovePowerPolicy_systemPolicy_fails) {
+    PolicyManager policyManager;
+
+    const auto ret = policyManager.removePowerPolicy("system_power_policy_all_on");
+    ASSERT_FALSE(ret.ok()) << "System power policy should not be removed";
+}
+
+TEST_F(PolicyManagerTest, TestRemovePowerPolicyGroup_success) {
+    PolicyManager policyManager;
+    internal::PolicyManagerPeer policyManagerPeer(&policyManager);
+    policyManagerPeer.expectValidPowerPolicyXML(kValidPowerPolicyXmlFile);
+
+    // Define group first
+    auto ret = policyManager.definePowerPolicyGroup("new_group",
+                                                          {"policy_id_other_off",
+                                                           "policy_id_other_untouched"});
+    ASSERT_TRUE(ret.ok());
+
+    // Remove
+    ret = policyManager.removePowerPolicyGroup("new_group");
+    ASSERT_TRUE(ret.ok()) << "Power policy group should be removed";
+}
+
+TEST_F(PolicyManagerTest, TestRemovePowerPolicy_nonRegistered_success) {
+    PolicyManager policyManager;
+
+    const auto ret = policyManager.removePowerPolicy("non_registered_policy");
+    ASSERT_TRUE(ret.ok())
+            << "Removing non-registered power policy should succeed (idempotent)";
+}
+
+TEST_F(PolicyManagerTest, TestRemovePowerPolicyGroup_nonRegistered_success) {
+    PolicyManager policyManager;
+
+    const auto ret = policyManager.removePowerPolicyGroup("non_registered_group");
+    ASSERT_TRUE(ret.ok())
+            << "Removing non-registered power policy group should succeed (idempotent)";
+}
+
+TEST_F(PolicyManagerTest, TestRemovePowerPolicyGroup_defaultGroup_fails) {
+    PolicyManager policyManager;
+    internal::PolicyManagerPeer policyManagerPeer(&policyManager);
+    policyManagerPeer.expectValidPowerPolicyXML(kValidPowerPolicyWithDefaultPolicyGroup);
+
+    std::string defaultGroup = policyManager.getDefaultPolicyGroup();
+    ASSERT_FALSE(defaultGroup.empty()) << "Default policy group should be defined in test XML";
+
+    const auto ret = policyManager.removePowerPolicyGroup(defaultGroup);
+    ASSERT_FALSE(ret.ok()) << "Default power policy group should not be removed";
+}
+
+TEST_F(PolicyManagerTest, TestRemovePowerPolicy_referencedByGroup_fails) {
+    PolicyManager policyManager;
+
+    // Define policy
+    auto ret = policyManager.definePowerPolicy("policy_in_group", {"AUDIO"}, {"WIFI"});
+    ASSERT_TRUE(ret.ok());
+
+    // Define another policy for the group
+    ret = policyManager.definePowerPolicy("policy_on", {"DISPLAY"}, {});
+    ASSERT_TRUE(ret.ok());
+
+    // Define group
+    ret = policyManager.definePowerPolicyGroup("new_group", {"policy_in_group", "policy_on"});
+    ASSERT_TRUE(ret.ok());
+
+    // Remove policy should fail
+    ret = policyManager.removePowerPolicy("policy_in_group");
+    ASSERT_FALSE(ret.ok()) << "Referenced power policy should not be removed";
+}
+
 }  // namespace test
 }  // namespace powerpolicy
 }  // namespace automotive

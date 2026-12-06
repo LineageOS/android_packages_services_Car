@@ -20,6 +20,7 @@ import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BO
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,9 +33,8 @@ import java.lang.annotation.Retention;
 
 /**
  * Detection result for gaze detection for the respective {@link VehicleOccupantRole}.
- *
- * @hide
  */
+@Hide
 public final class GazeDetection implements Parcelable {
 
     /** A unknown gaze region, not otherwise specified. */
@@ -66,9 +66,8 @@ public final class GazeDetection implements Parcelable {
 
     /**
      * Vehicle regions
-     *
-     * @hide
      */
+    @Hide
     @Retention(SOURCE)
     @IntDef({
         VEHICLE_REGION_UNKNOWN,

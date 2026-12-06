@@ -32,7 +32,9 @@ import android.media.FadeManagerConfiguration;
 import android.media.audiopolicy.AudioPolicy;
 import android.media.audiopolicy.AudioProductStrategy;
 import android.media.audiopolicy.AudioVolumeGroup;
+import android.media.audiopolicy.Flags;
 import android.os.Handler;
+import android.os.UserHandle;
 
 import java.util.List;
 import java.util.Objects;
@@ -97,6 +99,10 @@ public final class AudioManagerWrapper {
     void setPreferredDeviceForStrategy(AudioProductStrategy strategy,
             AudioDeviceAttributes audioDeviceAttributes) {
         mAudioManager.setPreferredDeviceForStrategy(strategy, audioDeviceAttributes);
+    }
+
+    boolean removePreferredDeviceForStrategy(AudioProductStrategy strategy) {
+        return mAudioManager.removePreferredDeviceForStrategy(strategy);
     }
 
     boolean setAudioDeviceGain(String address, int gain, boolean isOutput) {
@@ -241,5 +247,19 @@ public final class AudioManagerWrapper {
 
     static List<AudioVolumeGroup> getAudioVolumeGroups() {
         return AudioManager.getAudioVolumeGroups();
+    }
+
+    boolean assignUserIdToAudioZone(int userId, int zoneId) {
+        if (!Flags.multiZoneAudio()) {
+            return false;
+        }
+        return mAudioManager.setProductStrategiesZoneIdForUser(UserHandle.of(userId), zoneId);
+    }
+
+    boolean unassignUserIdFromAudioZone(int userId) {
+        if (!Flags.multiZoneAudio()) {
+            return false;
+        }
+        return mAudioManager.resetProductStrategiesZoneIdForUser(UserHandle.of(userId));
     }
 }

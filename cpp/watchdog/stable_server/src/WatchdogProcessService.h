@@ -76,7 +76,7 @@ public:
                     client) = 0;
     virtual ndk::ScopedAStatus registerCarWatchdogService(
             const ndk::SpAIBinder& binder,
-            const android::sp<WatchdogServiceHelperInterface>& helper) = 0;
+            const std::shared_ptr<WatchdogServiceHelperInterface>& helper) = 0;
     virtual void unregisterCarWatchdogService(const ndk::SpAIBinder& binder) = 0;
     virtual ndk::ScopedAStatus registerMonitor(
             const std::shared_ptr<
@@ -122,7 +122,8 @@ public:
             const std::function<uid_t(pid_t)>& getUidForPidFunc,
             const std::chrono::nanoseconds& vhalPidCachingRetryDelayNs,
             const sp<Looper>& handlerLooper,
-            const sp<AIBinderDeathRegistrationWrapperInterface>& deathRegistrationWrapper,
+            const std::shared_ptr<AIBinderDeathRegistrationWrapperInterface>&
+                    deathRegistrationWrapper,
             const std::chrono::milliseconds& vhalHealthCheckIntervalMillis,
             const std::chrono::milliseconds& vhalHealthCheckDelayMillis,
             const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver);
@@ -144,7 +145,7 @@ public:
             override;
     ndk::ScopedAStatus registerCarWatchdogService(
             const ndk::SpAIBinder& binder,
-            const android::sp<WatchdogServiceHelperInterface>& helper) override;
+            const std::shared_ptr<WatchdogServiceHelperInterface>& helper) override;
     void unregisterCarWatchdogService(const ndk::SpAIBinder& binder) override;
     ndk::ScopedAStatus registerMonitor(
             const std::shared_ptr<
@@ -192,7 +193,7 @@ private:
               kType(ClientType::Regular),
               kService(service),
               kClient(client) {}
-        ClientInfo(const android::sp<WatchdogServiceHelperInterface>& helper,
+        ClientInfo(const std::shared_ptr<WatchdogServiceHelperInterface>& helper,
                    const ndk::SpAIBinder& binder, pid_t pid, uid_t uid,
                    const std::string& processName, uint64_t startTimeMillis,
                    const WatchdogProcessService& service) :
@@ -221,7 +222,7 @@ private:
         const ClientType kType;
         const WatchdogProcessService& kService;
         const std::shared_ptr<aidl::android::automotive::watchdog::ICarWatchdogClient> kClient;
-        const android::sp<WatchdogServiceHelperInterface> kWatchdogServiceHelper;
+        const std::shared_ptr<WatchdogServiceHelperInterface> kWatchdogServiceHelper;
         const ndk::SpAIBinder kWatchdogServiceBinder;
 
         int sessionId;
@@ -285,7 +286,7 @@ private:
             const aidl::android::hardware::automotive::vehicle::VehiclePropValue& value);
     android::base::Result<void> connectToVhal();
     void subscribeToVhalHeartBeat();
-    const sp<WatchdogServiceHelperInterface> getWatchdogServiceHelperLocked();
+    const std::shared_ptr<WatchdogServiceHelperInterface> getWatchdogServiceHelperLocked();
     void cacheVhalProcessIdentifier();
     void cacheVhalProcessIdentifierForPid(int32_t pid);
     android::base::Result<void> requestAidlVhalPid();
@@ -337,7 +338,7 @@ private:
     std::optional<std::chrono::nanoseconds> mOverriddenClientHealthCheckWindowNs;
     std::shared_ptr<android::frameworks::automotive::vhal::IVhalClient::OnBinderDiedCallbackFunc>
             mVhalBinderDiedCallback;
-    android::sp<AIBinderDeathRegistrationWrapperInterface> mDeathRegistrationWrapper;
+    std::shared_ptr<AIBinderDeathRegistrationWrapperInterface> mDeathRegistrationWrapper;
     std::shared_ptr<PackageInfoResolverInterface> mPackageInfoResolver;
 
     android::Mutex mMutex;

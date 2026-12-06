@@ -61,7 +61,7 @@ WatchdogServiceHelperBase::WatchdogServiceHelperBase() : WatchdogServiceHelperBa
 
 WatchdogServiceHelperBase::WatchdogServiceHelperBase(
         AIBinder_DeathRecipient_onBinderDied onBinderDiedFunc) :
-      mDeathRegistrationWrapper(sp<AIBinderDeathRegistrationWrapper>::make()),
+      mDeathRegistrationWrapper(std::make_shared<AIBinderDeathRegistrationWrapper>()),
       mWatchdogServiceDeathRecipient(
               ScopedAIBinder_DeathRecipient(AIBinder_DeathRecipient_new(onBinderDiedFunc))),
       mService(nullptr) {}

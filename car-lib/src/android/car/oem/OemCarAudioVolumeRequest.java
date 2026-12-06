@@ -19,6 +19,7 @@ package android.car.oem;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 import static com.android.car.internal.util.AnnotationValidations.validate;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.car.media.CarVolumeGroupInfo;
@@ -36,8 +37,6 @@ import java.util.Objects;
 
 /**
  * Class to encapsulate car volume audio evaluation request
- *
- * @hide
  */
 @SystemApi
 @DataClass(
@@ -75,9 +74,8 @@ public final class OemCarAudioVolumeRequest implements Parcelable {
 
     /**
      * Creates a new OemCarAudioVolumeRequest
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     @VisibleForTesting()
     public OemCarAudioVolumeRequest(
@@ -212,7 +210,7 @@ public final class OemCarAudioVolumeRequest implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     OemCarAudioVolumeRequest(@NonNull Parcel in) {
@@ -271,18 +269,16 @@ public final class OemCarAudioVolumeRequest implements Parcelable {
 
         /**
          * Creates a new Builder.
-         *
-         * @hide
          */
+        @Hide
         public Builder(int audioZoneId) {
             mAudioZoneId = audioZoneId;
         }
 
         /**
          * Creates a new Builder based on a current request
-         *
-         * @hide
          */
+        @Hide
         public Builder(OemCarAudioVolumeRequest volumeRequest) {
             mAudioZoneId = volumeRequest.mAudioZoneId;
             mActivePlaybackAttributes = volumeRequest.mActivePlaybackAttributes;

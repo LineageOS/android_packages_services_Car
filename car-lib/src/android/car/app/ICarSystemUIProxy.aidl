@@ -40,4 +40,9 @@ interface ICarSystemUIProxy {
      * @return a handle to the host side of task view.
      */
     ICarTaskViewHost createCarTaskView(in ICarTaskViewClient client);
+
+    /**
+     * Moves the given {@code Task} to the specified {@code Display}.
+     */
+    void moveTaskToDisplay(int taskId, int displayId);
 }

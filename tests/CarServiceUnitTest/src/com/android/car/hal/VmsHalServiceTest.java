@@ -18,8 +18,7 @@ package com.android.car.hal;
 import static com.android.car.CarServiceUtils.toByteArray;
 import static com.android.car.CarServiceUtils.toIntArray;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
+import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doThrow;
@@ -165,7 +164,7 @@ public class VmsHalServiceTest {
 
         waitForHandlerCompletion();
         initOrder.verifyNoMoreInteractions();
-        assertEquals(1, mVmsInitCount);
+        assertThat(mVmsInitCount).isEqualTo(1);
         reset(mVmsClient, mVehicleHal);
     }
 
@@ -694,7 +693,7 @@ public class VmsHalServiceTest {
         InOrder inOrder = Mockito.inOrder(mVehicleHal, mVmsClient);
         inOrder.verify(mVmsClient).unregister();
         inOrder.verify(mVehicleHal).set(response);
-        assertEquals(2, mVmsInitCount);
+        assertThat(mVmsInitCount).isEqualTo(2);
 
         waitForHandlerCompletion();
         inOrder.verify(mVehicleHal).set(createHalMessage(
@@ -1118,8 +1117,8 @@ public class VmsHalServiceTest {
 
             try (FileInputStream inputStream = new FileInputStream(dumpsysFile.getFile())) {
                 byte[] dumpsysOutput = new byte[PAYLOAD.length];
-                assertEquals(PAYLOAD.length, inputStream.read(dumpsysOutput));
-                assertArrayEquals(PAYLOAD, dumpsysOutput);
+                assertThat(inputStream.read(dumpsysOutput)).isEqualTo(PAYLOAD.length);
+                assertThat(dumpsysOutput).isEqualTo(PAYLOAD);
             }
         }
     }

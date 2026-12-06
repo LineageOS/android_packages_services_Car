@@ -28,19 +28,19 @@
   <string name="button_reset_network_preference" translatable="false">Reset Network Preference</string>
   <string name="label_is_pans_overridden" translatable="false">Is PANS overridden?</string>
   <string name="label_apply_latest_policy_on_boot" translatable="false">Apply current PANS policy on boot?</string>
-  <string name="label_apply_wifi_policy_on_boot" translatable="false">Apply current Wifi policy on boot?</string>
+  <string name="label_apply_wifi_policy_on_boot" translatable="false">Apply current Wi-Fi policy on boot?</string>
 
   <!-- Metrics table string -->
   <string name="label_metric_oem_paid" translatable="false">OEM Paid</string>
   <string name="label_metric_oem_private" translatable="false">OEM Private</string>
   <string name="label_metric_total_oem_managed" translatable="false">Total OEM Managed</string>
 
-  <!-- Wifi PANS SSID control labels -->
+  <!-- Wi-Fi PANS SSID control labels -->
   <string name="ssid_case_sensitive_text" translatable="false">SSIDs are case sensitive</string>
-  <string name="oem_paid_wifi_ssids_text" translatable="false">Wifi SSIDs with OEM_PAID capability (ssid1[:password],ssid2[:password2],...))</string>
-  <string name="oem_private_wifi_ssids_text" translatable="false">Wifi SSIDs with OEM_PRIVATE capability (ssid1[:password],ssid2[:password2],...))</string>
-  <string name="button_apply_wifi_configuration" translatable="false">Apply WiFi suggestions</string>
-  <string name="button_reset_wifi_configuration" translatable="false">Reset WiFi suggestions</string>
+  <string name="oem_paid_wifi_ssids_text" translatable="false">Wi-Fi SSIDs with OEM_PAID capability (ssid1[:password],ssid2[:password2],...)</string>
+  <string name="oem_private_wifi_ssids_text" translatable="false">Wi-Fi SSIDs with OEM_PRIVATE capability (ssid1[:password],ssid2[:password2],...)</string>
+  <string name="button_apply_wifi_configuration" translatable="false">Apply Wi-Fi Configuration</string>
+  <string name="button_reset_wifi_configuration" translatable="false">Reset Wi-Fi Configuration</string>
 
   <string name="no" translatable="false">No</string>
   <string name="on" translatable="false">On</string>

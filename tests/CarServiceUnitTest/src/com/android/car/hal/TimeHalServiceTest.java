@@ -33,6 +33,7 @@ import android.car.test.util.FakeContext;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.hardware.automotive.vehicle.VehiclePropertyStatus;
+import android.os.SystemClock;
 
 import com.android.car.R;
 
@@ -105,6 +106,7 @@ public final class TimeHalServiceTest {
         TimeHalService timeHalService = mTimeHalServiceProvider.get();
         timeHalService.takeProperties(Collections.singletonList(ANDROID_TIME_PROP));
         long sysTimeMillis = System.currentTimeMillis();
+        long elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos();
 
         timeHalService.init();
 
@@ -115,7 +117,7 @@ public final class TimeHalServiceTest {
         assertThat(propValue.getPropId()).isEqualTo(ANDROID_EPOCH_TIME);
         assertThat(propValue.getAreaId()).isEqualTo(0);
         assertThat(propValue.getStatus()).isEqualTo(VehiclePropertyStatus.AVAILABLE);
-        assertThat(propValue.getTimestamp()).isAtLeast(sysTimeMillis);
+        assertThat(propValue.getTimestamp()).isAtLeast(elapsedRealtimeNanos);
         assertThat(propValue.getInt64ValuesSize()).isEqualTo(1);
         assertThat(propValue.getInt64Value(0)).isAtLeast(sysTimeMillis);
     }
@@ -194,6 +196,7 @@ public final class TimeHalServiceTest {
         timeHalService.init();
         clearInvocations(mVehicleHal);
         long sysTimeMillis = System.currentTimeMillis();
+        long elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos();
 
         mFakeContext.sendBroadcast(new Intent(Intent.ACTION_TIME_CHANGED));
 
@@ -203,7 +206,7 @@ public final class TimeHalServiceTest {
         assertThat(propValue.getPropId()).isEqualTo(ANDROID_EPOCH_TIME);
         assertThat(propValue.getAreaId()).isEqualTo(0);
         assertThat(propValue.getStatus()).isEqualTo(VehiclePropertyStatus.AVAILABLE);
-        assertThat(propValue.getTimestamp()).isAtLeast(sysTimeMillis);
+        assertThat(propValue.getTimestamp()).isAtLeast(elapsedRealtimeNanos);
         assertThat(propValue.getInt64ValuesSize()).isEqualTo(1);
         assertThat(propValue.getInt64Value(0)).isAtLeast(sysTimeMillis);
     }

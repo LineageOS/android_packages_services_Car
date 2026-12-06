@@ -18,6 +18,7 @@ package android.car.hardware;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -26,23 +27,28 @@ import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
 
 /**
  * A CarSensorConfig object corresponds to a single sensor type coming from the car.
- * @hide
  */
+@Hide
 public class CarSensorConfig implements Parcelable {
     /** List of property specific mapped elements in bundle for WHEEL_TICK_DISTANCE sensor*/
-    /** @hide */
+
+    @Hide
     public static final String WHEEL_TICK_DISTANCE_SUPPORTED_WHEELS =
             "android.car.wheelTickDistanceSupportedWheels";
-    /** @hide */
+
+    @Hide
     public static final String WHEEL_TICK_DISTANCE_FRONT_LEFT_UM_PER_TICK =
             "android.car.wheelTickDistanceFrontLeftUmPerTick";
-    /** @hide */
+
+    @Hide
     public static final String WHEEL_TICK_DISTANCE_FRONT_RIGHT_UM_PER_TICK =
             "android.car.wheelTickDistanceFrontRightUmPerTick";
-    /** @hide */
+
+    @Hide
     public static final String WHEEL_TICK_DISTANCE_REAR_RIGHT_UM_PER_TICK =
             "android.car.wheelTickDistanceRearRightUmPerTick";
-    /** @hide */
+
+    @Hide
     public static final String WHEEL_TICK_DISTANCE_REAR_LEFT_UM_PER_TICK =
             "android.car.wheelTickDistanceRearLeftUmPerTick";
 
@@ -50,27 +56,27 @@ public class CarSensorConfig implements Parcelable {
     private final Bundle mConfig;
     private final int mType;
 
-    /** @hide */
+    @Hide
     public CarSensorConfig(Parcel in) {
         mType = in.readInt();
         mConfig = in.readBundle();
     }
 
-    /** @hide */
+    @Hide
     @Override
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeInt(mType);
         dest.writeBundle(mConfig);
     }
 
-    /** @hide */
+    @Hide
     public static final Parcelable.Creator<CarSensorConfig> CREATOR =
             new Parcelable.Creator<CarSensorConfig>() {
 
@@ -85,18 +91,18 @@ public class CarSensorConfig implements Parcelable {
             }
         };
 
-    /** @hide */
+    @Hide
     public CarSensorConfig(int type, Bundle b) {
         mType = type;
         mConfig = b.deepCopy();
     }
 
-    /** @hide */
+    @Hide
     public Bundle getBundle() {
         return mConfig;
     }
 
-    /** @hide */
+    @Hide
     public int getInt(String key) {
         if (mConfig.containsKey(key)) {
             return mConfig.getInt(key);
@@ -105,12 +111,12 @@ public class CarSensorConfig implements Parcelable {
             + " does not contain key: " + key);
     }
 
-    /** @hide */
+    @Hide
     public int getType() {
         return mType;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();

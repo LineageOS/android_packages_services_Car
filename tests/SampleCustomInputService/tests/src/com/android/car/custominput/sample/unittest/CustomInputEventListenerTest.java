@@ -137,7 +137,7 @@ public class CustomInputEventListenerTest {
         // Assert bundle and user parameters
         assertThat(bundleCaptor.getValue().getInt("android.activity.launchDisplayId")).isEqualTo(
                 /* displayId= */
-                0);  // TODO(b/159623196): displayId is currently hardcoded to 0, see missing
+                0);
     }
 
     @Test

@@ -55,7 +55,7 @@ public:
                 (const std::shared_ptr<aidl::android::automotive::watchdog::ICarWatchdogClient>&),
                 (override));
     MOCK_METHOD(ndk::ScopedAStatus, registerCarWatchdogService,
-                (const ndk::SpAIBinder&, const android::sp<WatchdogServiceHelperInterface>&),
+                (const ndk::SpAIBinder&, const std::shared_ptr<WatchdogServiceHelperInterface>&),
                 (override));
     MOCK_METHOD(void, unregisterCarWatchdogService, (const ndk::SpAIBinder&), (override));
     MOCK_METHOD(ndk::ScopedAStatus, registerMonitor,

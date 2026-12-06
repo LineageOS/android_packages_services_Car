@@ -15,6 +15,7 @@
  */
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 
@@ -25,75 +26,40 @@ import java.lang.annotation.RetentionPolicy;
  * Units used for int or float {@link VehiclePropertyIds} with no attached enum types.
  */
 public final class VehicleUnit {
-    /**
-     * @hide
-     */
+
     @SystemApi
     public static final int SHOULD_NOT_USE = 0x000;
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final int RPM = 0x02;
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final int HERTZ = 0x03;
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final int PERCENTILE = 0x10;
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final int NANO_SECS = 0x50;
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final int MILLI_SECS = 0x51;
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final int SECS = 0x53;
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final int YEAR = 0x59;
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final int MILLIAMPERE = 0x61;
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final int MILLIVOLT = 0x62;
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final int MILLIWATTS = 0x63;
 
-    /**
-     * @hide
-     */
     @SystemApi
     public static final int DEGREES = 0x80;
 
@@ -145,7 +111,7 @@ public final class VehicleUnit {
     private VehicleUnit() {
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             SHOULD_NOT_USE,

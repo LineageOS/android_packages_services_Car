@@ -319,9 +319,6 @@ Result<void> convertLuaTableToBundle(JNIEnv* env, lua_State* lua, BundleWrapper*
                         }
                         break;
                     case LUA_TSTRING:
-                        // TODO(b/200833728): Investigate optimizations to minimize string
-                        // copying. For example, populate JNI object array one element at a
-                        // time, as we go.
                         stringArray.push_back(lua_tostring(lua, /* index = */ -1));
                         break;
                     default:

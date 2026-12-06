@@ -21,12 +21,18 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-genrule {
-    name: "statslog-Car-java-gen",
-    tools: ["stats-log-api-gen"],
-    cmd: "$(location stats-log-api-gen) --java $(out) --module car --javaPackage com.android.car" +
-        " --javaClass CarStatsLog",
-    out: ["com/android/car/CarStatsLog.java"],
+java_stats_log_library {
+    name: "statslog-Car",
+    module_name: "car",
+    package_name: "com.android.car",
+    class_name: "CarStatsLog",
+    sdk_version: "module_current",
+    libs: ["framework-statsd.stubs.module_lib"],
+    min_sdk_version: "33",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.car.framework",
+    ],
 }
 
 gensrcs {
@@ -182,7 +188,6 @@ java_defaults {
         ":com.android.car.procfsinspector-client-src",
         ":gen-car-service-dump-javastream-protos",
         ":iscriptexecutor_aidl",
-        ":statslog-Car-java-gen",
         ":VhalTestVendorProperties",
         ":car-service-srcs",
     ],
@@ -231,6 +236,8 @@ java_defaults {
         "android.media.audiopolicy-aconfig-java",
         "libprotobuf-java-lite",
         "modules-utils-expresslog",
+        "server_power_feature_flags_java_lib",
+        "statslog-Car",
     ] + select(release_flag("RELEASE_FRAMEWORK_NATIVE_POWER_NOTIFICATIONS"), {
         true: ["native_power_notifications_enabled"],
         default: ["native_power_notifications_disabled"],

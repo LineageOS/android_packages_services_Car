@@ -178,12 +178,12 @@ std::tuple<int64_t, int64_t> calculateStartAndDuration(const time_point_millis& 
 }
 
 IoOveruseMonitor::IoOveruseMonitor(
-        const android::sp<WatchdogServiceHelperInterface>& watchdogServiceHelper,
+        const std::shared_ptr<WatchdogServiceHelperInterface>& watchdogServiceHelper,
         const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver) :
       mPackageInfoResolver(packageInfoResolver),
       mMinSyncWrittenBytes(kMinSyncWrittenBytes),
       mWatchdogServiceHelper(watchdogServiceHelper),
-      mDeathRegistrationWrapper(sp<AIBinderDeathRegistrationWrapper>::make()),
+      mDeathRegistrationWrapper(std::make_shared<AIBinderDeathRegistrationWrapper>()),
       mDidReadTodayPrevBootStats(false),
       mSystemWideWrittenBytes({}),
       mPeriodicMonitorBufferSize(0),
@@ -210,7 +210,7 @@ Result<void> IoOveruseMonitor::init() {
     }
     mIoOveruseWarnPercentage = static_cast<double>(
             sysprop::ioOveruseWarnPercentage().value_or(kDefaultIoOveruseWarnPercentage));
-    mIoOveruseConfigs = sp<IoOveruseConfigs>::make();
+    mIoOveruseConfigs = std::make_shared<IoOveruseConfigs>();
     mPackageInfoResolver->setPackageConfigurations(mIoOveruseConfigs->vendorPackagePrefixes(),
                                                    mIoOveruseConfigs->packagesToAppCategories());
     if (DEBUG) {
@@ -226,8 +226,8 @@ void IoOveruseMonitor::terminate() {
         ALOGI("Write to disk has completed. Proceeding with termination");
     }
     std::unique_lock writeLock(mRwMutex);
-    mWatchdogServiceHelper.clear();
-    mIoOveruseConfigs.clear();
+    mWatchdogServiceHelper.reset();
+    mIoOveruseConfigs.reset();
     mSystemWideWrittenBytes.clear();
     mUserPackageDailyIoUsageById.clear();
     for (const auto& [_, listener] : mOveruseListenersByUid) {

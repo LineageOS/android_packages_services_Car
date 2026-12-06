@@ -16,7 +16,13 @@
 
 package android.car.app;
 
+import android.car.Car;
+import android.car.builtin.util.Slogf;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.os.Binder;
 import android.os.IBinder;
+import android.os.Process;
 import android.os.RemoteException;
 
 /**
@@ -24,10 +30,14 @@ import android.os.RemoteException;
  * communication with {@link ICarSystemUIProxy}.
  */
 final class CarSystemUIProxyAidlWrapper extends ICarSystemUIProxy.Stub {
-    private final CarSystemUIProxy mCarSystemUIProxy;
+    private static final String TAG = CarSystemUIProxyAidlWrapper.class.getSimpleName();
 
-    CarSystemUIProxyAidlWrapper(CarSystemUIProxy carSystemUIProxy) {
+    private final CarSystemUIProxy mCarSystemUIProxy;
+    private final Context mContext;
+
+    CarSystemUIProxyAidlWrapper(CarSystemUIProxy carSystemUIProxy, Context context) {
         mCarSystemUIProxy = carSystemUIProxy;
+        mContext = context;
     }
 
     @Override
@@ -57,5 +67,22 @@ final class CarSystemUIProxyAidlWrapper extends ICarSystemUIProxy.Stub {
         }
 
         return new CarTaskViewHostAidlToImplAdapter(carTaskViewHost);
+    }
+
+    @Override
+    public void moveTaskToDisplay(int taskId, int displayId) {
+        try {
+            int callingUid = Binder.getCallingUid();
+            if (callingUid != Process.SYSTEM_UID
+                    && mContext.checkCallingOrSelfPermission(Car.PERMISSION_CONTROL_CAR_APP_LAUNCH)
+                            != PackageManager.PERMISSION_GRANTED) {
+                throw new SecurityException("Requires SYSTEM_UID or "
+                        + Car.PERMISSION_CONTROL_CAR_APP_LAUNCH);
+            }
+
+            mCarSystemUIProxy.moveTaskToDisplay(taskId, displayId);
+        } catch (SecurityException e) {
+            Slogf.e(TAG, "cannot start move task to display(" + displayId + ")", e);
+        }
     }
 }

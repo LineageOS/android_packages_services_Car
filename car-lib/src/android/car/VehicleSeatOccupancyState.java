@@ -18,6 +18,7 @@ package android.car;
 import static android.car.feature.Flags.FLAG_VEHICLE_PROPERTY_ENUMS_REMOVE_SYSTEM_API_TAGS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -60,9 +61,7 @@ public final class VehicleSeatOccupancyState {
                 : "0x" + Integer.toHexString(vehicleSeatOccupancyState);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({UNKNOWN, VACANT, OCCUPIED})
     @Retention(RetentionPolicy.SOURCE)
     public @interface VehicleSeatOccupancyStateInt {}

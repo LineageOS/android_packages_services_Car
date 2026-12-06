@@ -16,6 +16,7 @@
 
 package android.car.user;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcelable;
@@ -28,8 +29,6 @@ import java.util.Objects;
 
 /**
  * User switch request.
- *
- * @hide
  */
 @DataClass(
         genParcelable = true,
@@ -91,7 +90,7 @@ public final class UserSwitchRequest implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected UserSwitchRequest(@NonNull android.os.Parcel in) {

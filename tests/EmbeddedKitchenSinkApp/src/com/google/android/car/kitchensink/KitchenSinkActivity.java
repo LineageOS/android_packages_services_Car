@@ -48,6 +48,7 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.car.kitchensink.ace.AceFragment;
 import com.google.android.car.kitchensink.activitylaunch.ActivityLaunchFragment;
 import com.google.android.car.kitchensink.activityresolver.ActivityResolverFragment;
 import com.google.android.car.kitchensink.admin.DevicePolicyFragment;
@@ -71,6 +72,7 @@ import com.google.android.car.kitchensink.carboard.KeyboardTestFragment;
 import com.google.android.car.kitchensink.cluster.InstrumentClusterFragment;
 import com.google.android.car.kitchensink.connectivity.ConnectivityFragment;
 import com.google.android.car.kitchensink.connectivity.datasubscription.DataSubscriptionTestFragment;
+import com.google.android.car.kitchensink.controlbar.ControlBarResizerFragment;
 import com.google.android.car.kitchensink.cube.CubesTestFragment;
 import com.google.android.car.kitchensink.diagnostic.DiagnosticTestFragment;
 import com.google.android.car.kitchensink.display.DisplayInfoFragment;
@@ -84,6 +86,7 @@ import com.google.android.car.kitchensink.input.DisplayInputLockTestFragment;
 import com.google.android.car.kitchensink.insets.WindowInsetsFullScreenFragment;
 import com.google.android.car.kitchensink.key.InjectKeyTestFragment;
 import com.google.android.car.kitchensink.mainline.CarMainlineFragment;
+import com.google.android.car.kitchensink.media.BackgroundAudioTestFragment;
 import com.google.android.car.kitchensink.media.MultidisplayMediaFragment;
 import com.google.android.car.kitchensink.notification.NotificationFragment;
 import com.google.android.car.kitchensink.orientation.OrientationTestFragment;
@@ -98,6 +101,7 @@ import com.google.android.car.kitchensink.property.PropertyTestFragment;
 import com.google.android.car.kitchensink.qc.QCViewerFragment;
 import com.google.android.car.kitchensink.radio.RadioTestFragment;
 import com.google.android.car.kitchensink.remoteaccess.RemoteAccessTestFragment;
+import com.google.android.car.kitchensink.remotecompose.CarRemoteComposePlayerTestFragment;
 import com.google.android.car.kitchensink.rotary.RotaryFragment;
 import com.google.android.car.kitchensink.sensor.SensorsTestFragment;
 import com.google.android.car.kitchensink.storagelifetime.StorageLifetimeFragment;
@@ -116,6 +120,7 @@ import com.google.android.car.kitchensink.volume.VolumeTestFragment;
 import com.google.android.car.kitchensink.watchdog.CarWatchdogTestFragment;
 import com.google.android.car.kitchensink.weblinks.WebLinksTestFragment;
 import com.google.android.car.kitchensink.widgets.AppWidgetPickerFragment;
+import com.google.android.car.kitchensink.widgets.widgetcatalog.WidgetCatalogFragment;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -327,6 +332,7 @@ public class KitchenSinkActivity extends FragmentActivity implements KitchenSink
             new Pair<>("carapi", CarApiTestFragment.class),
             new Pair<>("carboard", KeyboardTestFragment.class),
             new Pair<>("connectivity", ConnectivityFragment.class),
+            new Pair<>("control bar resizer", ControlBarResizerFragment.class),
             new Pair<>("cubes test", CubesTestFragment.class),
             new Pair<>("data subscription", DataSubscriptionTestFragment.class),
             new Pair<>("device policy", DevicePolicyFragment.class),
@@ -339,6 +345,7 @@ public class KitchenSinkActivity extends FragmentActivity implements KitchenSink
             new Pair<>("inst cluster", InstrumentClusterFragment.class),
             new Pair<>("mainline", CarMainlineFragment.class),
             new Pair<>("MD media", MultidisplayMediaFragment.class),
+            new Pair<>("background audio", BackgroundAudioTestFragment.class),
             new Pair<>("mutable overlay toggles", MutableOverlayListFragment.class),
             new Pair<>("notification", NotificationFragment.class),
             new Pair<>("orientation test", OrientationTestFragment.class),
@@ -353,6 +360,7 @@ public class KitchenSinkActivity extends FragmentActivity implements KitchenSink
             new Pair<>("property test", PropertyTestFragment.class),
             new Pair<>("qc viewer", QCViewerFragment.class),
             new Pair<>("remote access", RemoteAccessTestFragment.class),
+            new Pair<>("remote compose player test", CarRemoteComposePlayerTestFragment.class),
             new Pair<>("rotary", RotaryFragment.class),
             new Pair<>("sensors", SensorsTestFragment.class),
             new Pair<>("storage lifetime", StorageLifetimeFragment.class),
@@ -378,7 +386,9 @@ public class KitchenSinkActivity extends FragmentActivity implements KitchenSink
             new Pair<>("oem car service", OemCarServiceTestFragment.class),
             new Pair<>("Camera2", Camera2TestFragment.class),
             new Pair<>(RadioTestFragment.FRAGMENT_NAME, RadioTestFragment.class),
-            new Pair<>("App Widgets", AppWidgetPickerFragment.class));
+            new Pair<>("App Widgets", AppWidgetPickerFragment.class),
+            new Pair<>("Widget Catalog", WidgetCatalogFragment.class),
+            new Pair<>("ACE", AceFragment.class));
 
     public KitchenSinkActivity() {
         for (Pair<String, Class> entry : MENU_ENTRIES) {

@@ -12,7 +12,6 @@ PRODUCT_PACKAGES += \
     googlecarui-com-android-car-calendar \
     googlecarui-com-android-car-messenger \
     googlecarui-com-android-car-systemupdater \
-    googlecarui-com-android-car-dialer \
     googlecarui-com-android-car-linkviewer \
     googlecarui-com-android-car-settings \
     googlecarui-com-android-car-developeroptions \

@@ -14,13 +14,14 @@
  * limitations under the License.
  */
 package android.car.user;
+import android.annotation.Hide;
+
 
 
 /**
  * Helper interface for operations that return a result.
- *
- * @hide
  */
+@Hide
 public interface OperationResult {
 
     /**

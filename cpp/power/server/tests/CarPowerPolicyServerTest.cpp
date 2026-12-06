@@ -16,6 +16,8 @@
 
 #include "CarPowerPolicyServer.h"
 
+#include <algorithm>
+
 #include <aidl/android/automotive/power/internal/BnCarPowerManagementDelegateCallback.h>
 #include <aidl/android/automotive/power/internal/PowerPolicyFailureReason.h>
 #include <aidl/android/automotive/power/internal/PowerPolicyInitData.h>
@@ -47,12 +49,12 @@
 #include <AidlHalPropValue.h>
 #include <IVhalClient.h>
 #include <android_car_feature.h>
+#include <semaphore.h>
 #include <tinyxml2.h>
 
 #include <chrono>  // NOLINT(build/c++11)
 #include <functional>
-#include <mutex>   // NOLINT(build/c++11)
-#include <semaphore.h>
+#include <mutex>  // NOLINT(build/c++11)
 #include <thread>  // NOLINT(build/c++11)
 #include <unordered_set>
 #include <utility>
@@ -90,7 +92,6 @@ using ::aidl::android::hardware::automotive::vehicle::SupportedValuesListResults
 using ::aidl::android::hardware::automotive::vehicle::VehiclePropConfigs;
 using ::aidl::android::hardware::automotive::vehicle::VehiclePropertyStatus;
 
-using ::android::car::feature::car_power_policy_refactoring;
 using ::android::frameworks::automotive::vhal::IHalPropConfig;
 using ::android::frameworks::automotive::vhal::IHalPropValue;
 using ::android::frameworks::automotive::vhal::ISubscriptionCallback;
@@ -131,6 +132,39 @@ public:
     ScopedAStatus onPolicyChanged(const CarPowerPolicy& /*policy*/) override {
         return ScopedAStatus::ok();
     }
+};
+
+class FakePowerPolicyChangeCallback : public BnCarPowerPolicyChangeCallback {
+public:
+    ScopedAStatus onPolicyChanged(const CarPowerPolicy& policy) override {
+        std::lock_guard<std::mutex> lock(mMutex);
+        mReceivedPolicies.push_back(policy);
+        mCalled = true;
+        mCv.notify_all();
+        return ScopedAStatus::ok();
+    }
+
+    bool waitCalled(std::chrono::milliseconds timeout) {
+        std::unique_lock<std::mutex> lock(mMutex);
+        return mCv.wait_for(lock, timeout, [this] { return mCalled; });
+    }
+
+    void reset() {
+        std::lock_guard<std::mutex> lock(mMutex);
+        mReceivedPolicies.clear();
+        mCalled = false;
+    }
+
+    std::vector<CarPowerPolicy> getReceivedPolicies() {
+        std::lock_guard<std::mutex> lock(mMutex);
+        return mReceivedPolicies;
+    }
+
+private:
+    std::mutex mMutex;
+    std::condition_variable mCv;
+    bool mCalled = false;
+    std::vector<CarPowerPolicy> mReceivedPolicies;
 };
 
 class MockPowerStateChangeListener : public BnCarPowerStateChangeListener {
@@ -368,8 +402,20 @@ public:
     void init() { init(/* initializePowerPolicy= */ true); }
 
     void init(bool initializePowerPolicy) {
+        init(initializePowerPolicy, kValidPowerPolicyXmlFile);
+    }
+
+    void init(const std::string& xmlFile) {
+        init(/*initializePowerPolicy=*/true, xmlFile);
+    }
+
+    void init(const char* xmlFile) {
+        init(/*initializePowerPolicy=*/true, std::string(xmlFile));
+    }
+
+    void init(bool initializePowerPolicy, const std::string& xmlFile) {
         initializeLooper();
-        ASSERT_NO_FATAL_FAILURE(initializePolicyManager());
+        ASSERT_NO_FATAL_FAILURE(initializePolicyManager(xmlFile));
         initializePowerComponentHandler();
         if (initializePowerPolicy) {
             ASSERT_NO_FATAL_FAILURE(applyInitialPolicy());
@@ -379,6 +425,16 @@ public:
     }
 
     void release() { finalizeLooper(); }
+
+    void setIsCarServiceInOperation() {
+        std::lock_guard<std::mutex> lock(mServer->mMutex);
+        mServer->mIsCarServiceInOperation = true;
+    }
+
+    bool isCarServiceInOperation() {
+        std::lock_guard<std::mutex> lock(mServer->mMutex);
+        return mServer->mIsCarServiceInOperation;
+    }
 
     void onPowerPolicyClientBinderDied(void* cookie) {
         mServer->onPowerPolicyChangeClientBinderDied(cookie);
@@ -460,13 +516,13 @@ private:
         }
     }
 
-    void initializePolicyManager() {
+    void initializePolicyManager(const std::string& xmlFile) {
         PolicyManager& policyManager = mServer->mPolicyManager;
         policyManager.initRegularPowerPolicy(/*override=*/true);
         policyManager.initPreemptivePowerPolicy();
 
         XMLDocument xmlDoc;
-        std::string path = getTestDataPath(kValidPowerPolicyXmlFile);
+        std::string path = getTestDataPath(xmlFile.c_str());
         xmlDoc.LoadFile(path.c_str());
         ASSERT_TRUE(xmlDoc.ErrorID() == XML_SUCCESS);
         policyManager.readPowerPolicyFromXml(xmlDoc);
@@ -743,9 +799,9 @@ TEST_F(CarPowerPolicyServerTest, TestOnBinderDied) {
     CarPowerPolicyFilter filter;
     ScopedAStatus status = server->registerPowerPolicyChangeCallback(callback, filter);
     ASSERT_TRUE(status.isOk()) << status.getMessage();
-    ASSERT_EQ(server->getPolicyChangeCallbacks().size(), static_cast<size_t>(1));
-    ASSERT_EQ(server->countOnClientBinderDiedContexts(), static_cast<size_t>(1));
-    ASSERT_EQ(server->getCookies().size(), static_cast<size_t>(1));
+    ASSERT_EQ(server->getPolicyChangeCallbacks().size(), 1u);
+    ASSERT_EQ(server->countOnClientBinderDiedContexts(), 1u);
+    ASSERT_EQ(server->getCookies().size(), 1u);
 
     void* cookie = *(server->getCookies().begin());
     server->onPowerPolicyClientBinderDied(cookie);
@@ -753,7 +809,7 @@ TEST_F(CarPowerPolicyServerTest, TestOnBinderDied) {
 
     server->onClientDeathRecipientUnlinked(cookie);
 
-    ASSERT_EQ(server->countOnClientBinderDiedContexts(), static_cast<size_t>(0));
+    ASSERT_EQ(server->countOnClientBinderDiedContexts(), 0u);
 }
 
 TEST_F(CarPowerPolicyServerTest, TestUnregisterCallback) {
@@ -775,14 +831,9 @@ TEST_F(CarPowerPolicyServerTest, TestGetCurrentPowerPolicy) {
 
     ScopedAStatus status = server->getCurrentPowerPolicy(&currentPolicy);
     ASSERT_FALSE(status.isOk()) << "The current policy at creation should be null";
-    // TODO(b/168545262): Add more test cases after VHAL integration is complete.
 }
 
 TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromNativeClients) {
-    if (!car_power_policy_refactoring()) {
-        GTEST_SKIP() << "car_power_policy_refactoring feature flag is not enabled";
-    }
-
     sp<internal::CarPowerPolicyServerPeer> server = sp<internal::CarPowerPolicyServerPeer>::make();
     std::shared_ptr<MockPowerManagementDelegateCallback> callback =
             ndk::SharedRefBase::make<MockPowerManagementDelegateCallback>();
@@ -802,10 +853,6 @@ TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromNativeClients) {
 }
 
 TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromNativeClients_carServiceNotRegistered) {
-    if (!car_power_policy_refactoring()) {
-        GTEST_SKIP() << "car_power_policy_refactoring feature flag is not enabled";
-    }
-
     sp<internal::CarPowerPolicyServerPeer> server = sp<internal::CarPowerPolicyServerPeer>::make();
     server->init();
     const std::string powerPolicyId = "policy_id_other_off";
@@ -820,10 +867,6 @@ TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromNativeClients_carServic
 }
 
 TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromNativeClients_invalidPolicyId) {
-    if (!car_power_policy_refactoring()) {
-        GTEST_SKIP() << "car_power_policy_refactoring feature flag is not enabled";
-    }
-
     sp<internal::CarPowerPolicyServerPeer> server = sp<internal::CarPowerPolicyServerPeer>::make();
     server->init();
 
@@ -832,10 +875,6 @@ TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromNativeClients_invalidPo
 }
 
 TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromCarService) {
-    if (!car_power_policy_refactoring()) {
-        GTEST_SKIP() << "car_power_policy_refactoring feature flag is not enabled";
-    }
-
     sp<internal::CarPowerPolicyServerPeer> server = sp<internal::CarPowerPolicyServerPeer>::make();
     std::shared_ptr<MockPowerManagementDelegateCallback> callback =
             ndk::SharedRefBase::make<MockPowerManagementDelegateCallback>();
@@ -874,10 +913,6 @@ TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromCarService) {
 }
 
 TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromCarService_nonSystemUid) {
-    if (!car_power_policy_refactoring()) {
-        GTEST_SKIP() << "car_power_policy_refactoring feature flag is not enabled";
-    }
-
     sp<internal::CarPowerPolicyServerPeer> server = sp<internal::CarPowerPolicyServerPeer>::make();
     std::shared_ptr<MockPowerManagementDelegateCallback> callback =
             ndk::SharedRefBase::make<MockPowerManagementDelegateCallback>();
@@ -893,10 +928,6 @@ TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromCarService_nonSystemUid
 }
 
 TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromCarService_invalidPolicyId) {
-    if (!car_power_policy_refactoring()) {
-        GTEST_SKIP() << "car_power_policy_refactoring feature flag is not enabled";
-    }
-
     sp<internal::CarPowerPolicyServerPeer> server = sp<internal::CarPowerPolicyServerPeer>::make();
     std::shared_ptr<MockPowerManagementDelegateCallback> callback =
             ndk::SharedRefBase::make<MockPowerManagementDelegateCallback>();
@@ -934,10 +965,6 @@ TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromCarService_invalidPolic
 }
 
 TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromCarService_duplicatedRequestId) {
-    if (!car_power_policy_refactoring()) {
-        GTEST_SKIP() << "car_power_policy_refactoring feature flag is not enabled";
-    }
-
     sem_t blocker_started;
     sem_t should_unblock;
     sem_t callback_finished;
@@ -1004,18 +1031,10 @@ TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyFromCarService_duplicatedRe
 }
 
 TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyPerPowerStateChangeAsync) {
-    if (!car_power_policy_refactoring()) {
-        GTEST_SKIP() << "car_power_policy_refactoring feature flag is not enabled";
-    }
-
     testApplyPowerPolicyPerPowerStateChangeAsyncInternal("", "system_power_policy_all_on");
 }
 
 TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyPerPowerStateChangeAsync_nonSystemUid) {
-    if (!car_power_policy_refactoring()) {
-        GTEST_SKIP() << "car_power_policy_refactoring feature flag is not enabled";
-    }
-
     sp<internal::CarPowerPolicyServerPeer> server = sp<internal::CarPowerPolicyServerPeer>::make();
     std::shared_ptr<MockPowerManagementDelegateCallback> callback =
             ndk::SharedRefBase::make<MockPowerManagementDelegateCallback>();
@@ -1035,10 +1054,6 @@ TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyPerPowerStateChangeAsync_no
 
 TEST_F(CarPowerPolicyServerTest,
        TestApplyPowerPolicyPerPowerStateChangeAsync_notSupportedPowerState) {
-    if (!car_power_policy_refactoring()) {
-        GTEST_SKIP() << "car_power_policy_refactoring feature flag is not enabled";
-    }
-
     sp<internal::CarPowerPolicyServerPeer> server = sp<internal::CarPowerPolicyServerPeer>::make();
     std::shared_ptr<MockPowerManagementDelegateCallback> callback =
             ndk::SharedRefBase::make<MockPowerManagementDelegateCallback>();
@@ -1065,10 +1080,6 @@ TEST_F(CarPowerPolicyServerTest,
 }
 
 TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicyPerPowerStateChangeAsync_withNewGroup) {
-    if (!car_power_policy_refactoring()) {
-        GTEST_SKIP() << "car_power_policy_refactoring feature flag is not enabled";
-    }
-
     testApplyPowerPolicyPerPowerStateChangeAsyncInternal("basic_policy_group",
                                                          "policy_id_other_untouched");
 }
@@ -1118,9 +1129,9 @@ TEST_F(CarPowerPolicyServerTest, TestOnBinderDied_powerStateListener) {
 
     ScopedAStatus status = server->registerPowerStateListener(listener);
     ASSERT_TRUE(status.isOk()) << status.getMessage();
-    ASSERT_EQ(server->getPowerStateListeners().size(), static_cast<size_t>(1));
-    ASSERT_EQ(server->countOnClientBinderDiedContexts(), static_cast<size_t>(1));
-    ASSERT_EQ(server->getCookies().size(), static_cast<size_t>(1));
+    ASSERT_EQ(server->getPowerStateListeners().size(), 1u);
+    ASSERT_EQ(server->countOnClientBinderDiedContexts(), 1u);
+    ASSERT_EQ(server->getCookies().size(), 1u);
 
     void* cookie = *(server->getCookies().begin());
     server->onPowerStateClientBinderDied(cookie);
@@ -1128,7 +1139,7 @@ TEST_F(CarPowerPolicyServerTest, TestOnBinderDied_powerStateListener) {
 
     server->onClientDeathRecipientUnlinked(cookie);
 
-    ASSERT_EQ(server->countOnClientBinderDiedContexts(), static_cast<size_t>(0));
+    ASSERT_EQ(server->countOnClientBinderDiedContexts(), 0u);
 }
 
 TEST_F(CarPowerPolicyServerTest, TestUnregisterPowerStateChangeListener) {
@@ -1197,9 +1208,9 @@ TEST_F(CarPowerPolicyServerTest, TestOnBinderDied_powerStateListenerWithCompleti
 
     ScopedAStatus status = server->registerPowerStateListenerWithCompletion(listener);
     ASSERT_TRUE(status.isOk()) << status.getMessage();
-    ASSERT_EQ(server->getPowerStateListenersWithCompletion().size(), static_cast<size_t>(1));
-    ASSERT_EQ(server->countOnClientBinderDiedContexts(), static_cast<size_t>(1));
-    ASSERT_EQ(server->getCookies().size(), static_cast<size_t>(1));
+    ASSERT_EQ(server->getPowerStateListenersWithCompletion().size(), 1u);
+    ASSERT_EQ(server->countOnClientBinderDiedContexts(), 1u);
+    ASSERT_EQ(server->getCookies().size(), 1u);
 
     void* cookie = *(server->getCookies().begin());
     server->onPowerStateClientWithCompletionBinderDied(cookie);
@@ -1207,7 +1218,7 @@ TEST_F(CarPowerPolicyServerTest, TestOnBinderDied_powerStateListenerWithCompleti
 
     server->onClientDeathRecipientUnlinked(cookie);
 
-    ASSERT_EQ(server->countOnClientBinderDiedContexts(), static_cast<size_t>(0));
+    ASSERT_EQ(server->countOnClientBinderDiedContexts(), 0u);
 }
 
 TEST_F(CarPowerPolicyServerTest, TestUnregisterPowerStateChangeListenerWithCompletion) {
@@ -1652,6 +1663,136 @@ TEST_F(CarPowerPolicyServerTest, TestVhalConnectionTooManyRetries) {
 
     EXPECT_DEATH(server->notifyCarServiceReady(callback, &initData), HasSubstr(""))
             << "Notifying car service ready should fail";
+}
+
+TEST_F(CarPowerPolicyServerTest, TestNotifyCarServiceReady_ReconnectionWithoutPolicy) {
+    sp<internal::CarPowerPolicyServerPeer> server = sp<internal::CarPowerPolicyServerPeer>::make();
+    std::shared_ptr<MockPowerManagementDelegateCallback> callback =
+            ndk::SharedRefBase::make<MockPowerManagementDelegateCallback>();
+    server->expectLinkToDeathStatus(callback->asBinder().get(), STATUS_OK);
+    server->init(/* initializePowerPolicy= */ false);
+    setSystemCallingUid();
+
+    // Simulate that CarService is already running (reconnection)
+    server->setIsCarServiceInOperation();
+
+    PowerPolicyInitData initData;
+    ScopedAStatus status = server->notifyCarServiceReady(callback, &initData);
+
+    ASSERT_TRUE(status.isOk()) << "notifyCarServiceReady should return OK on reconnection even if "
+                                  "power policy is null";
+}
+
+TEST_F(CarPowerPolicyServerTest, TestNotifyCarServiceReady_UpdatesCarServiceInOperationFlag) {
+    sp<internal::CarPowerPolicyServerPeer> server = sp<internal::CarPowerPolicyServerPeer>::make();
+    std::shared_ptr<MockPowerManagementDelegateCallback> callback =
+            ndk::SharedRefBase::make<MockPowerManagementDelegateCallback>();
+    EXPECT_CALL(*callback, onPowerPolicyChanged(_)).WillRepeatedly([] {
+        return ScopedAStatus::ok();
+    });
+    server->expectLinkToDeathStatus(callback->asBinder().get(), STATUS_OK);
+    server->init(/* initializePowerPolicy= */ true);
+    setSystemCallingUid();
+
+    ASSERT_FALSE(server->isCarServiceInOperation()) << "Flag should be false initially during boot";
+
+    PowerPolicyInitData initData;
+    ScopedAStatus status = server->notifyCarServiceReady(callback, &initData);
+
+    ASSERT_TRUE(status.isOk());
+    ASSERT_TRUE(server->isCarServiceInOperation()) << "notifyCarServiceReadyInternal must update "
+                                                      "mIsCarServiceInOperation to true";
+}
+
+TEST_F(CarPowerPolicyServerTest, TestApplyPowerPolicy_NotificationFiltering) {
+    sp<internal::CarPowerPolicyServerPeer> server = sp<internal::CarPowerPolicyServerPeer>::make();
+    server->init("valid_power_policy_custom_components.xml");
+
+    // Create and register callbacks
+    // Callback 1: Empty filter (should receive everything)
+    auto callbackAll = ndk::SharedRefBase::make<FakePowerPolicyChangeCallback>();
+    server->expectLinkToDeathStatus(callbackAll->asBinder().get(), STATUS_OK);
+    CarPowerPolicyFilter filterAll;
+    ASSERT_TRUE(server->registerPowerPolicyChangeCallback(
+            ICarPowerPolicyChangeCallback::fromBinder(callbackAll->asBinder()),
+            filterAll).isOk());
+
+    // Callback 2: Filter for AUDIO (standard component)
+    auto callbackAudio = ndk::SharedRefBase::make<FakePowerPolicyChangeCallback>();
+    server->expectLinkToDeathStatus(callbackAudio->asBinder().get(), STATUS_OK);
+    CarPowerPolicyFilter filterAudio;
+    filterAudio.components = {PowerComponent::AUDIO};
+    ASSERT_TRUE(server->registerPowerPolicyChangeCallback(
+            ICarPowerPolicyChangeCallback::fromBinder(callbackAudio->asBinder()),
+            filterAudio).isOk());
+
+    // Callback 3: Filter for CUSTOM_COMPONENT_AUX_INPUT (value 1002)
+    auto callbackCustom = ndk::SharedRefBase::make<FakePowerPolicyChangeCallback>();
+    server->expectLinkToDeathStatus(callbackCustom->asBinder().get(), STATUS_OK);
+    CarPowerPolicyFilter filterCustom;
+    filterCustom.customComponents = {1002};
+    ASSERT_TRUE(server->registerPowerPolicyChangeCallback(
+            ICarPowerPolicyChangeCallback::fromBinder(callbackCustom->asBinder()),
+            filterCustom).isOk());
+
+    // 1. Apply "policy_id_other_untouched"
+    // Enables: AUDIO, DISPLAY, BLUETOOTH, WIFI, VOICE_INTERACTION, VISUAL_INTERACTION,
+    // TRUSTED_DEVICE_DETECTION, CUSTOM_COMPONENT_AUX_INPUT
+    // Expect: callbackAll receives it, callbackAudio receives it, callbackCustom receives it.
+    ASSERT_TRUE(server->applyPowerPolicy("policy_id_other_untouched").isOk());
+
+    CarPowerPolicy currentPolicy;
+    ASSERT_TRUE(server->getCurrentPowerPolicy(&currentPolicy).isOk());
+    bool hasCustomComp = std::find(currentPolicy.enabledCustomComponents.begin(),
+                                   currentPolicy.enabledCustomComponents.end(), 1002)
+                         != currentPolicy.enabledCustomComponents.end();
+    ASSERT_TRUE(hasCustomComp)
+            << "CUSTOM_COMPONENT_AUX_INPUT (1002) should be enabled in current policy";
+
+    ASSERT_TRUE(callbackAll->waitCalled(kCallbackWaitTime));
+    ASSERT_TRUE(callbackAudio->waitCalled(kCallbackWaitTime));
+    ASSERT_TRUE(callbackCustom->waitCalled(kCallbackWaitTime));
+
+    ASSERT_EQ(callbackAll->getReceivedPolicies().size(), 1u);
+    ASSERT_EQ(callbackAudio->getReceivedPolicies().size(), 1u);
+    ASSERT_EQ(callbackCustom->getReceivedPolicies().size(), 1u);
+
+    // Reset callbacks
+    callbackAll->reset();
+    callbackAudio->reset();
+    callbackCustom->reset();
+
+    // 2. Apply "policy_id_other_on"
+    // Disables: AUDIO, VOICE_INTERACTION, VISUAL_INTERACTION, TRUSTED_DEVICE_DETECTION,
+    // CUSTOM_COMPONENT_AUX_INPUT
+    // Expect: callbackAll receives it, callbackAudio receives it, callbackCustom receives it.
+    ASSERT_TRUE(server->applyPowerPolicy("policy_id_other_on").isOk());
+
+    ASSERT_TRUE(callbackAll->waitCalled(kCallbackWaitTime));
+    ASSERT_TRUE(callbackAudio->waitCalled(kCallbackWaitTime));
+    ASSERT_TRUE(callbackCustom->waitCalled(kCallbackWaitTime));
+
+    ASSERT_EQ(callbackAll->getReceivedPolicies().size(), 1u);
+    ASSERT_EQ(callbackAudio->getReceivedPolicies().size(), 1u);
+    ASSERT_EQ(callbackCustom->getReceivedPolicies().size(), 1u);
+
+    // Reset callbacks
+    callbackAll->reset();
+    callbackAudio->reset();
+    callbackCustom->reset();
+
+    // 3. Apply "policy_id_other_none"
+    // AUDIO disabled, WIFI enabled. Custom components untouched.
+    // Expect: callbackAll receives it, callbackAudio does NOT, callbackCustom does NOT.
+    ASSERT_TRUE(server->applyPowerPolicy("policy_id_other_none").isOk());
+
+    ASSERT_TRUE(callbackAll->waitCalled(kCallbackWaitTime));
+    ASSERT_FALSE(callbackAudio->waitCalled(200ms));
+    ASSERT_FALSE(callbackCustom->waitCalled(200ms));
+
+    ASSERT_EQ(callbackAll->getReceivedPolicies().size(), 1u);
+    ASSERT_TRUE(callbackAudio->getReceivedPolicies().empty());
+    ASSERT_TRUE(callbackCustom->getReceivedPolicies().empty());
 }
 
 }  // namespace powerpolicy

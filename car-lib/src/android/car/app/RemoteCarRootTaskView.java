@@ -16,6 +16,7 @@
 
 package android.car.app;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -53,8 +54,10 @@ import java.util.concurrent.Executor;
  *     <li>Suitable for apps like Assistant or Setup-Wizard.</li>
  * </ul>
  *
- * @hide
+ * @deprecated Use <a href="https://source.android.com/docs/automotive/scalableui">Scalable UI</a> instead.
  */
+@Deprecated
+@Hide
 public final class RemoteCarRootTaskView extends RemoteCarTaskView {
     private static final String TAG = RemoteCarRootTaskView.class.getSimpleName();
 
@@ -263,7 +266,8 @@ public final class RemoteCarRootTaskView extends RemoteCarTaskView {
     private void setPersistentActivitiesOnRootTask(List<ComponentName> activities,
             IBinder launchCookie) {
         try {
-            mCarActivityService.setPersistentActivitiesOnRootTask(activities, launchCookie);
+            mCarActivityService.setPersistentActivitiesOnRootTask(activities, launchCookie,
+                    getContext().getUser().getIdentifier());
         } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
             throw e;
         } catch (ServiceSpecificException e) {

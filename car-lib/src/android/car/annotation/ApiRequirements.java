@@ -29,8 +29,6 @@ import java.lang.annotation.Target;
 
 /**
  * Defines in which version of Car and platform SDK the annotated API is supported.
- *
- * @hide
  */
 @Retention(RUNTIME)
 @Target({ANNOTATION_TYPE, FIELD, TYPE, METHOD})

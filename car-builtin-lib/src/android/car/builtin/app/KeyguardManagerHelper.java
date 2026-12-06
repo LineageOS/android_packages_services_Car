@@ -23,8 +23,6 @@ import android.view.WindowManagerGlobal;
 
 /**
  * Wrapper class for {@code android.app.KeyguardManager}. Check the class for API documentation.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class KeyguardManagerHelper {

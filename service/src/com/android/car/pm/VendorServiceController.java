@@ -553,11 +553,23 @@ final class VendorServiceController implements UserLifecycleListener {
 
             Intent intent = mVendorServiceInfo.getIntent();
             if (mVendorServiceInfo.shouldBeBound()) {
-                boolean canBind = mUserContext.bindService(intent, BIND_AUTO_CREATE,
-                        /* executor= */ this, /* conn= */ this);
+                boolean canBind = false;
+                try {
+                    canBind = mUserContext.bindService(intent, BIND_AUTO_CREATE,
+                            /* executor= */ this, /* conn= */ this);
+                } catch (SecurityException e) {
+                    Slogf.e(TAG, "SecurityException: Failed to bind service: "
+                            + mVendorServiceInfo.toShortString() + " : " + e);
+                }
                 if (!canBind) {
                     // Still need to unbind when an attempt to bind fails.
-                    unbindService();
+                    try {
+                        unbindService();
+                    } catch (Exception e) {
+                        // When binding already failed, log and ignore an exception from unbind.
+                        Slogf.w(TAG, "After bindService() failed, unbindService() threw "
+                                + "an exception:", e);
+                    }
                 }
                 return canBind;
             } else if (mVendorServiceInfo.shouldBeStartedInForeground()) {

@@ -84,7 +84,7 @@ Result<void> addToServiceManager(const char* name, ICInterface* service, bool al
 
 WatchdogBinderMediatorBase::WatchdogBinderMediatorBase(
         const android::sp<WatchdogPerfServiceBaseInterface>& watchdogPerfServiceBase,
-        const android::sp<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
+        const std::shared_ptr<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
         const android::sp<IoOveruseMonitorBaseInterface>& ioOveruseMonitorBase,
         const AddServiceFunction& addServiceHandler) :
       mIoOveruseMonitorBase(ioOveruseMonitorBase), mAddServiceHandler(addServiceHandler) {

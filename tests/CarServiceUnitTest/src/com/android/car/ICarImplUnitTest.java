@@ -177,17 +177,31 @@ public final class ICarImplUnitTest {
     private SystemInterface mFakeSystemInterface;
 
     private final MockIOInterface mMockIOInterface = new MockIOInterface();
-    private final StaticBinderInterface mFakeStaticBinderInterface = new StaticBinderInterface() {
+    private final TestStaticBinder mFakeStaticBinderInterface = new TestStaticBinder();
+
+    private static final class TestStaticBinder implements StaticBinderInterface {
+        private int mCallingUid = Process.SYSTEM_UID;
+        private int mCallingPid = 0;
+
         @Override
         public int getCallingUid() {
-            return Process.SYSTEM_UID;
+            return mCallingUid;
         }
 
         @Override
         public int getCallingPid() {
-            return 0;
+            return mCallingPid;
         }
-    };
+
+        void setCallingUid(int uid) {
+            mCallingUid = uid;
+        }
+
+        void reset() {
+            mCallingUid = Process.SYSTEM_UID;
+            mCallingPid = 0;
+        }
+    }
 
     static final class CarServiceConnectedCallback extends ICarResultReceiver.Stub {
         @Override
@@ -234,6 +248,8 @@ public final class ICarImplUnitTest {
                 mMockIOInterface.tearDown();
             }
         } finally {
+            mFakeStaticBinderInterface.reset();
+            FakeNotificationHelper.reset();
             CarLocalServices.removeAllServices();
         }
     }
@@ -442,19 +458,31 @@ public final class ICarImplUnitTest {
      * here because there are system dependencies required for real impl.
      */
     public static final class FakeNotificationHelper extends NotificationHelperBase {
+        private static ICarResultReceiver sCallback;
+
         public FakeNotificationHelper(Context context) {
             super(context);
         }
 
         @Override
-        public void showFactoryResetNotification(ICarResultReceiver callback) {}
+        public void showFactoryResetNotification(ICarResultReceiver callback) {
+            sCallback = callback;
+        }
+
+        public static void reset() {
+            sCallback = null;
+        }
+
+        public static ICarResultReceiver getCallback() {
+            return sCallback;
+        }
     }
 
     // A fake class loader that loads NotificationHelper.
     static final class FakeClassLoader extends ClassLoader {
         @Override
         protected Class<?> findClass(String name) throws ClassNotFoundException {
-            if (!name.equals("com.android.car.admin.NotificationHelper")) {
+            if (!name.equals("com.android.car.notification.NotificationHelper")) {
                 throw new ClassNotFoundException();
             }
 
@@ -468,11 +496,75 @@ public final class ICarImplUnitTest {
         ICarSystemServerClient carSystemServerClient = prepareCarSystemServerClient(carImpl);
         ICarResultReceiver carResultReceiver = mock(ICarResultReceiver.class);
         when(mContext.getClassLoader()).thenReturn(new FakeClassLoader());
-
-        carSystemServerClient.onFactoryReset(carResultReceiver);
+        FakeNotificationHelper.reset();
 
         try {
+            carSystemServerClient.onFactoryReset(carResultReceiver);
             verify(mMockCarPowerManagementService).setFactoryResetCallback(carResultReceiver);
+            assertThat(FakeNotificationHelper.getCallback()).isEqualTo(carResultReceiver);
+        } finally {
+            carImpl.destroy();
+        }
+    }
+
+    @Test
+    public void testCarSystemServerClientImpl_onFactoryReset_notCallingFromSystemProcess()
+            throws Exception {
+        ICarImpl carImpl = getBaseICarImplBuilder().build();
+        ICarSystemServerClient carSystemServerClient = prepareCarSystemServerClient(carImpl);
+        ICarResultReceiver carResultReceiver = mock(ICarResultReceiver.class);
+        mFakeStaticBinderInterface.setCallingUid(Process.SYSTEM_UID + 1);
+
+        try {
+            assertThrows(SecurityException.class,
+                    () -> carSystemServerClient.onFactoryReset(carResultReceiver));
+        } finally {
+            carImpl.destroy();
+        }
+    }
+
+    @Test
+    public void testCarSystemServerClientImpl_onUserLifecycleEvent_notCallingFromSystemProcess()
+            throws Exception {
+        ICarImpl carImpl = getBaseICarImplBuilder().build();
+        ICarSystemServerClient carSystemServerClient = prepareCarSystemServerClient(carImpl);
+        mFakeStaticBinderInterface.setCallingUid(Process.SYSTEM_UID + 1);
+
+        try {
+            assertThrows(SecurityException.class,
+                    () -> carSystemServerClient.onUserLifecycleEvent(
+                            CarUserManager.USER_LIFECYCLE_EVENT_TYPE_SWITCHING, 1, 2));
+        } finally {
+            carImpl.destroy();
+        }
+    }
+
+    @Test
+    public void testCarSystemServerClientImpl_setInitialUser_notCallingFromSystemProcess()
+            throws Exception {
+        ICarImpl carImpl = getBaseICarImplBuilder().build();
+        ICarSystemServerClient carSystemServerClient = prepareCarSystemServerClient(carImpl);
+        var user = new UserHandle(UserManagerHelper.USER_SYSTEM);
+        mFakeStaticBinderInterface.setCallingUid(Process.SYSTEM_UID + 1);
+
+        try {
+            assertThrows(SecurityException.class,
+                    () -> carSystemServerClient.setInitialUser(user));
+        } finally {
+            carImpl.destroy();
+        }
+    }
+
+    @Test
+    public void testCarSystemServerClientImpl_notifyFocusChanged_notCallingFromSystemProcess()
+            throws Exception {
+        ICarImpl carImpl = getBaseICarImplBuilder().build();
+        ICarSystemServerClient carSystemServerClient = prepareCarSystemServerClient(carImpl);
+        mFakeStaticBinderInterface.setCallingUid(Process.SYSTEM_UID + 1);
+
+        try {
+            assertThrows(SecurityException.class,
+                    () -> carSystemServerClient.notifyFocusChanged(123, 321));
         } finally {
             carImpl.destroy();
         }
@@ -484,9 +576,8 @@ public final class ICarImplUnitTest {
         ICarSystemServerClient carSystemServerClient = prepareCarSystemServerClient(carImpl);
         var user = new UserHandle(UserManagerHelper.USER_SYSTEM);
 
-        carSystemServerClient.setInitialUser(user);
-
         try {
+            carSystemServerClient.setInitialUser(user);
             verify(mMockCarUserService).setInitialUserFromSystemServer(user);
         } finally {
             carImpl.destroy();
@@ -500,9 +591,8 @@ public final class ICarImplUnitTest {
         int testPid = 123;
         int testUid = 321;
 
-        carSystemServerClient.notifyFocusChanged(testPid, testUid);
-
         try {
+            carSystemServerClient.notifyFocusChanged(testPid, testUid);
             verify(mMockSAMService).handleFocusChanged(testPid, testUid);
         } finally {
             carImpl.destroy();

@@ -19,19 +19,8 @@ import static android.car.media.CarVolumeGroupEvent.EVENT_TYPE_ATTENUATION_CHANG
 import static android.car.media.CarVolumeGroupEvent.EVENT_TYPE_MUTE_CHANGED;
 import static android.car.media.CarVolumeGroupEvent.EVENT_TYPE_VOLUME_BLOCKED_CHANGED;
 import static android.car.media.CarVolumeGroupEvent.EVENT_TYPE_VOLUME_GAIN_INDEX_CHANGED;
-import static android.media.AudioDeviceInfo.TYPE_AUX_LINE;
-import static android.media.AudioDeviceInfo.TYPE_BLE_BROADCAST;
-import static android.media.AudioDeviceInfo.TYPE_BLE_HEADSET;
-import static android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER;
 import static android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP;
-import static android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
 import static android.media.AudioDeviceInfo.TYPE_BUS;
-import static android.media.AudioDeviceInfo.TYPE_HDMI;
-import static android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY;
-import static android.media.AudioDeviceInfo.TYPE_USB_DEVICE;
-import static android.media.AudioDeviceInfo.TYPE_USB_HEADSET;
-import static android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES;
-import static android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET;
 
 import static com.android.car.audio.CarActivationVolumeConfig.ActivationVolumeInvocationType;
 import static com.android.car.audio.HalAudioGainCallback.reasonToString;
@@ -41,6 +30,7 @@ import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DU
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
+import android.app.ActivityManager;
 import android.car.builtin.util.Slogf;
 import android.car.feature.Flags;
 import android.car.media.CarVolumeGroupInfo;
@@ -208,7 +198,9 @@ import java.util.Set;
     }
 
     void init() {
+        int userId = ActivityManager.getCurrentUser();
         synchronized (mLock) {
+            mUserId = userId;
             mStoredGainIndex = mSettingsManager.getStoredVolumeGainIndexForUser(
                     mUserId, mZoneId, mConfigId, mId);
             updateCurrentGainIndexLocked();
@@ -386,6 +378,13 @@ import java.util.Set;
 
     int getZoneId() {
         return mZoneId;
+    }
+
+    @UserIdInt
+    int getUserId() {
+        synchronized (mLock) {
+            return mUserId;
+        }
     }
 
     /**
@@ -1125,22 +1124,23 @@ import java.util.Set;
         return true;
     }
 
-    public boolean audioDevicesRemoved(List<AudioDeviceInfo> devices) {
+    public List<String> audioDevicesRemoved(List<AudioDeviceInfo> devices) {
         Objects.requireNonNull(devices, "Audio devices can not be null");
-        boolean updated = false;
+        List<String> removedAddresses = new ArrayList<>();
         for (int c = 0; c < mContextToDevices.size(); c++) {
-            if (!mContextToDevices.valueAt(c).audioDevicesRemoved(devices)) {
-                continue;
+            CarAudioDeviceInfo info = mContextToDevices.valueAt(c);
+            String addressBefore = info.getAddress();
+            if (info.audioDevicesRemoved(devices)) {
+                removedAddresses.add(addressBefore);
             }
-            updated = true;
         }
-        if (!updated) {
-            return false;
+        if (removedAddresses.isEmpty()) {
+            return removedAddresses;
         }
         synchronized (mLock) {
             updateAudioDevicesMappingLocked();
         }
-        return true;
+        return removedAddresses;
     }
 
     @GuardedBy("mLock")
@@ -1203,23 +1203,9 @@ import java.util.Set;
     // of any type, we need to consider all BT types as the same, we are picking TYPE_BLUETOOTH_A2DP
     // for verification purposes, could pick any of them.
     private static int convertDeviceType(int type) {
-        switch (type) {
-            case TYPE_BLUETOOTH_A2DP: // fall through
-            case TYPE_BLE_HEADSET: // fall through
-            case TYPE_BLE_SPEAKER: // fall through
-            case TYPE_BLE_BROADCAST:
-                return TYPE_BLUETOOTH_A2DP;
-            case TYPE_BUILTIN_SPEAKER: // fall through
-            case TYPE_WIRED_HEADSET: // fall through
-            case TYPE_WIRED_HEADPHONES: // fall through
-            case TYPE_HDMI: // fall through
-            case TYPE_USB_ACCESSORY: // fall through
-            case TYPE_USB_DEVICE: // fall through
-            case TYPE_USB_HEADSET: // fall through
-            case TYPE_AUX_LINE: // fall through
-            case TYPE_BUS:
-            default:
-                return type;
+        if (CarAudioUtils.isBluetoothDeviceType(type)) {
+            return TYPE_BLUETOOTH_A2DP;
         }
+        return type;
     }
 }

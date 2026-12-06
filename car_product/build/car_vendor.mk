@@ -30,6 +30,9 @@ ifeq ($(ENABLE_EVS_SAMPLE), true)
 PRODUCT_PACKAGES += android.hardware.automotive.evs-v4l2
 endif  # ENABLE_EVS_SAMPLE
 
+PRODUCT_PACKAGES += \
+    android.hardware.type.automotive.prebuilt.xml
+
 # Sensor features
 PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.sensor.accelerometer_limited_axes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.sensor.accelerometer_limited_axes.xml \

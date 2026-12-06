@@ -16,6 +16,7 @@
 
 package android.car.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -38,8 +39,10 @@ import java.util.concurrent.Executor;
  * always remain running as all the other activities will start appearing inside this launch root
  * instead of appearing in the full screen.
  *
- * @hide
+ * @deprecated Use <a href="https://source.android.com/docs/automotive/scalableui">Scalable UI</a> instead.
  */
+@Deprecated
+@Hide
 public final class RemoteCarDefaultRootTaskView extends RemoteCarTaskView {
     private static final String TAG = RemoteCarDefaultRootTaskView.class.getSimpleName();
 

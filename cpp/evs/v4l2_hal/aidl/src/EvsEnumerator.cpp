@@ -26,7 +26,6 @@
 #include <aidl/android/hardware/graphics/common/BufferUsage.h>
 #include <aidl/android/hardware/graphics/common/PixelFormat.h>
 #include <android-base/file.h>
-#include <android-base/stringprintf.h>
 #include <android-base/strings.h>
 #include <cutils/android_filesystem_config.h>
 #include <cutils/properties.h>
@@ -47,7 +46,7 @@ using ::aidl::android::hardware::automotive::evs::EvsResult;
 using ::aidl::android::hardware::automotive::evs::Rotation;
 using ::aidl::android::hardware::graphics::common::BufferUsage;
 using ::android::base::EqualsIgnoreCase;
-using ::android::base::StringPrintf;
+using ::android::base::StrCat;
 using ::android::base::WriteStringToFd;
 using ::ndk::ScopedAStatus;
 using std::chrono_literals::operator""s;
@@ -868,7 +867,7 @@ binder_status_t EvsEnumerator::parseCommand(int fd, const std::vector<std::strin
     } else if (EqualsIgnoreCase(command, "--dump")) {
         return cmdDump(fd, options);
     } else {
-        WriteStringToFd(StringPrintf("Invalid option: %s\n", command.data()), fd);
+        WriteStringToFd(StrCat("Invalid option: ", command, "\n"), fd);
         return STATUS_INVALID_OPERATION;
     }
 }
@@ -889,13 +888,13 @@ binder_status_t EvsEnumerator::cmdDump(int fd, const std::vector<std::string>& o
 
     EvsEnumerator::CameraRecord* pRecord = findCameraById(options[1]);
     if (pRecord == nullptr) {
-        WriteStringToFd(StringPrintf("%s is not active\n", options[1].data()), fd);
+        WriteStringToFd(StrCat(options[1], " is not active\n"), fd);
         return STATUS_BAD_VALUE;
     }
 
     auto device = pRecord->activeInstance.lock();
     if (device == nullptr) {
-        WriteStringToFd(StringPrintf("%s seems dead\n", options[1].data()), fd);
+        WriteStringToFd(StrCat(options[1], " seems dead\n"), fd);
         return STATUS_DEAD_OBJECT;
     }
 
@@ -911,8 +910,7 @@ binder_status_t EvsEnumerator::cmdDump(int fd, const std::vector<std::string>& o
         const std::string path = options[3];
         auto ret = device->startDumpFrames(path);
         if (!ret.ok()) {
-            WriteStringToFd(StringPrintf("Failed to start storing frames: %s\n",
-                                         ret.error().message().data()),
+            WriteStringToFd(StrCat("Failed to start storing frames: ", ret.error().message(), "\n"),
                             fd);
             return STATUS_FAILED_TRANSACTION;
         }
@@ -920,13 +918,12 @@ binder_status_t EvsEnumerator::cmdDump(int fd, const std::vector<std::string>& o
         // --dump [device id] stop
         auto ret = device->stopDumpFrames();
         if (!ret.ok()) {
-            WriteStringToFd(StringPrintf("Failed to stop storing frames: %s\n",
-                                         ret.error().message().data()),
+            WriteStringToFd(StrCat("Failed to stop storing frames: ", ret.error().message(), "\n"),
                             fd);
             return STATUS_FAILED_TRANSACTION;
         }
     } else {
-        WriteStringToFd(StringPrintf("Unknown command: %s", command.data()), fd);
+        WriteStringToFd(StrCat("Unknown command: ", command), fd);
         cmdHelp(fd);
     }
 

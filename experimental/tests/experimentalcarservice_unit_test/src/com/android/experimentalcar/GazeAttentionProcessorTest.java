@@ -18,8 +18,6 @@ package com.android.experimentalcar;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.junit.Assert.assertTrue;
-
 import android.car.occupantawareness.GazeDetection;
 import android.car.occupantawareness.OccupantAwarenessDetection;
 
@@ -66,7 +64,8 @@ public class GazeAttentionProcessorTest {
 
         for (int i = 0; i < 100; i++) {
             // Running on-road again with maxed out attention should max out at '1'.
-            assertTrue(mAttentionProcessor.updateAttention(onRoadDetection, timestamp) <= 1.0f);
+            assertThat(mAttentionProcessor.updateAttention(onRoadDetection, timestamp))
+                    .isAtMost(1.0f);
             timestamp += FRAME_TIME_MILLIS;
         }
     }
@@ -84,8 +83,9 @@ public class GazeAttentionProcessorTest {
         timestamp += FRAME_TIME_MILLIS;
 
         for (int i = 0; i < 100; i++) {
-            // Running on-road again with maxed out attention should max out at '1'.
-            assertTrue(mAttentionProcessor.updateAttention(offRoadDetection, timestamp) >= 0);
+            // Running off-road with minimum attention should not fall below '0'.
+            assertThat(mAttentionProcessor.updateAttention(offRoadDetection, timestamp))
+                    .isAtLeast(0.0f);
             timestamp += FRAME_TIME_MILLIS;
         }
     }

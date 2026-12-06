@@ -33,8 +33,6 @@ import java.util.function.BiConsumer;
  * {@link java.util.concurrent.Future#cancel(boolean)} to the remote object.
  *
  * @param <T> type returned by the {@code Future}.
- *
- * @hide
  */
 @TestApi
 public interface AsyncFuture<T> {

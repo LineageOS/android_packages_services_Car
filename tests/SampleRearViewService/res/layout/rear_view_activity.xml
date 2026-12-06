@@ -15,14 +15,14 @@
   -->
 
 <!-- This layout defines the view for the rear-view camera activity.
-     It contains a single SurfaceView that is used to display the camera preview feed. -->
+     It contains a single TextureView that is used to display the camera preview feed. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:fitsSystemWindows="true"
     android:background="@android:color/transparent"
     android:layout_height="match_parent">
 
-    <SurfaceView
+    <TextureView
         android:id="@+id/rear_view_camera_preview"
         android:fitsSystemWindows="true"
         android:layout_width="match_parent"

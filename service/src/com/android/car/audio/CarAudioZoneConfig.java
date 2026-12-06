@@ -20,7 +20,9 @@ import static android.car.media.CarVolumeGroupEvent.EXTRA_INFO_VOLUME_INDEX_CHAN
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DUMP_INFO;
 
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 import android.car.builtin.media.AudioManagerHelper;
+import android.car.builtin.os.UserManagerHelper;
 import android.car.builtin.util.Slogf;
 import android.car.media.CarAudioZoneConfigInfo;
 import android.car.media.CarVolumeGroupEvent;
@@ -66,6 +68,7 @@ final class CarAudioZoneConfig {
     private final boolean mIsDefault;
     private final List<CarVolumeGroup> mVolumeGroups;
     private final List<String> mGroupIdToNames;
+    @GuardedBy("mLock")
     private final Map<String, Integer> mDeviceAddressToGroupId;
     private final CarAudioFadeConfiguration mDefaultCarAudioFadeConfiguration;
     private final Map<AudioAttributes,
@@ -182,15 +185,32 @@ final class CarAudioZoneConfig {
     }
 
     /**
+     * Reset the dynamic mix routing capability for all devices in the zone configuration.
+     */
+    void resetDynamicMixRouting() {
+        for (int index = 0; index < mVolumeGroups.size(); index++) {
+            CarVolumeGroup group = mVolumeGroups.get(index);
+            List<String> addresses = group.getAddresses();
+            for (int addressIndex = 0; addressIndex < addresses.size(); addressIndex++) {
+                String address = addresses.get(addressIndex);
+                CarAudioDeviceInfo info = group.getCarAudioDeviceInfoForAddress(address);
+                info.resetCanBeRoutedWithDynamicPolicyMix();
+            }
+        }
+    }
+
+    /**
      * Constraints applied here for checking usage of Dynamic Mixes for routing:
      *
-     * - One context with same AudioAttributes usage shall not be routed to 2 different devices
+     * - One context with same AudioAttributes usage shall not be routed to 2 different devices.
      * (Dynamic Mixes supports only match on usage, not on other AudioAttributes fields.
      *
      * - One address shall not appear in 2 groups. CarAudioService cannot establish Dynamic Routing
      * rules that address multiple groups.
+     *
+     * @return true if the configuration is valid for dynamic mix routing, false otherwise.
      */
-    boolean validateCanUseDynamicMixRouting(boolean useCoreAudioRouting) {
+    boolean validateDynamicMixRouting() {
         ArraySet<String> addresses = new ArraySet<>();
         SparseArray<CarAudioDeviceInfo> usageToDevice = new SparseArray<>();
         for (int index = 0; index <  mVolumeGroups.size(); index++) {
@@ -206,7 +226,7 @@ final class CarAudioZoneConfig {
                 CarAudioDeviceInfo info = group.getCarAudioDeviceInfoForAddress(address);
                 List<Integer> usagesForAddress = group.getAllSupportedUsagesForAddress(address);
 
-                if (!addresses.add(address) && !useCoreAudioRouting) {
+                if (!addresses.add(address)) {
                     Slogf.w(CarLog.TAG_AUDIO, "Address %s appears in two groups, prevents"
                             + " from using dynamic policy mixes for routing" , address);
                     return false;
@@ -219,17 +239,10 @@ final class CarAudioZoneConfig {
                                         + " usage %s, prevent from using dynamic policy mixes.",
                                 infoForAttr.getAddress(), address,
                                 AudioManagerHelper.usageToXsdString(usage));
-                        if (useCoreAudioRouting) {
-                            infoForAttr.resetCanBeRoutedWithDynamicPolicyMix();
-                        } else {
-                            return false;
-                        }
+                        return false;
                     } else {
                         usageToDevice.put(usage, info);
                     }
-                }
-                if (useCoreAudioRouting) {
-                    info.resetCanBeRoutedWithDynamicPolicyMix();
                 }
             }
         }
@@ -419,6 +432,17 @@ final class CarAudioZoneConfig {
         }
     }
 
+    /**
+     * Returns the user ID assigned to this zone configuration.
+     * <p>Note: All volume groups within a single zone configuration share the same user assignment,
+     * so querying the first volume group's user ID is sufficient.
+     */
+    @UserIdInt
+    int getUserId() {
+        return mVolumeGroups.isEmpty() ? UserManagerHelper.USER_NULL
+                : mVolumeGroups.get(0).getUserId();
+    }
+
     boolean isAudioDeviceInfoValidForZone(AudioDeviceInfo info) {
         return info != null
                 && info.getAddress() != null
@@ -437,7 +461,9 @@ final class CarAudioZoneConfig {
     }
 
     private boolean containsDeviceAddress(String deviceAddress) {
-        return mDeviceAddressToGroupId.containsKey(deviceAddress);
+        synchronized (mLock) {
+            return mDeviceAddressToGroupId.containsKey(deviceAddress);
+        }
     }
 
     List<CarVolumeGroupEvent> onAudioGainChanged(List<Integer> halReasons,
@@ -449,8 +475,11 @@ final class CarAudioZoneConfig {
         // update volume-groups
         for (int index = 0; index < gainInfos.size(); index++) {
             CarAudioGainConfigInfo gainInfo = gainInfos.get(index);
-            int groupId = mDeviceAddressToGroupId.getOrDefault(gainInfo.getDeviceAddress(),
-                    INVALID_GROUP_ID);
+            int groupId;
+            synchronized (mLock) {
+                groupId = mDeviceAddressToGroupId.getOrDefault(gainInfo.getDeviceAddress(),
+                        INVALID_GROUP_ID);
+            }
             if (groupId == INVALID_GROUP_ID) {
                 continue;
             }
@@ -524,8 +553,11 @@ final class CarAudioZoneConfig {
         // car audio device infos
         for (int index = 0; index < deviceInfos.size(); index++) {
             HalAudioDeviceInfo deviceInfo = deviceInfos.get(index);
-            int groupId = mDeviceAddressToGroupId.getOrDefault(deviceInfo.getAddress(),
-                    INVALID_GROUP_ID);
+            int groupId;
+            synchronized (mLock) {
+                groupId = mDeviceAddressToGroupId.getOrDefault(deviceInfo.getAddress(),
+                        INVALID_GROUP_ID);
+            }
             if (groupId == INVALID_GROUP_ID) {
                 continue;
             }
@@ -555,11 +587,17 @@ final class CarAudioZoneConfig {
             return false;
         }
         boolean updated = false;
-        for (int c = 0; c < mVolumeGroups.size(); c++) {
-            if (!mVolumeGroups.get(c).audioDevicesAdded(devices)) {
-                continue;
+        for (CarVolumeGroup group : mVolumeGroups) {
+            if (group.audioDevicesAdded(devices)) {
+                updated = true;
+                // Update address-to-group mapping so validation and HAL events work
+                List<String> addresses = group.getAddresses();
+                synchronized (mLock) {
+                    for (String address : addresses) {
+                        mDeviceAddressToGroupId.put(address, group.getId());
+                    }
+                }
             }
-            updated = true;
         }
         return updated;
     }
@@ -567,11 +605,25 @@ final class CarAudioZoneConfig {
     boolean audioDevicesRemoved(List<AudioDeviceInfo> devices) {
         Objects.requireNonNull(devices, "Audio devices can not be null");
         boolean updated = false;
-        for (int c = 0; c < mVolumeGroups.size(); c++) {
-            if (!mVolumeGroups.get(c).audioDevicesRemoved(devices)) {
+        for (CarVolumeGroup group : mVolumeGroups) {
+            List<String> removedAddresses = group.audioDevicesRemoved(devices);
+            if (removedAddresses.isEmpty()) {
                 continue;
             }
             updated = true;
+            synchronized (mLock) {
+                for (String address : removedAddresses) {
+                    if (mDeviceAddressToGroupId.getOrDefault(address, INVALID_GROUP_ID)
+                            == group.getId()) {
+                        mDeviceAddressToGroupId.remove(address);
+                    } else {
+                        Slogf.w(CarLog.TAG_AUDIO,
+                                "Device address %s is mapped to a different group %d, expected %d",
+                                address, mDeviceAddressToGroupId.getOrDefault(address,
+                                        INVALID_GROUP_ID), group.getId());
+                    }
+                }
+            }
         }
         return updated;
     }

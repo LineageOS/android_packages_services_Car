@@ -41,7 +41,6 @@ using android::base::EqualsIgnoreCase;
 using android::base::Error;
 using android::base::Result;
 using android::base::StringAppendF;
-using android::base::StringPrintf;
 using android::base::WriteStringToFd;
 using android::hardware::automotive::evs::V1_1::BufferDesc;
 

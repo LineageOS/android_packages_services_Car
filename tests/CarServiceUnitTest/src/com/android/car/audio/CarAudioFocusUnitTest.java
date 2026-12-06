@@ -57,6 +57,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.car.feature.Flags;
 import android.car.media.CarVolumeGroupInfo;
 import android.car.oem.AudioFocusEntry;
 import android.car.oem.CarAudioFadeConfiguration;
@@ -745,6 +746,103 @@ public class CarAudioFocusUnitTest extends AbstractExpectableTestCase {
                 .dispatchAudioFocusChange(callFocusInfo, AUDIOFOCUS_LOSS, mAudioPolicy);
         verify(mMockAudioManager, never())
                 .dispatchAudioFocusChange(delayedFocusInfo, AUDIOFOCUS_LOSS, mAudioPolicy);
+    }
+
+    @Test
+    public void onAudioFocusAbandon_withSpoofedUid_failsToAbandon() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_AUDIO_FOCUS_SPOOFING_BUGFIX);
+        CarAudioFocus carAudioFocus = getCarAudioFocus();
+        AudioFocusInfo callFocusInfo = setupFocusInfoAndRequestFocusForCall(carAudioFocus);
+
+        // Attacker creates a request using the SAME clientId but a DIFFERENT uid.
+        AudioFocusInfo spoofedFocusInfo = getInfo(
+                new AudioAttributes.Builder().setUsage(USAGE_VOICE_COMMUNICATION).build(),
+                FIRST_CLIENT_ID,
+                AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
+                /* acceptsDelayedFocus= */ false,
+                /* uid= */ USER_10_CLIENT_UID + 1);
+
+        carAudioFocus.onAudioFocusAbandon(spoofedFocusInfo);
+
+        List<AudioFocusInfo> focusHolders = carAudioFocus.getAudioFocusHolders();
+        assertThat(focusHolders).containsExactly(callFocusInfo);
+    }
+
+    @Test
+    public void onAudioFocusRequest_withSpoofedUid_failsToRequest() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_AUDIO_FOCUS_SPOOFING_BUGFIX);
+        CarAudioFocus carAudioFocus = getCarAudioFocus();
+        AudioFocusInfo callFocusInfo = setupFocusInfoAndRequestFocusForCall(carAudioFocus);
+
+        AudioFocusInfo spoofedFocusInfo = getInfo(
+                new AudioAttributes.Builder().setUsage(USAGE_VOICE_COMMUNICATION).build(),
+                FIRST_CLIENT_ID,
+                AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
+                /* acceptsDelayedFocus= */ false,
+                /* uid= */ USER_10_CLIENT_UID + 1);
+
+        carAudioFocus.onAudioFocusRequest(spoofedFocusInfo, AUDIOFOCUS_REQUEST_GRANTED);
+
+        List<AudioFocusInfo> focusHolders = carAudioFocus.getAudioFocusHolders();
+        assertThat(focusHolders).containsExactly(callFocusInfo);
+        verify(mMockAudioManager).setFocusRequestResult(
+                spoofedFocusInfo, AUDIOFOCUS_REQUEST_FAILED, mAudioPolicy);
+    }
+
+    @Test
+    public void onAudioFocusAbandon_withSpoofedUid_againstDelayedFocus_failsToAbandon() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_AUDIO_FOCUS_SPOOFING_BUGFIX);
+        CarAudioFocus carAudioFocus = getCarAudioFocus();
+        AudioFocusInfo callFocusInfo = setupFocusInfoAndRequestFocusForCall(carAudioFocus);
+        AudioFocusInfo delayedFocusInfo = getDelayedExclusiveInfo(AUDIOFOCUS_GAIN);
+        carAudioFocus.onAudioFocusRequest(delayedFocusInfo, AUDIOFOCUS_REQUEST_GRANTED);
+
+        AudioFocusInfo spoofedFocusInfo = getInfo(
+                new AudioAttributes.Builder().setUsage(USAGE_MEDIA).build(),
+                delayedFocusInfo.getClientId(),
+                AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
+                /* acceptsDelayedFocus= */ false,
+                /* uid= */ USER_10_CLIENT_UID + 1);
+
+        carAudioFocus.onAudioFocusAbandon(spoofedFocusInfo);
+
+        // The delayed request should still be present, so abandoning the call will grant it
+        carAudioFocus.onAudioFocusAbandon(callFocusInfo);
+
+        verify(mMockAudioManager).dispatchAudioFocusChange(delayedFocusInfo, AUDIOFOCUS_GAIN,
+                mAudioPolicy);
+    }
+
+    @Test
+    public void onAudioFocusAbandon_withSpoofedUid_againstFocusLoser_failsToAbandon() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_AUDIO_FOCUS_SPOOFING_BUGFIX);
+        CarAudioFocus carAudioFocus = getCarAudioFocus();
+
+        AudioFocusInfo mediaFocusInfo = getInfo(
+                new AudioAttributes.Builder().setUsage(USAGE_MEDIA).build(),
+                THIRD_CLIENT_ID,
+                AUDIOFOCUS_GAIN,
+                /* acceptsDelayedFocus= */ false);
+        carAudioFocus.onAudioFocusRequest(mediaFocusInfo, AUDIOFOCUS_REQUEST_GRANTED);
+
+        // Call takes focus, putting media in losers
+        AudioFocusInfo callFocusInfo = setupFocusInfoAndRequestFocusForCall(carAudioFocus);
+
+        // Attacker creates a spoofed abandon
+        AudioFocusInfo spoofedFocusInfo = getInfo(
+                new AudioAttributes.Builder().setUsage(USAGE_MEDIA).build(),
+                mediaFocusInfo.getClientId(),
+                AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK,
+                /* acceptsDelayedFocus= */ false,
+                /* uid= */ USER_10_CLIENT_UID + 1);
+
+        carAudioFocus.onAudioFocusAbandon(spoofedFocusInfo);
+
+        // Abandon the call. If the spoof failed, the loser should still exist and get focus back
+        carAudioFocus.onAudioFocusAbandon(callFocusInfo);
+
+        verify(mMockAudioManager).dispatchAudioFocusChange(mediaFocusInfo, AUDIOFOCUS_GAIN,
+                mAudioPolicy);
     }
 
     @Test

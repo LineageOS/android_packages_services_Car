@@ -16,6 +16,7 @@
 
 package android.car.hardware.property;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -81,7 +82,7 @@ public final class EvChargeState {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef({STATE_UNKNOWN, STATE_CHARGING, STATE_FULLY_CHARGED, STATE_NOT_CHARGING, STATE_ERROR})
     @Retention(RetentionPolicy.SOURCE)
     public @interface EvChargeStateInt {

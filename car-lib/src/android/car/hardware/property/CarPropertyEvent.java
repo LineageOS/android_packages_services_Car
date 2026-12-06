@@ -18,6 +18,7 @@ package android.car.hardware.property;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.car.hardware.CarPropertyValue;
 import android.os.Parcel;
@@ -27,7 +28,7 @@ import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
 
 import java.util.Objects;
 
-/** @hide */
+@Hide
 public class CarPropertyEvent implements Parcelable {
     public static final int PROPERTY_EVENT_PROPERTY_CHANGE = 0;
     public static final int PROPERTY_EVENT_ERROR = 1;

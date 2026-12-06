@@ -77,11 +77,11 @@
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:layout_toLeftOf="@id/camera_privacy_chip"
-            android:gravity="top|end"
             style="@style/HorizontalBarButton"
             systemui:controller="com.android.systemui.car.statusicon.ui.DistantDisplayStatusIconPanelController"
             systemui:panelLayoutRes="@layout/qc_distant_display_panel"
             systemui:panelWidthRes="@dimen/car_profile_quick_controls_panel_width"
+            systemui:gravity="top|end"
             systemui:disabledWhileUnprovisioned="true">
             <com.android.systemui.car.statusicon.base.StatusIconView
                 android:id="@+id/distant_display_nav"

@@ -24,8 +24,6 @@ import android.view.View;
 
 /**
  * Helper for {@link InputManager}
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class InputManagerHelper {

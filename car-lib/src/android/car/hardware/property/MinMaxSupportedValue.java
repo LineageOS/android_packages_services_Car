@@ -17,6 +17,7 @@
 package android.car.hardware.property;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.car.feature.Flags;
 
@@ -34,9 +35,8 @@ public class MinMaxSupportedValue<T> {
     /**
      * A structure containing one optional min value (might be null) and one optional max value
      * (might be null).
-     *
-     * @hide
      */
+    @Hide
     public MinMaxSupportedValue(@Nullable T minValue, @Nullable T maxValue) {
         mMinValue = minValue;
         mMaxValue = maxValue;

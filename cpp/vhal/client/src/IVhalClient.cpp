@@ -19,7 +19,7 @@
 #include "AidlVhalClient.h"
 #include "HidlVhalClient.h"
 
-#include <android-base/stringprintf.h>
+#include <android-base/strings.h>
 #include <android/hardware/automotive/vehicle/2.0/IVehicle.h>
 
 #include <condition_variable>  // NOLINT
@@ -30,7 +30,7 @@ namespace frameworks {
 namespace automotive {
 namespace vhal {
 
-using ::android::base::StringPrintf;
+using ::android::base::StrCat;
 
 std::shared_ptr<IVhalClient> IVhalClient::create(bool startThreadPool) {
     auto client = AidlVhalClient::create(startThreadPool);
@@ -137,7 +137,7 @@ std::string VhalClientError::toString(ErrorCode code) {
         case ErrorCode::NOT_SUPPORTED:
             return "NOT_SUPPORTED";
         default:
-            return StringPrintf("Unknown error. Code: %d", static_cast<int>(code));
+            return StrCat("Unknown error. Code: ", std::to_string(static_cast<int>(code)));
     }
 }
 

@@ -21,15 +21,13 @@ import static android.car.builtin.os.UserManagerHelper.getMaxRunningUsers;
 import static android.car.media.CarMediaIntents.EXTRA_MEDIA_COMPONENT;
 import static android.car.media.CarMediaManager.MEDIA_SOURCE_MODE_BROWSE;
 import static android.car.media.CarMediaManager.MEDIA_SOURCE_MODE_PLAYBACK;
-import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_INVISIBLE;
 import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_STOPPED;
-import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_SWITCHING;
 import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_UNLOCKED;
 import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_VISIBLE;
 
 import static com.android.car.CarServiceUtils.assertPermission;
 import static com.android.car.CarServiceUtils.getCommonHandlerThread;
-import static com.android.car.CarServiceUtils.getHandlerThread;
+import static com.android.car.CarServiceUtils.acquireHandlerThread;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DUMP_INFO;
 
 import android.annotation.NonNull;
@@ -37,8 +35,10 @@ import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.app.Notification;
 import android.app.usage.UsageStatsManager;
 import android.car.Car;
+import android.car.builtin.app.NotificationHelper;
 import android.car.builtin.util.Slogf;
 import android.car.builtin.util.TimeUtils;
 import android.car.builtin.util.UsageStatsManagerHelper;
@@ -77,6 +77,8 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.service.media.MediaBrowserService;
+import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.SparseArray;
@@ -100,8 +102,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * CarMediaService manages the currently active media source for car apps. This is different from
@@ -160,12 +164,17 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
     private int mPlayOnMediaSourceChangedConfig;
     private int mPlayOnBootConfig;
     private boolean mDefaultIndependentPlaybackConfig;
+    private boolean mFeatureBackgroundAudioWhileDriving;
+    private String mMetadataLaunchable;
+
+    @GuardedBy("mLock")
+    private List<String> mCustomMediaPackages = null;
 
     private final Handler mCommonThreadHandler = new Handler(
             getCommonHandlerThread().getLooper());
 
     private final String mClassName = getClass().getSimpleName();
-    private final HandlerThread mHandlerThread  = getHandlerThread(mClassName);
+    private final HandlerThread mHandlerThread  = acquireHandlerThread(mClassName);
     // Handler to receive PlaybackState callbacks from the active media controller.
     private final Handler mHandler = new Handler(mHandlerThread.getLooper());
     private final Object mLock = new Object();
@@ -180,15 +189,27 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
     private final BroadcastReceiver mPackageUpdateReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            if (DEBUG) {
+                Slogf.d(TAG, "Received package update broadcast: %s", intent);
+            }
             if (intent.getData() == null) {
                 return;
             }
             String intentPackage = intent.getData().getSchemeSpecificPart();
+            String action = intent.getAction();
             if (DEBUG) {
-                Slogf.d(TAG, "Received a package update for package: %s, action: %s",
-                        intentPackage, intent.getAction());
+                Slogf.d(TAG, "Package update for package: %s, action: %s",
+                        intentPackage, action);
             }
-            if (Intent.ACTION_PACKAGE_REMOVED.equals(intent.getAction())) {
+            synchronized (mLock) {
+                int userArraySize = mUserMediaPlayContexts.size();
+                for (int i = 0; i < userArraySize; i++) {
+                    UserMediaPlayContext userMediaContext = mUserMediaPlayContexts.valueAt(i);
+                    userMediaContext.mAudioMediaSourcesCache.entrySet().removeIf(
+                            entry -> entry.getKey().getPackageName().equals(intentPackage));
+                }
+            }
+            if (Intent.ACTION_PACKAGE_REMOVED.equals(action)) {
                 synchronized (mLock) {
                     int userArraySize = mUserMediaPlayContexts.size();
                     for (int i = 0; i < userArraySize; i++) {
@@ -205,8 +226,13 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
                                     // PackageManager queries when we check for available
                                     // MediaBrowseServices, so we iterate to find the next available
                                     // source.
-                                    for (ComponentName component
-                                            : getLastMediaSourcesInternal(j, userId)) {
+                                    // Always add the default source at the end as a fallback,
+                                    // to ensure there is a valid media source, in case that the
+                                    // package being removed is the only one in the list.
+                                    ArrayList<ComponentName> sources =
+                                            getLastMediaSourcesInternal(j, userId);
+                                    sources.add(getDefaultMediaSource(userId));
+                                    for (ComponentName component : sources) {
                                         if (component == null) {
                                             Slogf.w(CarLog.TAG_MEDIA, "component is null, "
                                                     + "skip comparison");
@@ -275,17 +301,11 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
             case USER_LIFECYCLE_EVENT_TYPE_STOPPED:
                 onUserStopped(event.getUserId());
                 break;
-            case USER_LIFECYCLE_EVENT_TYPE_SWITCHING:
-                onUserSwitch(event.getPreviousUserId(), event.getUserId());
-                break;
             case USER_LIFECYCLE_EVENT_TYPE_VISIBLE:
                 onUserVisible(event.getUserId());
                 break;
             case USER_LIFECYCLE_EVENT_TYPE_UNLOCKED:
                 onUserUnlocked(event.getUserId());
-                break;
-            case USER_LIFECYCLE_EVENT_TYPE_INVISIBLE:
-                onUserInvisible(event.getUserId());
                 break;
             default:
                 break;
@@ -414,17 +434,12 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
         mUserService = userService;
         mPowerManagementService = powerManagementService;
 
-        // Before U, only listen to USER_SWITCHING and USER_UNLOCKED.
-        // U and after, listen to USER_STOPPED, USER_VISIBLE, USER_INVISIBLE, and USER_UNLOCKED.
+        // U and after, listen to USER_STOPPED, USER_VISIBLE, and USER_UNLOCKED.
         UserLifecycleEventFilter.Builder userLifecycleEventFilterBuilder =
                 new UserLifecycleEventFilter.Builder()
                         .addEventType(USER_LIFECYCLE_EVENT_TYPE_UNLOCKED)
-                        .addEventType(USER_LIFECYCLE_EVENT_TYPE_VISIBLE);
-        if (Flags.clearUserDataOnStopped()) {
-            userLifecycleEventFilterBuilder.addEventType(USER_LIFECYCLE_EVENT_TYPE_STOPPED);
-        } else {
-            userLifecycleEventFilterBuilder.addEventType(USER_LIFECYCLE_EVENT_TYPE_INVISIBLE);
-        }
+                        .addEventType(USER_LIFECYCLE_EVENT_TYPE_VISIBLE)
+                        .addEventType(USER_LIFECYCLE_EVENT_TYPE_STOPPED);
         mUserService.addUserLifecycleListener(userLifecycleEventFilterBuilder.build(),
                 mUserLifecycleListener);
 
@@ -447,6 +462,11 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
     @Override
     // This method is called from ICarImpl after CarMediaService is created.
     public void init() {
+        mFeatureBackgroundAudioWhileDriving = Flags.backgroundAudioWhileDrivingRefactor()
+                && mContext.getResources().getBoolean(
+                        R.bool.car_media_service_background_audio_while_driving);
+        mMetadataLaunchable = mContext.getResources().getString(
+                R.string.config_metadata_launchable);
         int currentUserId = ActivityManager.getCurrentUser();
         if (DEBUG) {
             Slogf.d(TAG, "init(): currentUser=%d", currentUserId);
@@ -462,6 +482,17 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
             if (DEBUG) {
                 Slogf.d(TAG, "maybeInitUser(%d): No need to initialize for the"
                         + " headless system user", userId);
+            }
+            return;
+        }
+        if (Flags.initUsersPendingUnlock()
+                && !mUserManager.isUserUnlocked(UserHandle.SYSTEM)) {
+            if (DEBUG) {
+                Slogf.d(TAG, "maybeInitUser(%d): User 0 is not unlocked yet, pending init", userId);
+            }
+            // Mark PendingInit and wait for user 0 to be unlocked.
+            synchronized (mLock) {
+                getOrCreateUserMediaPlayContextLocked(userId).mPendingInit = true;
             }
             return;
         }
@@ -486,6 +517,7 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
         ComponentName playbackSource;
         synchronized (mLock) {
             UserMediaPlayContext userMediaContext = getOrCreateUserMediaPlayContextLocked(userId);
+            userMediaContext.mPendingInit = false;
             if (userMediaContext.mContext != null) {
                 userMediaContext.mContext.unregisterReceiver(mPackageUpdateReceiver);
             }
@@ -511,6 +543,33 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
             userMediaContext.mActiveMediaController = null;
 
             updateMediaSessionCallbackForUserLocked(userHandle);
+
+            if (mFeatureBackgroundAudioWhileDriving) {
+                if (userMediaContext.mNotificationListener != null) {
+                    try {
+                        NotificationHelper.unregisterAsSystemService(
+                                userMediaContext.mNotificationListener);
+                    } catch (RemoteException e) {
+                        Slogf.e(TAG, "Failed to unregister notification listener for user "
+                                + userId, e);
+                    }
+                }
+                userMediaContext.mNotificationListener =
+                        new CarMediaNotificationListener(CarMediaService.this, userId);
+                try {
+                    NotificationHelper.registerAsSystemService(
+                            userMediaContext.mContext,
+                            userMediaContext.mNotificationListener,
+                            new ComponentName(userMediaContext.mContext,
+                                    CarMediaNotificationListener.class),
+                            userId);
+                    if (DEBUG) {
+                        Slogf.d(TAG, "Registered CarMediaNotificationListener for user %d", userId);
+                    }
+                } catch (RemoteException e) {
+                    Slogf.e(TAG, "Failed to register notification listener for user " + userId, e);
+                }
+            }
         }
         notifyListeners(MEDIA_SOURCE_MODE_PLAYBACK, userId);
         notifyListeners(MEDIA_SOURCE_MODE_BROWSE, userId);
@@ -586,6 +645,27 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
         synchronized (mLock) {
             startMediaConnectorServiceLocked(playbackMediaSource, startPlayback, userId);
         }
+    }
+
+    private void stopMediaConnectorService(@UserIdInt int userId) {
+        UserMediaPlayContext userMediaPlayContext;
+        synchronized (mLock) {
+            userMediaPlayContext = mUserMediaPlayContexts.get(userId);
+        }
+        if (userMediaPlayContext == null
+                || userMediaPlayContext.mStartedMediaConnectorService == null) {
+            return;
+        }
+        Context userContext = userMediaPlayContext.mContext;
+        if (userContext == null) {
+            return;
+        }
+        Intent serviceStop = new Intent(MEDIA_CONNECTION_ACTION);
+        serviceStop.setPackage(
+                mContext.getResources().getString(R.string.serviceMediaConnection));
+        userContext.stopService(serviceStop);
+        userMediaPlayContext.mStartedMediaConnectorService = null;
+        Slogf.i(TAG, "Stopped MediaConnectorService for user %d", userId);
     }
 
     @GuardedBy("mLock")
@@ -686,6 +766,20 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
         userMediaContext.mMediaSessionUpdater.unregisterCallbacks();
         mMediaSessionManager.removeOnActiveSessionsChangedListener(
                 userMediaContext.mSessionsListener);
+
+        if (userMediaContext.mNotificationListener != null) {
+            try {
+                NotificationHelper.unregisterAsSystemService(
+                        userMediaContext.mNotificationListener);
+                if (DEBUG) {
+                    Slogf.d(TAG, "Unregistered CarMediaNotificationListener for user %d", userId);
+                }
+            } catch (RemoteException e) {
+                Slogf.e(TAG, "Failed to unregister notification listener for user " + userId, e);
+            }
+            userMediaContext.mNotificationListener = null;
+        }
+        userMediaContext.mPackagesWithMediaNotifications.clear();
     }
 
     @Override
@@ -734,6 +828,10 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
                 if (userMediaContext.mIsDisabledByPowerPolicy) {
                     writer.printf("Before being disabled by power policy, audio was %s\n",
                             userMediaContext.mWasPlayingBeforeDisabled ? "active" : "inactive");
+                }
+                if (mFeatureBackgroundAudioWhileDriving) {
+                    writer.printf("Packages with media notifications: %s\n",
+                            userMediaContext.mPackagesWithMediaNotifications);
                 }
                 if (hasSharedPrefs) {
                     dumpLastUpdateTime(writer, userId);
@@ -920,7 +1018,7 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
         // the default media source needs to be added by getLastMediaSources().
         ArrayList<ComponentName> results = new ArrayList<>(componentNames.size() + 1);
         for (int i = 0; i < componentNames.size(); i++) {
-            results.add(ComponentName.unflattenFromString(componentNames.get(i)));
+            results.add(unflattenFromString(componentNames.get(i), userId));
         }
         return results;
     }
@@ -970,19 +1068,6 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
         }
     }
 
-    /** Clears data for {@code fromUserId}, and initializes data for {@code toUserId}. */
-    private void onUserSwitch(@UserIdInt int fromUserId, @UserIdInt int toUserId) {
-        if (DEBUG) {
-            Slogf.d(TAG, "onUserSwitch() fromUserId=%d, toUserId=%d", fromUserId, toUserId);
-        }
-        // Clean up the data of the fromUser.
-        if (fromUserId != UserHandle.SYSTEM.getIdentifier()) {
-            onUserInvisible(fromUserId);
-        }
-        // Initialize the data of the toUser.
-        onUserVisible(toUserId);
-    }
-
     private void onUserVisible(@UserIdInt int userId) {
         if (DEBUG) {
             Slogf.d(TAG, "onUserVisible() for user=%d", userId);
@@ -990,24 +1075,8 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
         maybeInitUser(userId);
     }
 
-    /** Clears the user data when the user becomes invisible. */
-    private void onUserInvisible(@UserIdInt int userId) {
-        if (Flags.clearUserDataOnStopped()) {
-            // When the flag is enabled, wait until USER_STOPPED before clearing the user data.
-            return;
-        }
-        if (DEBUG) {
-            Slogf.d(TAG, "onUserInvisible(): userId=%d. Clearing data for the user.", userId);
-        }
-        clearUser(userId);
-    }
-
     /** Clears the user data when the user is stopped. */
     private void onUserStopped(@UserIdInt int userId) {
-        if (!Flags.clearUserDataOnStopped()) {
-            // Do nothing because the user data is cleared in onUserInvisible().
-            return;
-        }
         if (DEBUG) {
             Slogf.d(TAG, "onUserStopped(): userId=%d. Clearing data for the user.", userId);
         }
@@ -1030,10 +1099,44 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
             Slogf.d(TAG, "onUserUnlocked(): userId=%d", userId);
         }
         mCommonThreadHandler.post(() -> {
-            // No need to handle system user, but still need to handle background users.
             if (userId == UserHandle.SYSTEM.getIdentifier()) {
+                if (!Flags.initUsersPendingUnlock()) {
+                    return;
+                }
+                // User 0 is now unlocked. Initialize unlocked users that were pending.
+                List<Integer> usersToInit = new ArrayList<>();
+                synchronized (mLock) {
+                    int userArraySize = mUserMediaPlayContexts.size();
+                    for (int i = 0; i < userArraySize; i++) {
+                        int id = mUserMediaPlayContexts.keyAt(i);
+                        UserMediaPlayContext context = mUserMediaPlayContexts.valueAt(i);
+                        if (context.mPendingInit
+                                && mUserManager.isUserUnlocked(UserHandle.of(id))) {
+                            usersToInit.add(id);
+                        }
+                    }
+                }
+                if (DEBUG) {
+                    Slogf.d(TAG, "Users that were pending to be initialized after user 0: "
+                            + usersToInit);
+                }
+                for (int id : usersToInit) {
+                    initUser(id);
+                }
                 return;
             }
+            if (Flags.initUsersPendingUnlock() && !mUserManager.isUserUnlocked(UserHandle.SYSTEM)) {
+                // Mark pendingInit and wait for user 0 to be unlocked.
+                synchronized (mLock) {
+                    getOrCreateUserMediaPlayContextLocked(userId).mPendingInit = true;
+                }
+                if (DEBUG) {
+                    Slogf.d(TAG, "onUserUnlocked(): userId=%d unlocked, but user 0 is not yet"
+                            + " unlocked; keeping pendingInit=true", userId);
+                }
+                return;
+            }
+
             UserMediaPlayContext userMediaPlayContext;
             boolean isPendingInit;
             synchronized (mLock) {
@@ -1046,11 +1149,8 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
             }
             if (isPendingInit) {
                 initUser(userId);
-                synchronized (mLock) {
-                    userMediaPlayContext.mPendingInit = false;
-                }
                 if (DEBUG) {
-                    Slogf.d(TAG, "User %d is now unlocked", userId);
+                    Slogf.d(TAG, "User %d is now unlocked and initialized", userId);
                 }
             }
         });
@@ -1117,6 +1217,35 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
         }
     }
 
+    private void pauseOtherActiveSessions(@Nullable String activePackageName,
+            @UserIdInt int userId) {
+        List<MediaController> controllers = mMediaSessionManager.getActiveSessionsForUser(
+                null, UserHandle.of(userId));
+        for (MediaController controller : controllers) {
+            if (activePackageName != null
+                    && activePackageName.equals(controller.getPackageName())) {
+                continue;
+            }
+            PlaybackState state = controller.getPlaybackState();
+            if (state != null && state.isActive()) {
+                TransportControls controls = controller.getTransportControls();
+                if (controls != null) {
+                    if (isPauseSupported(controller)) {
+                        if (DEBUG) {
+                            Slogf.d(TAG, "pausing package %s", controller.getPackageName());
+                        }
+                        controls.pause();
+                    } else {
+                        if (DEBUG) {
+                            Slogf.d(TAG, "stopping package %s", controller.getPackageName());
+                        }
+                        controls.stop();
+                    }
+                }
+            }
+        }
+    }
+
     @GuardedBy("mLock")
     private UserMediaPlayContext getOrCreateUserMediaPlayContextLocked(@UserIdInt int userId) {
         UserMediaPlayContext userMediaContext = mUserMediaPlayContexts.get(userId);
@@ -1148,8 +1277,13 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
         // The component name of the last media source that was removed while being primary.
         private final ComponentName[] mRemovedMediaSourceComponents;
         private boolean mPendingInit;
-        // This field is used for test/debugging.
+        // The ComponentName of the running MediaConnectorService.
+        // Used for connection management and debugging.
         private ComponentName mStartedMediaConnectorService;
+
+        private CarMediaNotificationListener mNotificationListener;
+        private final Set<String> mPackagesWithMediaNotifications = new HashSet<>();
+        private final Map<ComponentName, Boolean> mAudioMediaSourcesCache = new HashMap<>();
 
         private final RemoteCallbackList<ICarMediaSourceListener>[] mMediaSourceListeners;
         private MediaSessionUpdater mMediaSessionUpdater;
@@ -1260,6 +1394,22 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
                     && (mPreviousPlaybackState == null || !mPreviousPlaybackState.isActive())) {
                 ComponentName mediaSource = getMediaSource(mMediaController.getPackageName(),
                         getClassName(mMediaController), mUserId);
+                if (mFeatureBackgroundAudioWhileDriving && mediaSource != null
+                        && !isAudioMediaSource(mediaSource, mUserId)) {
+                    mediaSource = null;
+                }
+                if (mediaSource == null && mFeatureBackgroundAudioWhileDriving) {
+                    synchronized (mLock) {
+                        UserMediaPlayContext userMediaContext =
+                                mUserMediaPlayContexts.get(mUserId);
+                        if (userMediaContext != null && userMediaContext
+                                .mPackagesWithMediaNotifications.contains(
+                                        mMediaController.getPackageName())) {
+                            mediaSource = getPackageComponentName(
+                                    mMediaController.getPackageName(), mUserId);
+                        }
+                    }
+                }
                 if (mediaSource != null && Slogf.isLoggable(TAG, Log.INFO)) {
                     synchronized (mLock) {
                         if (!mediaSource.equals(getPrimaryMediaComponentsForUserLocked(mUserId)
@@ -1269,7 +1419,19 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
                         }
                     }
                 }
-                setPrimaryMediaSource(mediaSource, MEDIA_SOURCE_MODE_PLAYBACK, mUserId);
+                if (mFeatureBackgroundAudioWhileDriving) {
+                    pauseOtherActiveSessions(mMediaController.getPackageName(), mUserId);
+                }
+                if (!mFeatureBackgroundAudioWhileDriving) {
+                    setPrimaryMediaSource(mediaSource, MEDIA_SOURCE_MODE_PLAYBACK, mUserId);
+                } else if (mediaSource != null) {
+                    setPrimaryMediaSource(mediaSource, MEDIA_SOURCE_MODE_PLAYBACK, mUserId);
+                } else {
+                    if (DEBUG) {
+                        Slogf.d(TAG, "Ignoring null primary media source playback update "
+                                + "for %s", mMediaController.getPackageName());
+                    }
+                }
             }
             mPreviousPlaybackState = state;
         }
@@ -1378,6 +1540,10 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
 
     private void setPlaybackMediaSource(ComponentName playbackMediaSource, @UserIdInt int userId) {
         stopAndUnregisterCallback(userId);
+        if (mFeatureBackgroundAudioWhileDriving) {
+            String pkg = playbackMediaSource != null ? playbackMediaSource.getPackageName() : null;
+            pauseOtherActiveSessions(pkg, userId);
+        }
         UserMediaPlayContext userMediaContext;
 
         synchronized (mLock) {
@@ -1399,11 +1565,23 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
                 getRemovedMediaSourceComponentsForUser(userId)[MEDIA_SOURCE_MODE_PLAYBACK] = null;
             }
             notifyListeners(MEDIA_SOURCE_MODE_PLAYBACK, userId);
-            startMediaConnectorService(playbackMediaSource,
-                    shouldStartPlayback(mPlayOnMediaSourceChangedConfig, userId), userId);
+            if (!mFeatureBackgroundAudioWhileDriving
+                    || isMediaService(playbackMediaSource, userId)) {
+                startMediaConnectorService(playbackMediaSource,
+                        shouldStartPlayback(mPlayOnMediaSourceChangedConfig, userId), userId);
+            } else {
+                if (DEBUG) {
+                    Slogf.d(TAG, "Media source %s has no browse service, skipping connector for "
+                            + "user %d", playbackMediaSource, userId);
+                }
+                stopMediaConnectorService(userId);
+            }
         } else {
             Slogf.i(TAG, "Media source is null for user %d, skip starting media "
                     + "connector service", userId);
+            if (mFeatureBackgroundAudioWhileDriving) {
+                stopMediaConnectorService(userId);
+            }
             // We will still notify the listeners that playback changed
             notifyListeners(MEDIA_SOURCE_MODE_PLAYBACK, userId);
         }
@@ -1471,11 +1649,28 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
             PlaybackState state = controller.getPlaybackState();
             if (state != null && state.isActive()) {
                 String newPackageName = controller.getPackageName();
+                if (mFeatureBackgroundAudioWhileDriving) {
+                    pauseOtherActiveSessions(newPackageName, userId);
+                }
                 String newClassName = getClassName(controller);
                 if (!matchPrimaryMediaSource(newPackageName, newClassName,
                         MEDIA_SOURCE_MODE_PLAYBACK, userId)) {
                     ComponentName mediaSource =
                             getMediaSource(newPackageName, newClassName, userId);
+                    if (mFeatureBackgroundAudioWhileDriving && mediaSource != null
+                            && !isAudioMediaSource(mediaSource, userId)) {
+                        mediaSource = null;
+                    }
+                    if (mediaSource == null && mFeatureBackgroundAudioWhileDriving) {
+                        synchronized (mLock) {
+                            UserMediaPlayContext userMediaContext =
+                                    mUserMediaPlayContexts.get(userId);
+                            if (userMediaContext != null && userMediaContext
+                                    .mPackagesWithMediaNotifications.contains(newPackageName)) {
+                                mediaSource = getPackageComponentName(newPackageName, userId);
+                            }
+                        }
+                    }
                     if (Slogf.isLoggable(TAG, Log.INFO)) {
                         if (mediaSource != null) {
                             Slogf.i(TAG,
@@ -1490,9 +1685,13 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
                                             + " %d found in package: %s", userId, newPackageName);
                         }
                     }
-                    setPrimaryMediaSource(mediaSource, MEDIA_SOURCE_MODE_PLAYBACK, userId);
+                    if (!mFeatureBackgroundAudioWhileDriving || mediaSource != null) {
+                        setPrimaryMediaSource(mediaSource, MEDIA_SOURCE_MODE_PLAYBACK, userId);
+                        return;
+                    }
+                } else {
+                    return;
                 }
-                return;
             }
         }
     }
@@ -1503,6 +1702,12 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
             ComponentName mediaComponent = getPrimaryMediaComponentsForUserLocked(userId)[mode];
             if (mediaComponent != null
                     && mediaComponent.getPackageName().equals(newPackageName)) {
+                if (mFeatureBackgroundAudioWhileDriving
+                        && TextUtils.isEmpty(mediaComponent.getClassName())) {
+                    UserMediaPlayContext userMediaContext = mUserMediaPlayContexts.get(userId);
+                    return userMediaContext != null && userMediaContext
+                            .mPackagesWithMediaNotifications.contains(newPackageName);
+                }
                 // If the class name of currently active source is not specified, only checks
                 // package name; otherwise checks both package name and class name.
                 if (TextUtils.isEmpty(newClassName)) {
@@ -1520,13 +1725,173 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
      */
     @VisibleForTesting
     public boolean isMediaService(ComponentName componentName, @UserIdInt int userId) {
-        return getMediaService(componentName, userId) != null;
+        return componentName != null && getMediaService(componentName, userId) != null;
+    }
+
+    private boolean isPackageInstalled(String packageName, @UserIdInt int userId) {
+        Context userContext;
+        synchronized (mLock) {
+            UserMediaPlayContext userMediaContext = mUserMediaPlayContexts.get(userId);
+            userContext = userMediaContext != null ? userMediaContext.mContext : null;
+        }
+        if (userContext == null) {
+            try {
+                userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+            } catch (Exception e) {
+                userContext = mContext;
+            }
+        }
+        try {
+            userContext.getPackageManager().getPackageInfo(packageName, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+
+    @Nullable
+    private ComponentName unflattenFromString(String str, @UserIdInt int userId) {
+        if (TextUtils.isEmpty(str)) {
+            return null;
+        }
+        int sep = str.indexOf('/');
+        if (sep < 0) {
+            return getPackageComponentName(str, userId);
+        }
+        if ((sep + 1) == str.length()) {
+            return getPackageComponentName(str.substring(0, sep), userId);
+        }
+        return ComponentName.unflattenFromString(str);
+    }
+
+    private ComponentName getPackageComponentName(String packageName, @UserIdInt int userId) {
+        PackageManager pm = mContext.getPackageManager();
+        Intent intent = new Intent(Intent.ACTION_MAIN);
+        intent.addCategory(Intent.CATEGORY_LAUNCHER);
+        intent.setPackage(packageName);
+        List<ResolveInfo> activities;
+        try {
+            activities = pm.queryIntentActivitiesAsUser(intent,
+                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DIRECT_BOOT_AWARE
+                            | PackageManager.MATCH_DIRECT_BOOT_UNAWARE),
+                    UserHandle.of(userId));
+        } catch (Exception e) {
+            activities = Collections.emptyList();
+        }
+        if (activities != null && !activities.isEmpty() && activities.get(0).activityInfo != null) {
+            return new ComponentName(packageName, activities.get(0).activityInfo.name);
+        }
+        return new ComponentName(packageName, "");
+    }
+
+    private List<String> loadCustomMediaPackages(@UserIdInt int userId) {
+        List<String> result = new ArrayList<>();
+        try {
+            String mediaPkg = mContext.getResources().getString(R.string.serviceMediaConnection);
+            Context commonContext = mContext.createContextAsUser(UserHandle.of(userId), 0)
+                    .createPackageContext(mediaPkg, 0);
+            // Query allowlisted sources allowed by the CarMediaApp. Values are defined in
+            // the car-media-common library.
+            int resId = commonContext.getResources().getIdentifier(
+                    "custom_media_packages", "array", mediaPkg);
+            if (resId != 0) {
+                String[] customPackages = commonContext.getResources().getStringArray(resId);
+                result.addAll(Arrays.asList(customPackages));
+                Slogf.i(TAG, "Loaded custom media packages: %s", result);
+            } else {
+                Slogf.w(TAG, "Failed to find custom_media_packages array in package: %s",
+                        mediaPkg);
+            }
+        } catch (Exception e) {
+            Slogf.e(TAG, "Error loading custom media packages", e);
+        }
+        return result;
+    }
+
+    private boolean isCustomMediaComponent(ComponentName componentName, @UserIdInt int userId) {
+        if (componentName == null) {
+            return false;
+        }
+        List<String> customPackages;
+        synchronized (mLock) {
+            if (mCustomMediaPackages == null) {
+                mCustomMediaPackages = loadCustomMediaPackages(userId);
+            }
+            customPackages = mCustomMediaPackages;
+        }
+        String flatString = componentName.flattenToString();
+        for (String pkg : customPackages) {
+            if (flatString.equals(pkg)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Bundle getMbsMetadata(ComponentName mbsComponentName, @UserIdInt int userId) {
+        Intent mediaIntent = new Intent();
+        mediaIntent.setComponent(mbsComponentName);
+        mediaIntent.setAction(MediaBrowserService.SERVICE_INTERFACE);
+        PackageManager pm = mContext.getPackageManager();
+        List<ResolveInfo> mediaServices = pm.queryIntentServicesAsUser(mediaIntent,
+                PackageManager.GET_META_DATA, UserHandle.of(userId));
+        if (mediaServices.isEmpty() || mediaServices.get(0) == null
+                || mediaServices.get(0).serviceInfo == null) {
+            return null;
+        }
+        return mediaServices.get(0).serviceInfo.metaData;
+    }
+
+    private boolean isMediaTemplate(ComponentName componentName, @UserIdInt int userId) {
+        Bundle metaData = getMbsMetadata(componentName, userId);
+        if (metaData != null && metaData.containsKey(mMetadataLaunchable)) {
+            return metaData.getBoolean(mMetadataLaunchable);
+        }
+        String packageName = componentName.getPackageName();
+        try {
+            Intent intent = new Intent(Intent.ACTION_MAIN);
+            intent.addCategory(Intent.CATEGORY_LAUNCHER);
+            intent.setPackage(packageName);
+            List<ResolveInfo> activities = mContext.getPackageManager().queryIntentActivitiesAsUser(
+                    intent, 0, UserHandle.of(userId));
+            return activities.isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @VisibleForTesting
+    boolean isAudioMediaSource(ComponentName componentName, @UserIdInt int userId) {
+        if (componentName == null) {
+            return false;
+        }
+        synchronized (mLock) {
+            UserMediaPlayContext userMediaContext = getOrCreateUserMediaPlayContextLocked(userId);
+            if (userMediaContext.mAudioMediaSourcesCache.containsKey(componentName)) {
+                return userMediaContext.mAudioMediaSourcesCache.get(componentName);
+            }
+        }
+        boolean result;
+        if (isCustomMediaComponent(componentName, userId)) {
+            result = true;
+        } else {
+            result = isMediaTemplate(componentName, userId);
+        }
+        synchronized (mLock) {
+            UserMediaPlayContext userMediaContext = getOrCreateUserMediaPlayContextLocked(userId);
+            userMediaContext.mAudioMediaSourcesCache.put(componentName, result);
+        }
+        return result;
     }
 
     /*
      * Gets the media service that matches the componentName for the specified user.
      */
     private ComponentName getMediaService(ComponentName componentName, @UserIdInt int userId) {
+        if (componentName == null) {
+            return null;
+        }
         String packageName = componentName.getPackageName();
         String className = componentName.getClassName();
 
@@ -1597,25 +1962,46 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
     }
 
     private @NonNull ComponentName getLastMediaSource(int mode, @UserIdInt int userId) {
+        ComponentName result = null;
         if (sharedPrefsInitialized()) {
             String key = getMediaSourceKey(mode, userId);
             String serialized = mSharedPrefs.getString(key, "");
             if (!TextUtils.isEmpty(serialized)) {
                 for (String name : getComponentNameList(serialized)) {
-                    ComponentName componentName = ComponentName.unflattenFromString(name);
+                    ComponentName componentName = unflattenFromString(name, userId);
                     if (isMediaService(componentName, userId)) {
-                        return componentName;
+                        if (!mFeatureBackgroundAudioWhileDriving
+                                || isAudioMediaSource(componentName, userId)) {
+                            result = componentName;
+                            break;
+                        }
+                    }
+                    if (mFeatureBackgroundAudioWhileDriving
+                            && componentName != null
+                            && TextUtils.isEmpty(componentName.getClassName())
+                            && isPackageInstalled(componentName.getPackageName(), userId)) {
+                        result = componentName;
+                        break;
                     }
                 }
             }
         }
-        return getDefaultMediaSource(userId);
+        if (result == null) {
+            result = getDefaultMediaSource(userId);
+        }
+        return result;
     }
 
     private ComponentName getDefaultMediaSource(@UserIdInt int userId) {
         String defaultMediaSource = mContext.getString(R.string.config_defaultMediaSource);
-        ComponentName defaultComponent = ComponentName.unflattenFromString(defaultMediaSource);
+        ComponentName defaultComponent = unflattenFromString(defaultMediaSource, userId);
         if (isMediaService(defaultComponent, userId)) {
+            return defaultComponent;
+        }
+        if (mFeatureBackgroundAudioWhileDriving
+                && defaultComponent != null
+                && TextUtils.isEmpty(defaultComponent.getClassName())
+                && isPackageInstalled(defaultComponent.getPackageName(), userId)) {
             return defaultComponent;
         }
         Slogf.e(TAG, "No media service for user %d in the default component: %s",
@@ -1839,6 +2225,85 @@ public final class CarMediaService extends ICarMedia.Stub implements CarServiceB
                             event, userId);
                 }
             }
+        }
+    }
+
+    public static final class CarMediaNotificationListener extends NotificationListenerService {
+        private final @UserIdInt int mUserId;
+        private final CarMediaService mCarMediaService;
+
+        public CarMediaNotificationListener(CarMediaService carMediaService,
+                @UserIdInt int userId) {
+            mCarMediaService = carMediaService;
+            mUserId = userId;
+        }
+
+        // Default constructor for framework to prevent InstantiationException
+        public CarMediaNotificationListener() {
+            mCarMediaService = null;
+            mUserId = INVALID_USER_ID;
+        }
+
+        @Override
+        public void onNotificationPosted(StatusBarNotification sbn, RankingMap rankingMap) {
+            if (sbn == null || mUserId == INVALID_USER_ID || mCarMediaService == null) {
+                return;
+            }
+            if (DEBUG) {
+                Slogf.d(TAG, "onNotificationPosted: %s for user %d", sbn, mUserId);
+            }
+            if (isMediaNotification(sbn)) {
+                synchronized (mCarMediaService.mLock) {
+                    UserMediaPlayContext userMediaContext =
+                            mCarMediaService.mUserMediaPlayContexts.get(mUserId);
+                    if (userMediaContext != null) {
+                        userMediaContext.mPackagesWithMediaNotifications.add(sbn.getPackageName());
+                        if (DEBUG) {
+                            Slogf.d(TAG, "Added %s to mPackagesWithMediaNotifications for user %d",
+                                    sbn.getPackageName(), mUserId);
+                        }
+                        List<MediaController> controllers = mCarMediaService.mMediaSessionManager
+                                .getActiveSessionsForUser(null, UserHandle.of(mUserId));
+                        mCarMediaService.updatePrimaryMediaSourceWithCurrentlyPlaying(
+                                controllers, mUserId);
+                    }
+                }
+            }
+        }
+
+        @Override
+        public void onNotificationRemoved(StatusBarNotification sbn, RankingMap rankingMap) {
+            if (sbn == null || mUserId == INVALID_USER_ID || mCarMediaService == null) {
+                return;
+            }
+            if (DEBUG) {
+                Slogf.d(TAG, "onNotificationRemoved: %s for user %d", sbn, mUserId);
+            }
+            if (isMediaNotification(sbn)) {
+                synchronized (mCarMediaService.mLock) {
+                    UserMediaPlayContext userMediaContext =
+                            mCarMediaService.mUserMediaPlayContexts.get(mUserId);
+                    if (userMediaContext != null) {
+                        userMediaContext.mPackagesWithMediaNotifications
+                                .remove(sbn.getPackageName());
+                        if (DEBUG) {
+                            Slogf.d(TAG,
+                                    "Removed %s from mPackagesWithMediaNotifications for user %d",
+                                    sbn.getPackageName(), mUserId);
+                        }
+                        List<MediaController> controllers = mCarMediaService.mMediaSessionManager
+                                .getActiveSessionsForUser(null, UserHandle.of(mUserId));
+                        mCarMediaService.updatePrimaryMediaSourceWithCurrentlyPlaying(
+                                controllers, mUserId);
+                    }
+                }
+            }
+        }
+
+        private boolean isMediaNotification(StatusBarNotification sbn) {
+            return sbn.getNotification() != null
+                    && sbn.getNotification().extras.containsKey(
+                            Notification.EXTRA_MEDIA_SESSION);
         }
     }
 }

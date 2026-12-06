@@ -49,13 +49,15 @@ public class HighlightableAdapter extends CarUiListItemAdapter {
     private final CarUiRecyclerView mRecyclerView;
     private int mHighlightPosition;
 
-    public HighlightableAdapter(Context context, List<FragmentListItem> data,
+    public HighlightableAdapter(Context context,
+            List<FragmentListItem> data,
             CarUiRecyclerView recyclerView) {
         this(context, data, recyclerView, INVALID_BACKGROUND_RES,
                 R.drawable.preference_highlight_default);
     }
 
-    public HighlightableAdapter(Context context, List<FragmentListItem> data,
+    public HighlightableAdapter(Context context,
+            List<FragmentListItem> data,
             CarUiRecyclerView recyclerView,
             @DrawableRes int defaultBackgroundRes, @DrawableRes int highlightBackgroundRes) {
         super(data);
@@ -81,15 +83,17 @@ public class HighlightableAdapter extends CarUiListItemAdapter {
     @Override
     public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
         super.onBindViewHolder(holder, position);
-        holder.itemView.setSelected(mHighlightPosition == position);
-        holder.itemView.getLayoutParams().height = mItemHeight;
+        FragmentListItem item = mListItems.get(position);
+        View itemView = holder.itemView;
+        itemView.getLayoutParams().height = mItemHeight;
 
         //itemView is inflated by CarUiListItemAdapter
         CarUiTextView titleView = holder.itemView.findViewById(R.id.car_ui_list_item_title);
         if (titleView != null) {
             titleView.setEllipsize(TextUtils.TruncateAt.END);
             titleView.setSingleLine(true);
-            if (mListItems.get(position).isFavourite()) {
+
+            if (item.isFavourite()) {
                 titleView.setCompoundDrawablesWithIntrinsicBounds(null, null, mPinIconDrawable,
                         null);
                 titleView.setPaddingRelative(0, 0, mPinIconPadding, 0);
@@ -97,17 +101,9 @@ public class HighlightableAdapter extends CarUiListItemAdapter {
                 titleView.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
             }
         }
-        updateBackground(holder, position);
     }
 
-    private void updateBackground(RecyclerView.ViewHolder holder, int position) {
-        View v = holder.itemView;
-        if (mHighlightPosition == position) {
-            addHighlightBackground(v);
-        } else if (hasHighlightBackground(v)) {
-            removeHighlightBackground(v);
-        }
-    }
+
 
     /**
      * Requests that a particular list item be highlighted. This will remove the highlight from
@@ -137,27 +133,16 @@ public class HighlightableAdapter extends CarUiListItemAdapter {
 
     private int getPositionFromTitle(String fragmentTitle) {
         for (int i = 0; i < mListItems.size(); i++) {
-            String targetText = mListItems.get(i).getTitle().getPreferredText().toString();
-            if (targetText.equalsIgnoreCase(fragmentTitle)) {
+            FragmentListItem item = mListItems.get(i);
+            if (item.getTitle().getPreferredText().toString()
+                    .equalsIgnoreCase(fragmentTitle)) {
                 return i;
             }
         }
         return RecyclerView.NO_POSITION;
     }
 
-    private void addHighlightBackground(View v) {
-        v.setTag(R.id.preference_highlighted, true);
-        v.setBackgroundResource(mHighlightBackgroundRes);
-    }
 
-    private void removeHighlightBackground(View v) {
-        v.setTag(R.id.preference_highlighted, false);
-        v.setBackgroundResource(mDefaultBackgroundRes);
-    }
-
-    private boolean hasHighlightBackground(View v) {
-        return Boolean.TRUE.equals(v.getTag(R.id.preference_highlighted));
-    }
 
     /**
      * Will be called each time the search query is changed.

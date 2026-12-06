@@ -87,7 +87,7 @@ public class AppFocusService extends IAppFocus.Stub implements CarServiceBase,
             mAllBinderEventHandler = bInterface -> { /* nothing to do.*/ };
 
     private final String mClassName = getClass().getSimpleName();
-    private final HandlerThread mHandlerThread = CarServiceUtils.getHandlerThread(mClassName);
+    private final HandlerThread mHandlerThread = CarServiceUtils.acquireHandlerThread(mClassName);
     private final DispatchHandler mDispatchHandler = new DispatchHandler(mHandlerThread.getLooper(),
             this);
     private final Context mContext;

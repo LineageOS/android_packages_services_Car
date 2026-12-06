@@ -1,0 +1,190 @@
+// Baseline format: 1.0
+ChangedThrows: android.car.Car#getCarManager(String):
+    Binary breaking change: Method android.car.Car.getCarManager no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.Car#getCarManager(java.lang.String):
+    Method android.car.Car.getCarManager no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.CarAppFocusManager#addFocusListener(android.car.CarAppFocusManager.OnAppFocusChangedListener, int):
+    Binary breaking change: Method android.car.CarAppFocusManager.addFocusListener no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.CarAppFocusManager#addFocusListener(android.car.CarAppFocusManager.OnAppFocusChangedListener,int):
+    Method android.car.CarAppFocusManager.addFocusListener no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.CarAppFocusManager#isOwningFocus(android.car.CarAppFocusManager.OnAppFocusOwnershipCallback, int):
+    Binary breaking change: Method android.car.CarAppFocusManager.isOwningFocus no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.CarAppFocusManager#isOwningFocus(android.car.CarAppFocusManager.OnAppFocusOwnershipCallback,int):
+    Method android.car.CarAppFocusManager.isOwningFocus no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.CarAppFocusManager#requestAppFocus(int, android.car.CarAppFocusManager.OnAppFocusOwnershipCallback):
+    Binary breaking change: Method android.car.CarAppFocusManager.requestAppFocus no longer throws exception java.lang.SecurityException
+ChangedThrows: android.car.CarAppFocusManager#requestAppFocus(int,android.car.CarAppFocusManager.OnAppFocusOwnershipCallback):
+    Method android.car.CarAppFocusManager.requestAppFocus no longer throws exception java.lang.SecurityException
+ChangedThrows: android.car.CarInfoManager#getManufacturer():
+    Method android.car.CarInfoManager.getManufacturer no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.CarInfoManager#getModel():
+    Method android.car.CarInfoManager.getModel no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.CarInfoManager#getModelYear():
+    Method android.car.CarInfoManager.getModelYear no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.CarInfoManager#getVehicleId():
+    Method android.car.CarInfoManager.getVehicleId no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.hardware.CarSensorManager#getLatestSensorEvent(int):
+    Method android.car.hardware.CarSensorManager.getLatestSensorEvent no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.hardware.CarSensorManager#getSupportedSensors():
+    Method android.car.hardware.CarSensorManager.getSupportedSensors no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.hardware.CarSensorManager#isSensorSupported(int):
+    Binary breaking change: Method android.car.hardware.CarSensorManager.isSensorSupported no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.hardware.CarSensorManager#isSensorSupported(int[],int):
+    Method android.car.hardware.CarSensorManager.isSensorSupported no longer throws exception android.car.CarNotConnectedException
+ChangedThrows: android.car.hardware.CarSensorManager#registerListener(android.car.hardware.CarSensorManager.OnSensorChangedListener, int, int):
+    Binary breaking change: Method android.car.hardware.CarSensorManager.registerListener no longer throws exception java.lang.IllegalArgumentException
+ChangedThrows: android.car.hardware.CarSensorManager#registerListener(android.car.hardware.CarSensorManager.OnSensorChangedListener,int,int):
+    Method android.car.hardware.CarSensorManager.registerListener no longer throws exception java.lang.IllegalArgumentException
+
+
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_DRIVE:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_DRIVE has changed value from 100 to 8
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_EIGHTH:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_EIGHTH has changed value from 8 to 2048
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_FIFTH:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_FIFTH has changed value from 5 to 256
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_FIRST:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_FIRST has changed value from 1 to 16
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_FOURTH:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_FOURTH has changed value from 4 to 128
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_NEUTRAL:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_NEUTRAL has changed value from 0 to 1
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_NINTH:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_NINTH has changed value from 9 to 4096
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_PARK:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_PARK has changed value from 101 to 4
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_REVERSE:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_REVERSE has changed value from 102 to 2
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_SECOND:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_SECOND has changed value from 2 to 32
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_SEVENTH:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_SEVENTH has changed value from 7 to 1024
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_SIXTH:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_SIXTH has changed value from 6 to 512
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_TENTH:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_TENTH has changed value from 10 to 8192
+ChangedValue: android.car.hardware.CarSensorEvent#GEAR_THIRD:
+    Binary breaking change: Field android.car.hardware.CarSensorEvent.GEAR_THIRD has changed value from 3 to 64
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_RATE_FAST:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_RATE_FAST has changed value from 1 to 10
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_RATE_FASTEST:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_RATE_FASTEST has changed value from 0 to 100
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_RATE_NORMAL:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_RATE_NORMAL has changed value from 3 to 1
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_RATE_UI:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_RATE_UI has changed value from 2 to 5
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_TYPE_CAR_SPEED:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_TYPE_CAR_SPEED has changed value from 2 to 291504647
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_TYPE_FUEL_LEVEL:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_TYPE_FUEL_LEVEL has changed value from 5 to 291504903
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_TYPE_GEAR:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_TYPE_GEAR has changed value from 7 to 289408000
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_TYPE_IGNITION_STATE:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_TYPE_IGNITION_STATE has changed value from 22 to 289408009
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_TYPE_NIGHT:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_TYPE_NIGHT has changed value from 9 to 287310855
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_TYPE_ODOMETER:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_TYPE_ODOMETER has changed value from 4 to 291504644
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_TYPE_PARKING_BRAKE:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_TYPE_PARKING_BRAKE has changed value from 6 to 287310850
+ChangedValue: android.car.hardware.CarSensorManager#SENSOR_TYPE_RPM:
+    Binary breaking change: Field android.car.hardware.CarSensorManager.SENSOR_TYPE_RPM has changed value from 3 to 291504901
+
+
+RemovedField: android.car.Car#PERMISSION_FUEL:
+    Removed field android.car.Car.PERMISSION_FUEL
+RemovedField: android.car.Car#VERSION:
+    Removed field android.car.Car.VERSION
+RemovedField: android.car.hardware.CarSensorEvent#DRIVE_STATUS_FULLY_RESTRICTED:
+    Removed field android.car.hardware.CarSensorEvent.DRIVE_STATUS_FULLY_RESTRICTED
+RemovedField: android.car.hardware.CarSensorEvent#DRIVE_STATUS_LIMIT_MESSAGE_LEN:
+    Removed field android.car.hardware.CarSensorEvent.DRIVE_STATUS_LIMIT_MESSAGE_LEN
+RemovedField: android.car.hardware.CarSensorEvent#DRIVE_STATUS_NO_CONFIG:
+    Removed field android.car.hardware.CarSensorEvent.DRIVE_STATUS_NO_CONFIG
+RemovedField: android.car.hardware.CarSensorEvent#DRIVE_STATUS_NO_KEYBOARD_INPUT:
+    Removed field android.car.hardware.CarSensorEvent.DRIVE_STATUS_NO_KEYBOARD_INPUT
+RemovedField: android.car.hardware.CarSensorEvent#DRIVE_STATUS_NO_VIDEO:
+    Removed field android.car.hardware.CarSensorEvent.DRIVE_STATUS_NO_VIDEO
+RemovedField: android.car.hardware.CarSensorEvent#DRIVE_STATUS_NO_VOICE_INPUT:
+    Removed field android.car.hardware.CarSensorEvent.DRIVE_STATUS_NO_VOICE_INPUT
+RemovedField: android.car.hardware.CarSensorEvent#DRIVE_STATUS_UNRESTRICTED:
+    Removed field android.car.hardware.CarSensorEvent.DRIVE_STATUS_UNRESTRICTED
+RemovedField: android.car.hardware.CarSensorEvent#INDEX_ENVIRONMENT_PRESSURE:
+    Removed field android.car.hardware.CarSensorEvent.INDEX_ENVIRONMENT_PRESSURE
+RemovedField: android.car.hardware.CarSensorEvent#INDEX_FUEL_LEVEL_IN_DISTANCE:
+    Removed field android.car.hardware.CarSensorEvent.INDEX_FUEL_LEVEL_IN_DISTANCE
+RemovedField: android.car.hardware.CarSensorEvent#INDEX_FUEL_LEVEL_IN_PERCENTILE:
+    Removed field android.car.hardware.CarSensorEvent.INDEX_FUEL_LEVEL_IN_PERCENTILE
+RemovedField: android.car.hardware.CarSensorEvent#INDEX_FUEL_LOW_WARNING:
+    Removed field android.car.hardware.CarSensorEvent.INDEX_FUEL_LOW_WARNING
+RemovedField: android.car.hardware.CarSensorEvent.EnvironmentData#pressure:
+    Removed field android.car.hardware.CarSensorEvent.EnvironmentData.pressure
+RemovedField: android.car.hardware.CarSensorManager#SENSOR_TYPE_DRIVING_STATUS:
+    Removed field android.car.hardware.CarSensorManager.SENSOR_TYPE_DRIVING_STATUS
+RemovedField: android.car.hardware.CarSensorManager#SENSOR_TYPE_ENVIRONMENT:
+    Removed field android.car.hardware.CarSensorManager.SENSOR_TYPE_ENVIRONMENT
+RemovedField: android.car.hardware.CarSensorManager#SENSOR_TYPE_VENDOR_EXTENSION_END:
+    Removed field android.car.hardware.CarSensorManager.SENSOR_TYPE_VENDOR_EXTENSION_END
+RemovedField: android.car.media.CarAudioManager#CAR_AUDIO_USAGE_ALARM:
+    Removed field android.car.media.CarAudioManager.CAR_AUDIO_USAGE_ALARM
+RemovedField: android.car.media.CarAudioManager#CAR_AUDIO_USAGE_DEFAULT:
+    Removed field android.car.media.CarAudioManager.CAR_AUDIO_USAGE_DEFAULT
+RemovedField: android.car.media.CarAudioManager#CAR_AUDIO_USAGE_MUSIC:
+    Removed field android.car.media.CarAudioManager.CAR_AUDIO_USAGE_MUSIC
+RemovedField: android.car.media.CarAudioManager#CAR_AUDIO_USAGE_NAVIGATION_GUIDANCE:
+    Removed field android.car.media.CarAudioManager.CAR_AUDIO_USAGE_NAVIGATION_GUIDANCE
+RemovedField: android.car.media.CarAudioManager#CAR_AUDIO_USAGE_NOTIFICATION:
+    Removed field android.car.media.CarAudioManager.CAR_AUDIO_USAGE_NOTIFICATION
+RemovedField: android.car.media.CarAudioManager#CAR_AUDIO_USAGE_RADIO:
+    Removed field android.car.media.CarAudioManager.CAR_AUDIO_USAGE_RADIO
+RemovedField: android.car.media.CarAudioManager#CAR_AUDIO_USAGE_SYSTEM_SAFETY_ALERT:
+    Removed field android.car.media.CarAudioManager.CAR_AUDIO_USAGE_SYSTEM_SAFETY_ALERT
+RemovedField: android.car.media.CarAudioManager#CAR_AUDIO_USAGE_SYSTEM_SOUND:
+    Removed field android.car.media.CarAudioManager.CAR_AUDIO_USAGE_SYSTEM_SOUND
+RemovedField: android.car.media.CarAudioManager#CAR_AUDIO_USAGE_VOICE_CALL:
+    Removed field android.car.media.CarAudioManager.CAR_AUDIO_USAGE_VOICE_CALL
+RemovedField: android.car.media.CarAudioManager#CAR_AUDIO_USAGE_VOICE_COMMAND:
+    Removed field android.car.media.CarAudioManager.CAR_AUDIO_USAGE_VOICE_COMMAND
+
+
+RemovedMethod: android.car.content.pm.CarPackageManager#isActivityAllowedWhileDriving(String, String):
+    Binary breaking change: Removed method android.car.content.pm.CarPackageManager.isActivityAllowedWhileDriving(String,String)
+RemovedMethod: android.car.content.pm.CarPackageManager#isActivityAllowedWhileDriving(String,String):
+    Removed method android.car.content.pm.CarPackageManager.isActivityAllowedWhileDriving(String,String)
+RemovedMethod: android.car.content.pm.CarPackageManager#isServiceAllowedWhileDriving(String, String):
+    Binary breaking change: Removed method android.car.content.pm.CarPackageManager.isServiceAllowedWhileDriving(String,String)
+RemovedMethod: android.car.content.pm.CarPackageManager#isServiceAllowedWhileDriving(String,String):
+    Removed method android.car.content.pm.CarPackageManager.isServiceAllowedWhileDriving(String,String)
+
+RemovedMethod: android.car.hardware.CarSensorManager#isSensorSupported(int[], int):
+    Binary breaking change: Removed method android.car.hardware.CarSensorManager.isSensorSupported(int[],int)
+RemovedMethod: android.car.media.CarAudioManager#abandonAudioFocus(android.media.AudioManager.OnAudioFocusChangeListener, android.media.AudioAttributes):
+    Binary breaking change: Removed method android.car.media.CarAudioManager.abandonAudioFocus(android.media.AudioManager.OnAudioFocusChangeListener,android.media.AudioAttributes)
+RemovedMethod: android.car.media.CarAudioManager#abandonAudioFocus(android.media.AudioManager.OnAudioFocusChangeListener,android.media.AudioAttributes):
+    Removed method android.car.media.CarAudioManager.abandonAudioFocus(android.media.AudioManager.OnAudioFocusChangeListener,android.media.AudioAttributes)
+RemovedMethod: android.car.media.CarAudioManager#getAudioAttributesForCarUsage(int):
+    Removed method android.car.media.CarAudioManager.getAudioAttributesForCarUsage(int)
+RemovedMethod: android.car.media.CarAudioManager#getStreamMaxVolume(int):
+    Removed method android.car.media.CarAudioManager.getStreamMaxVolume(int)
+RemovedMethod: android.car.media.CarAudioManager#getStreamMinVolume(int):
+    Removed method android.car.media.CarAudioManager.getStreamMinVolume(int)
+RemovedMethod: android.car.media.CarAudioManager#getStreamVolume(int):
+    Removed method android.car.media.CarAudioManager.getStreamVolume(int)
+RemovedMethod: android.car.media.CarAudioManager#requestAudioFocus(android.media.AudioManager.OnAudioFocusChangeListener, android.media.AudioAttributes, int, int):
+    Binary breaking change: Removed method android.car.media.CarAudioManager.requestAudioFocus(android.media.AudioManager.OnAudioFocusChangeListener,android.media.AudioAttributes,int,int)
+RemovedMethod: android.car.media.CarAudioManager#requestAudioFocus(android.media.AudioManager.OnAudioFocusChangeListener,android.media.AudioAttributes,int,int):
+    Removed method android.car.media.CarAudioManager.requestAudioFocus(android.media.AudioManager.OnAudioFocusChangeListener,android.media.AudioAttributes,int,int)
+RemovedMethod: android.car.media.CarAudioManager#setStreamVolume(int, int, int):
+    Binary breaking change: Removed method android.car.media.CarAudioManager.setStreamVolume(int,int,int)
+RemovedMethod: android.car.media.CarAudioManager#setStreamVolume(int,int,int):
+    Removed method android.car.media.CarAudioManager.setStreamVolume(int,int,int)
+
+
+RemovedPackage: android.car.app.menu:
+    Binary breaking change: Removed package android.car.app.menu
+RemovedPackage: android.car.app.menu:
+    Removed package android.car.app.menu
+RemovedPackage: android.car.settings:
+    Binary breaking change: Removed package android.car.settings
+RemovedPackage: android.car.settings:
+    Removed package android.car.settings

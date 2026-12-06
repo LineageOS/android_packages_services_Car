@@ -25,8 +25,6 @@ import java.util.List;
 
 /**
  * Callback for car audio zone configuration changes status
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_CAR_AUDIO_DYNAMIC_DEVICES)

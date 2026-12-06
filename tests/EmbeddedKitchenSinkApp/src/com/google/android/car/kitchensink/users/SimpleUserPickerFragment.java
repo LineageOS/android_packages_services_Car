@@ -493,7 +493,7 @@ public final class SimpleUserPickerFragment extends Fragment {
                     .append(displayId)
                     .append(",");
             DisplayAddress address = disp.getAddress();
-            if (address instanceof  DisplayAddress.Physical) {
+            if (address instanceof DisplayAddress.StablePhysical) {
                 builder.append("P,");
             }
             builder.append(address);

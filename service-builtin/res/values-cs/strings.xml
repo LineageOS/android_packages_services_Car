@@ -33,7 +33,7 @@
     <string name="importance_high" msgid="3393374688015554727">"Vysoká důležitost"</string>
     <string name="android_system_label" msgid="9209428539477894959">"Systém Android"</string>
     <string name="factory_reset_notification_title" msgid="6177770995437355965">"Je vyžadováno resetování do továrního nastavení"</string>
-    <string name="factory_reset_notification_text" msgid="6051393302193696102">"Všechna data informačního a zábavního systému budou smazána. Po resetu můžete nastavit nový profil."</string>
+    <string name="factory_reset_notification_text" msgid="6051393302193696102">"Všechna data palubního systému budou smazána. Po resetu můžete nastavit nový profil."</string>
     <string name="factory_reset_notification_button" msgid="6926734587145351076">"Více"</string>
     <string name="factory_reset_warning" msgid="8463356329619149262">"Zařízení bude vymazáno"</string>
     <string name="factory_reset_message" msgid="1972536809866779972">"Aplikaci pro správu nelze použít. Zařízení teď bude vymazáno.\n\nV případě dotazů se obraťte na administrátora organizace."</string>

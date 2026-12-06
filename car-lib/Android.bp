@@ -82,6 +82,7 @@ java_defaults {
         "framework-bluetooth.stubs.module_lib",
         "framework-location.stubs.module_lib",
         "modules-utils-preconditions",
+        "android.appwidget.flags-aconfig-java",
     ],
     installable: true,
     // TODO(b/288271411): enable it when car mainline module is supported
@@ -130,6 +131,11 @@ stubs_defaults {
     libs: [
         "android.car",
     ],
+    check_api: {
+        current: {
+            default_in_droid: true,
+        },
+    },
 }
 
 droidstubs {
@@ -138,14 +144,26 @@ droidstubs {
     flags: [
         "--hide UnavailableSymbol",
         "--hide HiddenSuperclass",
+        // Metalava has a bug where package-level removals (RemovedPackage) cannot
+        // be successfully matched against the baseline file. We hide it globally
+        // here to allow the build to pass.
+        // TODO(b/427483879): Track Metalava baseline bug and re-enable.
+        "--hide RemovedPackage",
         "--stub-packages android.car*",
         "--error UnflaggedApi",
     ],
+    api_surface: "public",
     installable: false,
     check_api: {
         last_released: {
             api_file: ":android.car.api.combined.public.latest",
             removed_api_file: ":android.car-removed.api.combined.public.latest",
+            // Reference the baseline for historic breaks since version 2.
+            // TODO(b/427483879): Version 2 is extremely old (Android R). We are
+            // currently missing prebuilts for S, T, and U, which leaves APIs
+            // introduced in those versions unprotected by this check. We need
+            // to import modern prebuilts and update this baseline.
+            baseline_file: "api/released-baseline.txt",
         },
         current: {
             api_file: "api/current.txt",
@@ -167,15 +185,26 @@ droidstubs {
         "--hide CallbackInterface",
         "--hide UnavailableSymbol",
         "--hide HiddenSuperclass",
+        // Metalava has a bug where package-level removals (RemovedPackage) cannot
+        // be successfully matched against the baseline file. We hide it globally
+        // here to allow the build to pass.
+        // TODO(b/427483879): Track Metalava baseline bug and re-enable.
+        "--hide RemovedPackage",
         "--stub-packages android.car*",
-        "--show-annotation android.annotation.SystemApi",
         "--error UnflaggedApi",
     ],
+    api_surface: "system",
     installable: false,
     check_api: {
         last_released: {
             api_file: ":android.car.api.combined.system.latest",
             removed_api_file: ":android.car-removed.api.combined.system.latest",
+            // Reference the baseline for historic breaks since version 2.
+            // TODO(b/427483879): Version 2 is extremely old (Android R). We are
+            // currently missing prebuilts for S, T, and U, which leaves APIs
+            // introduced in those versions unprotected by this check. We need
+            // to import modern prebuilts and update this baseline.
+            baseline_file: "api/system-released-baseline.txt",
         },
         current: {
             api_file: "api/system-current.txt",
@@ -195,23 +224,29 @@ droidstubs {
     flags: [
         "--hide HiddenSuperclass",
         "--hide UnavailableSymbol",
+        // Metalava has a bug where package-level removals (RemovedPackage) cannot
+        // be successfully matched against the baseline file. We hide it globally
+        // here to allow the build to pass.
+        // TODO(b/427483879): Track Metalava baseline bug and re-enable.
+        "--hide RemovedPackage",
         "--stub-packages android.car*",
-        "--show-annotation android.annotation.TestApi",
-        "--show-for-stub-purposes-annotation android.annotation.SystemApi",
     ],
+    api_surface: "test",
     installable: false,
     check_api: {
+        last_released: {
+            api_file: ":android.car.api.combined.test.latest",
+            removed_api_file: ":android.car-removed.api.combined.test.latest",
+            // Reference the baseline for historic breaks since version 2.
+            // TODO(b/427483879): Version 2 is extremely old (Android R). We are
+            // currently missing prebuilts for S, T, and U, which leaves APIs
+            // introduced in those versions unprotected by this check. We need
+            // to import modern prebuilts and update this baseline.
+            baseline_file: "api/test-released-baseline.txt",
+        },
         current: {
             api_file: "api/test-current.txt",
             removed_api_file: "api/test-removed.txt",
-        },
-
-        // Use the compatibility check properties to supply the previously released API to which
-        // flagged APIs can be reverted but disable the compatibility check as it is not required.
-        last_released: {
-            enabled: false,
-            api_file: ":android.car.api.combined.test.latest",
-            removed_api_file: ":android.car-removed.api.combined.test.latest",
         },
     },
 }
@@ -230,6 +265,7 @@ droidstubs {
         "--hide UnavailableSymbol",
         "--stub-packages android.car*",
     ],
+    api_surface: "public",
     installable: false,
 
     // Use the compatibility check properties to supply the previously released API to which
@@ -249,6 +285,7 @@ droidstubs {
     srcs: [
         "src/**/*.java",
     ],
+    api_surface: "public",
     create_doc_stubs: true,
     annotations_enabled: true,
     previous_api: ":android.car.api.combined.public.latest",
@@ -326,7 +363,10 @@ droiddoc {
 
 java_defaults {
     name: "android.car-stubs.jar_defaults",
-    java_version: "1.8",
+    java_version: select(release_flag("RELEASE_SDK_JAVA_VERSION"), {
+        any @ version: version,
+        default: "1.8",
+    }),
     installable: false,
 }
 
@@ -431,7 +471,7 @@ filegroup {
 genrule_defaults {
     name: "car_signature_to_jdiff_defaults",
     tools: ["metalava"],
-    cmd: "$(location metalava) signature-to-jdiff --strip $(in) $(out)",
+    cmd: "$(location metalava) signature-to-jdiff $(in) $(out)",
     dist: {
         targets: ["dist_files"],
     },

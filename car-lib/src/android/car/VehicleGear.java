@@ -15,6 +15,7 @@
  */
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -46,7 +47,7 @@ public final class VehicleGear {
     public static final int GEAR_EIGHTH     = 0x0800;
     public static final int GEAR_NINTH      = 0x1000;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         GEAR_UNKNOWN,

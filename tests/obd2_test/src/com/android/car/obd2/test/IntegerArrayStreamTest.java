@@ -16,9 +16,10 @@
 
 package com.android.car.obd2.test;
 
-import static org.junit.Assert.*;
+import static com.google.common.truth.Truth.assertThat;
 
 import com.android.car.obd2.IntegerArrayStream;
+
 import org.junit.Test;
 
 /** Tests for IntegerArrayStream */
@@ -28,45 +29,46 @@ public class IntegerArrayStreamTest {
     @Test
     public void testPeekConsume() {
         IntegerArrayStream stream = new IntegerArrayStream(DATA_SET);
-        assertEquals(1, stream.peek());
-        assertEquals(1, stream.consume());
-        assertEquals(2, stream.peek());
-        assertEquals(2, stream.consume());
+        assertThat(stream.peek()).isEqualTo(1);
+        assertThat(stream.consume()).isEqualTo(1);
+        assertThat(stream.peek()).isEqualTo(2);
+        assertThat(stream.consume()).isEqualTo(2);
     }
 
     @Test
     public void testResidualLength() {
         IntegerArrayStream stream = new IntegerArrayStream(DATA_SET);
-        assertEquals(DATA_SET.length, stream.residualLength());
+        assertThat(stream.residualLength()).isEqualTo(DATA_SET.length);
         stream.consume();
-        assertEquals(DATA_SET.length - 1, stream.residualLength());
+        assertThat(stream.residualLength()).isEqualTo(DATA_SET.length - 1);
     }
 
     @Test
     public void testHasAtLeast() {
         IntegerArrayStream stream = new IntegerArrayStream(DATA_SET);
-        assertTrue(stream.hasAtLeast(1));
-        assertTrue(stream.hasAtLeast(DATA_SET.length));
-        assertFalse(stream.hasAtLeast(100));
-        assertTrue(stream.hasAtLeast(1, theStream -> true));
-        assertFalse(stream.hasAtLeast(100, theStream -> true, theStream -> false));
+        assertThat(stream.hasAtLeast(1)).isTrue();
+        assertThat(stream.hasAtLeast(DATA_SET.length)).isTrue();
+        assertThat(stream.hasAtLeast(100)).isFalse();
+        assertThat((boolean) stream.hasAtLeast(1, theStream -> true)).isTrue();
+        assertThat((boolean) stream.hasAtLeast(
+                100, theStream -> true, theStream -> false)).isFalse();
     }
 
     @Test
     public void testExpect() {
         IntegerArrayStream stream = new IntegerArrayStream(DATA_SET);
-        assertTrue(stream.expect(1, 2, 3));
-        assertFalse(stream.expect(4, 6));
-        assertEquals(5, stream.peek());
+        assertThat(stream.expect(1, 2, 3)).isTrue();
+        assertThat(stream.expect(4, 6)).isFalse();
+        assertThat(stream.peek()).isEqualTo(5);
     }
 
     @Test
     public void testIsEmpty() {
         IntegerArrayStream stream = new IntegerArrayStream(DATA_SET);
-        assertFalse(stream.isEmpty());
+        assertThat(stream.isEmpty()).isFalse();
         stream.expect(1, 2, 3, 4, 5);
-        assertFalse(stream.isEmpty());
+        assertThat(stream.isEmpty()).isFalse();
         stream.consume();
-        assertTrue(stream.isEmpty());
+        assertThat(stream.isEmpty()).isTrue();
     }
 }

@@ -141,6 +141,9 @@ final class CarAudioFocusEnforcement {
 
     void release() {
         mFocusEnforcementCallbacks.kill();
+        synchronized (mLock) {
+            mCurrentlySilencedPlayerIDs.clear();
+        }
     }
 
     boolean registerCallback(IEnforceableAudioFocusCallback callback) {
@@ -176,9 +179,20 @@ final class CarAudioFocusEnforcement {
                 "CarAudioFocusEnforcement.evaluateAndEnforceFocusState");
         try {
             List<EnforcedAudioFocusInfo> enforcedAudioFocusInfos = new ArrayList<>();
-            if (relaxedParkModeEnabled && !hasCriticalAudioFocusRequest) {
-                List<AudioPlaybackConfiguration> playbacksToUnsilence = new ArrayList<>();
-                synchronized (mLock) {
+            List<AudioPlaybackConfiguration> playbacksToUnsilence = new ArrayList<>();
+            List<AudioAttributes> enforceableAttributes;
+            List<AudioAttributes> doNotSilenceAttributes;
+
+            synchronized (mLock) {
+                // Prune silenced player IDs against active playbacks
+                Set<Integer> activePlayerIds = new ArraySet<>();
+                for (int i = 0; i < activePlaybacks.size(); i++) {
+                    activePlayerIds.add(activePlaybacks.get(i).getPlayerInterfaceId());
+                }
+                mCurrentlySilencedPlayerIDs.retainAll(activePlayerIds);
+
+                // Identify playbacks to unsilence if in relaxed mode
+                if (relaxedParkModeEnabled && !hasCriticalAudioFocusRequest) {
                     for (int c = 0; c < activePlaybacks.size(); c++) {
                         var playback = activePlaybacks.get(c);
                         if (mCurrentlySilencedPlayerIDs.contains(playback.getPlayerInterfaceId())) {
@@ -186,6 +200,14 @@ final class CarAudioFocusEnforcement {
                         }
                     }
                 }
+
+                // 3. Copy attributes for evaluation
+                enforceableAttributes = new ArrayList<>(mEnforceableAttributes);
+                doNotSilenceAttributes = new ArrayList<>(mDoNotSilenceAttributes);
+            }
+
+            // Perform unsilencing (outside lock to avoid holding lock during binder calls)
+            if (relaxedParkModeEnabled && !hasCriticalAudioFocusRequest) {
                 for (int i = 0; i < playbacksToUnsilence.size(); i++) {
                     var info = enforceAudioFocus(playbacksToUnsilence.get(i),
                             /* silence= */ false);
@@ -197,13 +219,7 @@ final class CarAudioFocusEnforcement {
                 return;
             }
 
-            List<AudioAttributes> enforceableAttributes;
-            List<AudioAttributes> doNotSilenceAttributes;
-            synchronized (mLock) {
-                enforceableAttributes = new ArrayList<>(mEnforceableAttributes);
-                doNotSilenceAttributes = new ArrayList<>(mDoNotSilenceAttributes);
-            }
-
+            // Perform silencing evaluation and enforcement (outside lock)
             for (int c = 0; c < activePlaybacks.size(); c++) {
                 var playback = activePlaybacks.get(c);
                 // Skip unmanaged playbacks

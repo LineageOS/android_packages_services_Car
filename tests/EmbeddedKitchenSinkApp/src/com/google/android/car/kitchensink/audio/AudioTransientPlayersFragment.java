@@ -35,7 +35,7 @@ public final class AudioTransientPlayersFragment extends AudioPlayersFragment {
             USAGE_ASSISTANCE_NAVIGATION_GUIDANCE, USAGE_ASSISTANT, USAGE_NOTIFICATION_RINGTONE,
             USAGE_VOICE_COMMUNICATION, USAGE_ALARM, USAGE_NOTIFICATION));
 
-    AudioTransientPlayersFragment() {
+    public AudioTransientPlayersFragment() {
     }
 
     int getPlayerResource(int usage) {

@@ -22,15 +22,16 @@ import static java.lang.annotation.ElementType.METHOD;
 import static java.lang.annotation.ElementType.TYPE;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.Target;
 
 /**
  * Annotation to represent a feature required to use the specified method.
  * Ex: @RequiredFeature(Car.STORAGE_MONITORING_SERVICE)
- *
- * @hide
  */
+@Hide
 @Target({ANNOTATION_TYPE, CONSTRUCTOR, METHOD, TYPE})
 @Retention(SOURCE)
 public @interface RequiredFeature {

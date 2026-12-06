@@ -90,7 +90,7 @@ protected:
         mMockIoOveruseMonitorBase = sp<MockIoOveruseMonitorBase>::make();
         mWatchdogBinderMediatorBase = SharedRefBase::make<
                 WatchdogBinderMediatorBase>(mMockWatchdogPerfServiceBase,
-                                            sp<MockWatchdogServiceHelperBase>::make(),
+                                            std::make_shared<MockWatchdogServiceHelperBase>(),
                                             mMockIoOveruseMonitorBase, kAddServiceFunctionStub);
         mMockWatchdogInternalHandlerBase = SharedRefBase::make<MockWatchdogInternalHandler>();
         internal::WatchdogBinderMediatorBasePeer peer(mWatchdogBinderMediatorBase.get());
@@ -112,7 +112,7 @@ protected:
 TEST_F(WatchdogBinderMediatorBaseTest, TestInit) {
     std::shared_ptr<WatchdogBinderMediatorBase> mediator = SharedRefBase::make<
             WatchdogBinderMediatorBase>(sp<MockWatchdogPerfServiceBase>::make(),
-                                        sp<MockWatchdogServiceHelperBase>::make(),
+                                        std::make_shared<MockWatchdogServiceHelperBase>(),
                                         sp<MockIoOveruseMonitorBase>::make(),
                                         kAddServiceFunctionStub);
 
@@ -124,7 +124,7 @@ TEST_F(WatchdogBinderMediatorBaseTest, TestInit) {
 
 TEST_F(WatchdogBinderMediatorBaseTest, TestErrorOnInitWithNullServiceInstances) {
     auto mockWatchdogPerfServiceBase = sp<MockWatchdogPerfServiceBase>::make();
-    auto mockWatchdogServiceHelperBase = sp<MockWatchdogServiceHelperBase>::make();
+    auto mockWatchdogServiceHelperBase = std::make_shared<MockWatchdogServiceHelperBase>();
     auto mockIoOveruseMonitorBase = sp<MockIoOveruseMonitorBase>::make();
     std::shared_ptr<WatchdogBinderMediatorBase> mediator =
             SharedRefBase::make<WatchdogBinderMediatorBase>(nullptr, mockWatchdogServiceHelperBase,

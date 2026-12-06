@@ -16,7 +16,6 @@
 
 # All apps that should be included in CarUiPortrait builds
 PRODUCT_PACKAGES += \
-    car-ui-lib-diagnostic-plugin \
     CarNotification \
     PaintBooth
 

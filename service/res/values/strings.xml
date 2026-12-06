@@ -15,6 +15,7 @@
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_title" translatable="false">Car service</string>
+    <string name="config_metadata_launchable" translatable="false">androidx.car.app.launchable</string>
 
     <!--  For permissions -->
     <!-- Permission text: can read your car's information [CHAR LIMIT=NONE] -->

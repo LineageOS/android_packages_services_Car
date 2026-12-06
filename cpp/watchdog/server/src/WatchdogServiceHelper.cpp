@@ -85,10 +85,7 @@ ScopedAStatus WatchdogServiceHelper::registerService(
                                                 "Must initialize watchdog process service "
                                                 "before registering car watchdog service");
         }
-        return mWatchdogProcessService
-                ->registerCarWatchdogService(binder,
-                                             sp<WatchdogServiceHelperInterface>::fromExisting(
-                                                     this));
+        return mWatchdogProcessService->registerCarWatchdogService(binder, shared_from_this());
     };
     return registerServiceInternal(service, onRegisterServiceLocked, mOnUnregisterServiceLocked);
 }

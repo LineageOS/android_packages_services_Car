@@ -29,6 +29,7 @@
     <uses-permission android:name="android.car.permission.CAR_ENERGY"/>
     <uses-permission android:name="android.car.permission.CAR_EPOCH_TIME"/>
     <uses-permission android:name="android.car.permission.CAR_SPEED"/>
+    <uses-permission android:name="android.car.permission.CAR_DRIVING_STATE"/>
     <uses-permission android:name="android.car.permission.CONTROL_APP_BLOCKING"/>
     <uses-permission android:name="android.car.permission.CAR_CONTROL_AUDIO_VOLUME"/>
     <uses-permission android:name="android.car.permission.CAR_CONTROL_AUDIO_SETTINGS"/>
@@ -41,6 +42,8 @@
     <uses-permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_1"/>
     <uses-permission android:name="android.car.permission.SET_CAR_VENDOR_CATEGORY_1"/>
     <uses-permission android:name="android.car.permission.CAR_TIRES"/>
+    <uses-permission android:name="android.car.permission.CAR_POWER"/>
+    <uses-permission android:name="android.permission.DUMP"/>
 
     <instrumentation android:name="androidx.test.runner.AndroidJUnitRunner"
          android:targetPackage="com.android.car.test"
@@ -50,5 +53,9 @@
         android:debuggable="true"
         android:testOnly="true">
         <uses-library android:name="android.test.runner"/>
+        <service
+            android:name="com.android.car.garagemode.CompliantGarageJobService"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="true" />
     </application>
 </manifest>

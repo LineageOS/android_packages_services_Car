@@ -21,8 +21,6 @@ import android.os.Process;
 
 /**
  * Helper for {@link Process}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class ProcessHelper {

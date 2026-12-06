@@ -24,8 +24,6 @@ import android.util.ArraySet;
 
 /**
  * Helper for {@link Parcel}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class ParcelHelper {

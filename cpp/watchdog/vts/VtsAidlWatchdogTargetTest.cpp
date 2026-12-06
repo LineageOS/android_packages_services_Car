@@ -113,12 +113,34 @@ public:
         watchdogServer = ICarWatchdog::fromBinder(
                 ndk::SpAIBinder(AServiceManager_waitForService(GetParam().c_str())));
         ASSERT_NE(watchdogServer.get(), nullptr);
+
+        std::shared_ptr<MockCarWatchdogClient> dummyClient =
+                SharedRefBase::make<MockCarWatchdogClient>();
+
+        ScopedAStatus status =
+                watchdogServer->registerClient(dummyClient, TimeoutLength::TIMEOUT_CRITICAL);
+        const char* message = status.getMessage();
+
+        if (message != nullptr &&
+            std::string(message) == "Unsupported operation in I/O watchdog daemon.") {
+            isDaemonIoWatchdog = true;
+        } else {
+            isDaemonIoWatchdog = false;
+        }
+
+        if (status.isOk()) {
+            watchdogServer->unregisterClient(dummyClient);
+        }
     }
 
     std::shared_ptr<ICarWatchdog> watchdogServer;
+    bool isDaemonIoWatchdog;
 };
 
 TEST_P(WatchdogAidlTest, TestWatchdogClient) {
+    if (isDaemonIoWatchdog) {
+        GTEST_SKIP() << "Skip this test for iowatchdog.";
+    }
     std::shared_ptr<MockCarWatchdogClient> mockClient =
             SharedRefBase::make<MockCarWatchdogClient>();
     mockClient->expectCheckIfAlive();
@@ -135,11 +157,17 @@ TEST_P(WatchdogAidlTest, TestWatchdogClient) {
 }
 
 TEST_P(WatchdogAidlTest, TestFailsRegisterClientWithNullptrClient) {
+    if (isDaemonIoWatchdog) {
+        GTEST_SKIP() << "Skip this test for iowatchdog.";
+    }
     ASSERT_FALSE(watchdogServer->registerClient(nullptr, TimeoutLength::TIMEOUT_CRITICAL).isOk())
             << "Should fail to register null client";
 }
 
 TEST_P(WatchdogAidlTest, TestFailsToTellClientAliveForNotRegisteredClient) {
+    if (isDaemonIoWatchdog) {
+        GTEST_SKIP() << "Skip this test for iowatchdog.";
+    }
     std::shared_ptr<MockCarWatchdogClient> mockClient =
             SharedRefBase::make<MockCarWatchdogClient>();
     ASSERT_FALSE(watchdogServer->tellClientAlive(mockClient, 0).isOk())
@@ -147,6 +175,9 @@ TEST_P(WatchdogAidlTest, TestFailsToTellClientAliveForNotRegisteredClient) {
 }
 
 TEST_P(WatchdogAidlTest, TestFailsToUnRegisterNotRegisteredClient) {
+    if (isDaemonIoWatchdog) {
+        GTEST_SKIP() << "Skip this test for iowatchdog.";
+    }
     std::shared_ptr<MockCarWatchdogClient> mockClient =
             SharedRefBase::make<MockCarWatchdogClient>();
     ASSERT_FALSE(watchdogServer->unregisterClient(mockClient).isOk())

@@ -41,6 +41,7 @@ import android.annotation.UserIdInt;
 import android.car.builtin.os.TraceHelper;
 import android.car.builtin.util.Slogf;
 import android.car.builtin.util.TimingsTraceLog;
+import android.car.feature.Flags;
 import android.car.media.CarVolumeGroupInfo;
 import android.car.oem.AudioFocusEntry;
 import android.car.oem.CarAudioFadeConfiguration;
@@ -265,6 +266,13 @@ class CarAudioFocus extends AudioPolicy.AudioPolicyFocusListener {
         // We don't allow sharing listeners (client IDs) between two concurrent requests
         // (because the app would have no way to know to which request a later event applied)
         if (mDelayedRequest != null && afi.getClientId().equals(mDelayedRequest.getClientId())) {
+            if (Flags.audioFocusSpoofingBugfix()
+                    && mDelayedRequest.getClientUid() != afi.getClientUid()) {
+                Slogf.w(TAG, "Audio focus request failed: UID mismatch for client id: %s, "
+                        + "expected: %d, got: %d", afi.getClientId(),
+                        mDelayedRequest.getClientUid(), afi.getClientUid());
+                return AUDIOFOCUS_REQUEST_FAILED;
+            }
             int delayedRequestedContext = mCarAudioContext.getContextForAttributes(
                     mDelayedRequest.getAttributes());
             // If it is for a different context then reject
@@ -303,6 +311,13 @@ class CarAudioFocus extends AudioPolicy.AudioPolicyFocusListener {
             // We don't allow sharing listeners (client IDs) between two concurrent requests
             // (because the app would have no way to know to which request a later event applied)
             if (afi.getClientId().equals(entry.getAudioFocusInfo().getClientId())) {
+                if (Flags.audioFocusSpoofingBugfix()
+                        && entry.getAudioFocusInfo().getClientUid() != afi.getClientUid()) {
+                    Slogf.w(TAG, "Audio focus request failed: UID mismatch for client id: %s, "
+                            + "expected: %d, got: %d", afi.getClientId(),
+                            entry.getAudioFocusInfo().getClientUid(), afi.getClientUid());
+                    return AUDIOFOCUS_REQUEST_FAILED;
+                }
                 if ((entry.getAudioContext() == requestedContext)
                         || canSwapCallOrRingerClientRequest(afi.getClientId(),
                         entry.getAudioFocusInfo().getAttributes(), afi.getAttributes())) {
@@ -341,6 +356,13 @@ class CarAudioFocus extends AudioPolicy.AudioPolicyFocusListener {
             // We don't allow sharing listeners (client IDs) between two concurrent requests
             // (because the app would have no way to know to which request a later event applied)
             if (afi.getClientId().equals(entry.getAudioFocusInfo().getClientId())) {
+                if (Flags.audioFocusSpoofingBugfix()
+                        && entry.getAudioFocusInfo().getClientUid() != afi.getClientUid()) {
+                    Slogf.w(TAG, "Audio focus request failed: UID mismatch for client id: %s, "
+                            + "expected: %d, got: %d", afi.getClientId(),
+                            entry.getAudioFocusInfo().getClientUid(), afi.getClientUid());
+                    return AUDIOFOCUS_REQUEST_FAILED;
+                }
                 if (entry.getAudioContext() == requestedContext) {
                     // This is a repeat of a request that is currently blocked.
                     // Evaluate it as if it were a new request, but note that we should remove
@@ -810,30 +832,59 @@ class CarAudioFocus extends AudioPolicy.AudioPolicyFocusListener {
     private FocusEntry removeFocusEntryLocked(AudioFocusInfo afi) {
         Slogf.i(TAG, "removeFocusEntry " + afi.getClientId());
         if (mDelayedRequest != null && afi.getClientId().equals(mDelayedRequest.getClientId())) {
+            if (Flags.audioFocusSpoofingBugfix()
+                    && mDelayedRequest.getClientUid() != afi.getClientUid()) {
+                Slogf.w(TAG, "Audio focus abandon failed: UID mismatch for client id: %s, "
+                        + "expected: %d, got: %d", afi.getClientId(),
+                        mDelayedRequest.getClientUid(), afi.getClientUid());
+                return null;
+            }
             logFocusEvent("Audio focus abandoned for delayed focus entry " + afi.getClientId());
             mDelayedRequest = null;
             return null;
         }
-        // Remove this entry from our active or pending list
-        FocusEntry deadEntry = mFocusHolders.remove(afi.getClientId());
-        if (deadEntry == null) {
-            deadEntry = mFocusLosers.remove(afi.getClientId());
-            if (deadEntry == null) {
-                // Caller is providing an unrecognized clientId!?
-                Slogf.w(TAG, "Audio focus abandoned by unrecognized client id: "
-                        + afi.getClientId());
-                // This probably means an app double released focused for some reason.  One
-                // harmless possibility is a race between an app being told it lost focus and the
-                // app voluntarily abandoning focus.  More likely the app is just sloppy.  :)
-                // The more nefarious possibility is that the clientId is actually corrupted
-                // somehow, in which case we might have a real focus entry that we're going to fail
-                // to remove. If that were to happen, I'd expect either the app to swallow it
-                // silently, or else take unexpected action (eg: resume playing spontaneously), or
-                // else to see "Failure to signal ..." gain/loss error messages in the log from
-                // this module when a focus change tries to take action on a truly zombie entry.
+
+        int index = mFocusHolders.indexOfKey(afi.getClientId());
+        if (index >= 0) {
+            FocusEntry deadEntry = mFocusHolders.valueAt(index);
+            if (Flags.audioFocusSpoofingBugfix()
+                    && deadEntry.getAudioFocusInfo().getClientUid() != afi.getClientUid()) {
+                Slogf.w(TAG, "Audio focus abandon failed: UID mismatch for client id: %s, "
+                        + "expected: %d, got: %d", afi.getClientId(),
+                        deadEntry.getAudioFocusInfo().getClientUid(), afi.getClientUid());
+                return null;
             }
+            mFocusHolders.removeAt(index);
+            return deadEntry;
         }
-        return deadEntry;
+
+        index = mFocusLosers.indexOfKey(afi.getClientId());
+        if (index >= 0) {
+            FocusEntry deadEntry = mFocusLosers.valueAt(index);
+            if (Flags.audioFocusSpoofingBugfix()
+                    && deadEntry.getAudioFocusInfo().getClientUid() != afi.getClientUid()) {
+                Slogf.w(TAG, "Audio focus abandon failed: UID mismatch for client id: %s, "
+                        + "expected: %d, got: %d", afi.getClientId(),
+                        deadEntry.getAudioFocusInfo().getClientUid(), afi.getClientUid());
+                return null;
+            }
+            mFocusLosers.removeAt(index);
+            return deadEntry;
+        }
+
+        // Caller is providing an unrecognized clientId!?
+        Slogf.w(TAG, "Audio focus abandoned by unrecognized client id: "
+                + afi.getClientId());
+        // This probably means an app double released focused for some reason.  One
+        // harmless possibility is a race between an app being told it lost focus and the
+        // app voluntarily abandoning focus.  More likely the app is just sloppy.  :)
+        // The more nefarious possibility is that the clientId is actually corrupted
+        // somehow, in which case we might have a real focus entry that we're going to fail
+        // to remove. If that were to happen, I'd expect either the app to swallow it
+        // silently, or else take unexpected action (eg: resume playing spontaneously), or
+        // else to see "Failure to signal ..." gain/loss error messages in the log from
+        // this module when a focus change tries to take action on a truly zombie entry.
+        return null;
     }
 
     @GuardedBy("mLock")

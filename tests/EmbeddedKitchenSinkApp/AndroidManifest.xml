@@ -15,8 +15,10 @@
 -->
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools"
      android:sharedUserId="com.google.android.car.uid.kitchensink"
      package="com.google.android.car.kitchensink">
+    <uses-permission android:name="android.permission.KILL_UID"/>
     <uses-permission android:name="android.car.permission.ACCESS_CAR_PROJECTION_STATUS"/>
     <uses-permission android:name="android.car.permission.CAR_CAMERA"/>
     <uses-permission android:name="android.car.permission.CAR_CONTROL_AUDIO_SETTINGS"/>
@@ -277,6 +279,7 @@
 
     <!-- Use for AppWidget test fragment -->
     <uses-permission android:name="android.permission.BIND_APPWIDGET"/>
+    <uses-permission android:name="android.permission.MANAGE_NOTIFICATION_LISTENERS"/>
 
     <!-- Allow backup is set to false for KitchenSinkApp to avoid infinite loop during backup -->
     <application
@@ -326,6 +329,13 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".keyguard.TestShowOnKeyguardActivity"
+             android:configChanges="resourcesUnused"
+             android:turnScreenOn="true"
+             android:showWhenLocked="true"
+             android:exported="true"
+             android:launchMode="singleTask"/>
+
         <activity android:name=".insets.WindowInsetsTestActivity"
                   android:label="@string/window_insets_test_activity"/>
 
@@ -369,6 +379,30 @@
             android:label="@string/camera2_multi_camera_preview"
             android:theme="@style/KitchenSinkActivityTheme"
             android:showForAllUsers="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".camera2.PrimarySharedModeCameraPreviewActivity"
+            android:label="@string/camera2_shared_mode_camera_preview"
+            android:theme="@style/KitchenSinkActivityTheme"
+            android:showForAllUsers="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".camera2.SecondarySharedModeCameraPreviewActivity"
+            android:label="@string/camera2_shared_mode_camera_secondary_process"
+            android:theme="@style/KitchenSinkActivityTheme"
+            android:showForAllUsers="true"
+            android:taskAffinity="com.google.android.car.kitchensink.camera2.secondary"
+            android:process=":camera2_shared_mode_secondary_client"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -449,6 +483,13 @@
 
         <activity android:name=".EmptyActivity"
              android:label="@string/empty_activity"
+             android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".AlwaysFinishingActivity"
              android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -587,12 +628,37 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".ace.AceBootReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <service android:name=".ace.AceNotificationListenerService"
+                 android:label="Ace Notification Listener"
+                 android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+                 android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
         <activity android:name=".perfetto.PerfettoTraceListActivity"
             android:theme="@style/KitchenSinkActivityTheme"
             android:label="@string/perfetto_trace_list_activity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:showForAllUsers="true"/>
+
+        <activity android:name=".keyguard.TestShowWhenLockedActivity"
+            android:label="@string/show_when_locked_activity"
+            android:exported="true"
+            android:showWhenLocked="true"
+            />
 
         <receiver
             android:name=".radio.AlertNotificationReceiver"
@@ -603,5 +669,217 @@
             android:exported="false">
         </receiver>
 
-     </application>
+        <service
+            android:name=".autofill.KitchenSinkAutofillService"
+            android:label="Kitchen Sink Autofill Service"
+            android:permission="android.permission.BIND_AUTOFILL_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.autofill.AutofillService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.autofill"
+                android:resource="@xml/autofill_service" />
+        </service>
+
+        <!-- RemoteCompose Test Widget Configuration Activity -->
+        <activity
+            android:name=".remotecompose.WidgetConfigActivity"
+            android:exported="true"
+            android:theme="@style/KitchenSinkActivityTheme"
+            android:label="Configure Test Widget"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+                <!-- ACTION_CREATE is used by launcher to discover the widget as custom widget. -->
+                <action android:name="com.android.car.widgets.ACTION_CREATE" />
+            </intent-filter>
+        </activity>
+
+        <!-- RemoteCompose Test Widget Provider -->
+        <receiver
+            android:name=".remotecompose.WidgetProvider"
+            android:exported="true"
+            android:label="RemoteCompose Test Widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+
+        <!-- Widget catalog: -->
+
+        <!-- Widget 1 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget1Provider"
+            android:label="Basic Info"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_1_info" />
+        </receiver>
+
+        <!-- Widget 2 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget2Provider"
+            android:label="Resizable Info"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_2_info" />
+        </receiver>
+
+        <!-- Widget 3 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget3Provider"
+            android:label="Collection (List)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_3_info" />
+        </receiver>
+
+        <service android:name=".widgets.widgetcatalog.Widget3Service"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- Widget 4 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget4Provider"
+            android:label="Collection (Grid)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_4_info" />
+        </receiver>
+
+        <service android:name=".widgets.widgetcatalog.Widget4Service"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- Widget 5 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget5Provider"
+            android:label="Control (Buttons)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_5_info" />
+        </receiver>
+
+        <!-- Widget 6 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget6Provider"
+            android:label="Hybrid (Info+Control)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_6_info" />
+        </receiver>
+
+        <activity android:name=".widgets.widgetcatalog.Widget7ConfigActivity"
+            android:label="Widget Configuration"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Widget 7 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget7Provider"
+            android:label="Configurable Widget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_7_info" />
+        </receiver>
+
+        <!-- Widget 8 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget8Provider"
+            android:label="Responsive (Android 12)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_8_info" />
+        </receiver>
+
+        <!-- Widget 9 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget9Provider"
+            android:label="Exact Size (Android 12)"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_9_info" />
+        </receiver>
+
+        <!-- Widget 10 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget10Receiver"
+            android:label="Jetpack Glance"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_10_info" />
+        </receiver>
+
+        <!-- Widget 11 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget11Provider"
+            android:label="Compound Buttons"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_11_info" />
+        </receiver>
+
+        <service android:name=".widgets.widgetcatalog.Widget11Service"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
+        <!-- Widget 12 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget12Provider"
+            android:label="Max Resize Test Widget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_12_info" />
+        </receiver>
+
+        <!-- Widget 13 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget13Provider"
+            android:label="Large Min Size Test Widget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_13_info" />
+        </receiver>
+
+        <!-- Widget 14 -->
+        <receiver android:name=".widgets.widgetcatalog.Widget14Provider"
+            android:label="Min Resize Override Widget"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_14_info" />
+        </receiver>
+    </application>
 </manifest>

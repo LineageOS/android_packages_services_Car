@@ -25,8 +25,6 @@ import android.os.Bundle;
 /**
  * Helper class that represents activity state in the cluster and can be serialized / deserialized
  * to/from bundle.
- *
- * @hide
  */
 @SystemApi
 public final class ClusterActivityState {

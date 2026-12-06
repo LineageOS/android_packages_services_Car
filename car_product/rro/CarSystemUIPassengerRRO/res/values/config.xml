@@ -13,8 +13,11 @@
   ~ See the License for the specific language governing permissions and
   ~ limitations under the License.
   -->
-<resources>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
 
     <string name="config_notificationPanelViewMediator" translatable="false">
-        com.android.systemui.car.notification.BottomNotificationPanelViewMediator</string>
+        com.android.systemui.car.notification.TopNotificationPanelViewMediator</string>
+
+    <bool name="config_enableScalableUI" android:featureFlag="!com.android.wm.shell.automotive.enable_mumd_car_wm_shell">false</bool>
+    <bool name="config_enableScalableUI" android:featureFlag="com.android.wm.shell.automotive.enable_mumd_car_wm_shell">true</bool>
 </resources>

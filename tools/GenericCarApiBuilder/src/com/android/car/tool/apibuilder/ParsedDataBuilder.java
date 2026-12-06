@@ -150,6 +150,9 @@ public final class ParsedDataBuilder {
         if (!n.getJavadoc().isEmpty()) {
             isClassHidden = n.getJavadoc().get().toText().contains("@hide");
         }
+        if (!isClassHidden) {
+            isClassHidden = hasHideAnnotation(n.getAnnotations());
+        }
 
         ClassData classData = new ClassData();
         classData.fullyQualifiedClassName = fullyQualifiedClasName;
@@ -201,6 +204,9 @@ public final class ParsedDataBuilder {
         if (!field.getJavadoc().isEmpty()) {
             isHidden = field.getJavadoc().get().toText().contains("@hide");
         }
+        if (!isHidden) {
+            isHidden = hasHideAnnotation(field.getAnnotations());
+        }
 
         FieldData fieldData = new FieldData(fieldName, fieldType);
         fieldData.isFieldInitialized = fieldInitialized;
@@ -223,6 +229,9 @@ public final class ParsedDataBuilder {
         boolean isHidden = false;
         if (!method.getJavadoc().isEmpty()) {
             isHidden = method.getJavadoc().get().toText().contains("@hide");
+        }
+        if (!isHidden) {
+            isHidden = hasHideAnnotation(method.getAnnotations());
         }
 
         StringBuilder fullMethodNameString = new StringBuilder();
@@ -382,6 +391,9 @@ public final class ParsedDataBuilder {
         if (!constructor.getJavadoc().isEmpty()) {
             isHidden = constructor.getJavadoc().get().toText().contains("@hide");
         }
+        if (!isHidden) {
+            isHidden = hasHideAnnotation(constructor.getAnnotations());
+        }
 
         ConstructorData constructorData = new ConstructorData(constructorName);
         constructorData.isHidden = isHidden;
@@ -395,5 +407,15 @@ public final class ParsedDataBuilder {
             return null;
         }
         return method.getBody().get().getStatement(0);
+    }
+
+    private static boolean hasHideAnnotation(NodeList<AnnotationExpr> annotations) {
+        for (AnnotationExpr annotation : annotations) {
+            String annotName = annotation.getName().asString();
+            if (annotName.equals("Hide") || annotName.equals("android.annotation.Hide")) {
+                return true;
+            }
+        }
+        return false;
     }
 }

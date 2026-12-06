@@ -347,6 +347,26 @@ public class CarPackageManagerServiceTest {
         assertThat(mCarPackageManager.isActivityBackedBySafeActivity(doActivity)).isFalse();
     }
 
+    /**
+     * Tests that when an NDO activity is blocked (ABA appears), the NDO activity is stopped
+     * and onActivityStopped resets the launch timer. When another NDO activity is started,
+     * ABA re-appears promptly without being throttled by ABA_LAUNCH_TIMEOUT_MS.
+     *
+     * <p>This verifies the onActivityStopped callback properly resets mBlockingActivityLaunchTimes.
+     */
+    @Test
+    public void testBlockingActivity_nonDoStopsAndRestarts_isBlockedAgain() {
+        // Start an NDO activity - ABA should appear, and the NDO activity is stopped behind it.
+        // onActivityStopped is triggered which resets the blocking activity launch timer.
+        startNonDoActivity(NonDoActivity.EXTRA_DO_NOTHING);
+        assertBlockingActivityFound();
+
+        // Start another NDO activity - ABA should reappear promptly because the launch
+        // timer was already reset by onActivityStopped when ABA first appeared.
+        startNonDoActivity(NonDoActivity.EXTRA_DO_NOTHING);
+        assertBlockingActivityFound();
+    }
+
     private void assertBlockingActivityNotFound() {
         assertThat(mDevice.wait(Until.gone(By.res(ACTIVITY_BLOCKING_ACTIVITY_TEXTVIEW_ID)),
                 NOT_FOUND_UI_TIMEOUT_MS)).isNotNull();

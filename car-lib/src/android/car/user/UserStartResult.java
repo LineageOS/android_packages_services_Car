@@ -18,6 +18,7 @@ package android.car.user;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.os.Parcelable;
 
 import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
@@ -25,9 +26,8 @@ import com.android.car.internal.util.DataClass;
 
 /**
  * User start results.
- *
- * @hide
  */
+@Hide
 @DataClass(
         genToString = true,
         genHiddenConstructor = true,
@@ -36,34 +36,30 @@ public final class UserStartResult implements Parcelable, OperationResult {
 
     /**
     * When user start is successful.
-    *
-    * @hide
     */
+    @Hide
     @Status
     public static final int STATUS_SUCCESSFUL = CommonResults.STATUS_SUCCESSFUL;
 
     /**
     * When user start failed.
-    *
-    * @hide
     */
+    @Hide
     @Status
     public static final int STATUS_ANDROID_FAILURE = CommonResults.STATUS_ANDROID_FAILURE;
 
     /**
      * When user to start is same as current user.
-     *
-     * @hide
      */
+    @Hide
     @Status
     public static final int STATUS_SUCCESSFUL_USER_IS_CURRENT_USER =
             CommonResults.LAST_COMMON_STATUS + 1;
 
     /**
      * When user to start does not exist.
-     *
-     * @hide
      */
+    @Hide
     @Status
     public static final int STATUS_USER_DOES_NOT_EXIST = CommonResults.LAST_COMMON_STATUS + 2;
 
@@ -97,7 +93,7 @@ public final class UserStartResult implements Parcelable, OperationResult {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(prefix = "STATUS_", value = {
         STATUS_SUCCESSFUL,
         STATUS_ANDROID_FAILURE,
@@ -108,7 +104,7 @@ public final class UserStartResult implements Parcelable, OperationResult {
     @DataClass.Generated.Member
     public @interface Status {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public static String statusToString(@Status int value) {
@@ -135,8 +131,8 @@ public final class UserStartResult implements Parcelable, OperationResult {
      *           {@link UserStartResult#STATUS_ANDROID_FAILURE},
      *           {@link UserStartResult#STATUS_SUCCESSFUL_USER_IS_CURRENT_USER},
      *           {@link UserStartResult#STATUS_USER_DOES_NOT_EXIST}, or
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public UserStartResult(
             @Status int status) {
@@ -197,7 +193,7 @@ public final class UserStartResult implements Parcelable, OperationResult {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ UserStartResult(@android.annotation.NonNull android.os.Parcel in) {

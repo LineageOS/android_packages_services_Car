@@ -22,8 +22,6 @@ import android.util.EventLog;
 
 /**
  * Helper for {@link EventLog}
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class EventLogHelper {

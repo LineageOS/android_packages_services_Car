@@ -196,5 +196,9 @@ public class PairSparseArrayUnitTest extends AbstractExpectableTestCase {
 
         expectThat(cloned.get(SECOND_KEY, SECOND_KEY)).isEqualTo(VALUE_1);
         expectThat(map.get(SECOND_KEY, SECOND_KEY)).isEqualTo(VALUE_2);
+
+        cloned.remove(SECOND_KEY, SECOND_KEY);
+        expectThat(cloned.getSecondKeysForFirstKey(SECOND_KEY)).containsExactly(FIRST_KEY);
+        expectThat(map.getSecondKeysForFirstKey(SECOND_KEY)).containsExactly(FIRST_KEY, SECOND_KEY);
     }
 }

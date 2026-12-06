@@ -22,6 +22,9 @@ import static android.car.drivingstate.CarUxRestrictionsManager.UX_RESTRICTION_M
 
 import android.app.AlertDialog;
 import android.car.Car;
+import android.car.VehicleGear;
+import android.car.VehicleIgnitionState;
+import android.car.VehiclePropertyIds;
 import android.car.content.pm.CarPackageManager;
 import android.car.drivingstate.CarDrivingStateEvent;
 import android.car.drivingstate.CarDrivingStateManager;
@@ -32,6 +35,8 @@ import android.car.drivingstate.CarUxRestrictionsManager;
 import android.car.experimental.CarDriverDistractionManager;
 import android.car.experimental.DriverDistractionChangeEvent;
 import android.car.experimental.ExperimentalCar;
+import android.car.hardware.CarPropertyValue;
+import android.car.hardware.property.CarPropertyManager;
 import android.os.Bundle;
 import android.util.JsonWriter;
 import android.util.Log;
@@ -62,6 +67,29 @@ public class MainActivity extends AppCompatActivity
     private CarUxRestrictionsManager mCarUxRestrictionsManager;
     private CarPackageManager mCarPackageManager;
     private CarDriverDistractionManager mDistractionManager;
+    private CarPropertyManager mCarPropertyManager;
+
+    private final CarPropertyManager.CarPropertyEventCallback mCarPropertyListener =
+            new CarPropertyManager.CarPropertyEventCallback() {
+                @Override
+                public void onChangeEvent(CarPropertyValue value) {
+                    int propId = value.getPropertyId();
+                    if (propId == VehiclePropertyIds.GEAR_SELECTION) {
+                        updateGearText((Integer) value.getValue());
+                    } else if (propId == VehiclePropertyIds.PERF_VEHICLE_SPEED) {
+                        updateSpeedText((Float) value.getValue());
+                    } else if (propId == VehiclePropertyIds.IGNITION_STATE) {
+                        updateIgnitionText((Integer) value.getValue());
+                    } else if (propId == VehiclePropertyIds.PARKING_BRAKE_ON) {
+                        updateParkingBrakeText((Boolean) value.getValue());
+                    }
+                }
+
+                @Override
+                public void onErrorEvent(int propId, int zone) {
+                    Log.w(TAG, "onErrorEvent: propId=" + propId + " zone=" + zone);
+                }
+            };
 
     private CarUxRestrictionsManager.OnUxRestrictionsChangedListener mUxRChangeListener =
             this::updateUxRText;
@@ -71,6 +99,10 @@ public class MainActivity extends AppCompatActivity
             mDistractionChangedListener = this::onDriverDistractionChange;
 
     private TextView mDrvStatus;
+    private TextView mGearStatus;
+    private TextView mSpeedStatus;
+    private TextView mIgnitionStatus;
+    private TextView mParkingBrakeStatus;
     private TextView mDistractionOptStatus;
     private TextView mUxrStatus;
     private TextView mUxrRestrictionParametersMaxStringLength;
@@ -84,6 +116,7 @@ public class MainActivity extends AppCompatActivity
     private Button mTogglePassengerMode;
 
     private boolean mEnableUxR;
+    private boolean mIsIgnitionStateSupported;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,6 +125,10 @@ public class MainActivity extends AppCompatActivity
         setContentView(R.layout.main_activity);
 
         mDrvStatus = findViewById(R.id.driving_state);
+        mGearStatus = findViewById(R.id.gear_selection);
+        mSpeedStatus = findViewById(R.id.vehicle_speed);
+        mIgnitionStatus = findViewById(R.id.ignition_status);
+        mParkingBrakeStatus = findViewById(R.id.parking_brake_status);
         mDistractionOptStatus = findViewById(R.id.do_status);
         mUxrStatus = findViewById(R.id.uxr_status);
         mUxrRestrictionParametersMaxStringLength = findViewById(
@@ -125,6 +162,54 @@ public class MainActivity extends AppCompatActivity
                 Car.CAR_UX_RESTRICTION_SERVICE);
         mCarPackageManager = (CarPackageManager) mCar.getCarManager(
                 Car.PACKAGE_SERVICE);
+        mCarPropertyManager = (CarPropertyManager) mCar.getCarManager(Car.PROPERTY_SERVICE);
+        if (mCarPropertyManager != null) {
+            mCarPropertyManager.registerCallback(mCarPropertyListener,
+                    VehiclePropertyIds.GEAR_SELECTION, CarPropertyManager.SENSOR_RATE_ONCHANGE);
+            mCarPropertyManager.registerCallback(mCarPropertyListener,
+                    VehiclePropertyIds.PERF_VEHICLE_SPEED, CarPropertyManager.SENSOR_RATE_NORMAL);
+
+            mIsIgnitionStateSupported = mCarPropertyManager.getCarPropertyConfig(
+                    VehiclePropertyIds.IGNITION_STATE) != null;
+            if (mIsIgnitionStateSupported) {
+                mCarPropertyManager.registerCallback(mCarPropertyListener,
+                        VehiclePropertyIds.IGNITION_STATE,
+                        CarPropertyManager.SENSOR_RATE_ONCHANGE);
+            } else {
+                mIgnitionStatus.setText(getString(R.string.ignition_status, "Unsupported"));
+            }
+
+            mCarPropertyManager.registerCallback(mCarPropertyListener,
+                    VehiclePropertyIds.PARKING_BRAKE_ON,
+                    CarPropertyManager.SENSOR_RATE_ONCHANGE);
+
+            try {
+                CarPropertyValue<Integer> gearVal = mCarPropertyManager.getProperty(
+                        VehiclePropertyIds.GEAR_SELECTION, 0);
+                if (gearVal != null) {
+                    updateGearText(gearVal.getValue());
+                }
+                CarPropertyValue<Float> speedVal = mCarPropertyManager.getProperty(
+                        VehiclePropertyIds.PERF_VEHICLE_SPEED, 0);
+                if (speedVal != null) {
+                    updateSpeedText(speedVal.getValue());
+                }
+                if (mIsIgnitionStateSupported) {
+                    CarPropertyValue<Integer> ignitionVal = mCarPropertyManager.getProperty(
+                            VehiclePropertyIds.IGNITION_STATE, 0);
+                    if (ignitionVal != null) {
+                        updateIgnitionText(ignitionVal.getValue());
+                    }
+                }
+                CarPropertyValue<Boolean> parkingBrakeVal = mCarPropertyManager.getProperty(
+                        VehiclePropertyIds.PARKING_BRAKE_ON, 0);
+                if (parkingBrakeVal != null) {
+                    updateParkingBrakeText(parkingBrakeVal.getValue());
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to get initial property values", e);
+            }
+        }
         if (mCarDrivingStateManager != null) {
             mCarDrivingStateManager.registerListener(mDrvStateChangeListener);
             updateDrivingStateText(
@@ -159,6 +244,9 @@ public class MainActivity extends AppCompatActivity
         }
         if (mDistractionManager != null) {
             mDistractionManager.removeDriverDistractionChangeListener(mDistractionChangedListener);
+        }
+        if (mCarPropertyManager != null) {
+            mCarPropertyManager.unregisterCallback(mCarPropertyListener);
         }
         if (mCar != null) {
             mCar.disconnect();
@@ -347,5 +435,71 @@ public class MainActivity extends AppCompatActivity
         } catch (Exception e) {
             Log.e(TAG, "Failed writing restrictions configuration", e);
         }
+    }
+
+    private void updateGearText(Integer gear) {
+        if (gear == null) {
+            return;
+        }
+        String gearStr = getGearString(gear);
+        mGearStatus.setText(getString(R.string.gear_selection, gearStr));
+        mGearStatus.requestLayout();
+    }
+
+    private String getGearString(int gear) {
+        return switch (gear) {
+            case VehicleGear.GEAR_NEUTRAL -> "NEUTRAL";
+            case VehicleGear.GEAR_REVERSE -> "REVERSE";
+            case VehicleGear.GEAR_PARK -> "PARK";
+            case VehicleGear.GEAR_DRIVE -> "DRIVE";
+            case VehicleGear.GEAR_FIRST -> "FIRST";
+            case VehicleGear.GEAR_SECOND -> "SECOND";
+            case VehicleGear.GEAR_THIRD -> "THIRD";
+            case VehicleGear.GEAR_FOURTH -> "FOURTH";
+            case VehicleGear.GEAR_FIFTH -> "FIFTH";
+            case VehicleGear.GEAR_SIXTH -> "SIXTH";
+            case VehicleGear.GEAR_SEVENTH -> "SEVENTH";
+            case VehicleGear.GEAR_EIGHTH -> "EIGHTH";
+            case VehicleGear.GEAR_UNKNOWN -> "UNKNOWN";
+            default -> "Unknown (" + gear + ")";
+        };
+    }
+
+    private void updateSpeedText(Float speed) {
+        if (speed == null) {
+            return;
+        }
+        mSpeedStatus.setText(getString(R.string.vehicle_speed, String.format("%.2f", speed)));
+        mSpeedStatus.requestLayout();
+    }
+
+    private void updateIgnitionText(Integer ignitionState) {
+        if (ignitionState == null) {
+            return;
+        }
+        String ignitionStr = getIgnitionStateString(ignitionState);
+        mIgnitionStatus.setText(getString(R.string.ignition_status, ignitionStr));
+        mIgnitionStatus.requestLayout();
+    }
+
+    private String getIgnitionStateString(int state) {
+        return switch (state) {
+            case VehicleIgnitionState.UNDEFINED -> "UNDEFINED";
+            case VehicleIgnitionState.LOCK -> "LOCK";
+            case VehicleIgnitionState.OFF -> "OFF";
+            case VehicleIgnitionState.ACC -> "ACC";
+            case VehicleIgnitionState.ON -> "ON";
+            case VehicleIgnitionState.START -> "START";
+            default -> "Unknown (" + state + ")";
+        };
+    }
+
+    private void updateParkingBrakeText(Boolean parkingBrakeOn) {
+        if (parkingBrakeOn == null) {
+            return;
+        }
+        String parkingBrakeStr = parkingBrakeOn ? "ON" : "OFF";
+        mParkingBrakeStatus.setText(getString(R.string.parking_brake_status, parkingBrakeStr));
+        mParkingBrakeStatus.requestLayout();
     }
 }

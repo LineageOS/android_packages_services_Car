@@ -16,6 +16,7 @@
 
 package android.car.hardware;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 
@@ -31,7 +32,6 @@ import java.lang.annotation.RetentionPolicy;
  * Developers can compare the property value with constants in this class to know which fan
  * direction is used in cars.
  * </p>
- * @hide
  */
 // This class is only designed to provide constants for car's fan direction. The constants should
 // exactly be same as VehicleHvacFanDirection in file
@@ -58,7 +58,7 @@ public final class CarHvacFanDirection {
      */
     public static final int FACE_DEFROST_AND_FLOOR = 0x07;
 
-    /**@hide*/
+    @Hide
     @IntDef(value = {
             UNKNOWN,
             FACE,

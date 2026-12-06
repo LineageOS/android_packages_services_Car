@@ -31,6 +31,7 @@ import static java.util.Objects.requireNonNull;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -77,6 +78,7 @@ import com.android.car.internal.property.GetPropertyConfigListResult;
 import com.android.car.internal.property.GetSetValueResult;
 import com.android.car.internal.property.GetSetValueResultList;
 import com.android.car.internal.property.IAsyncPropertyResultCallback;
+import com.android.car.internal.property.ICancellationSignal;
 import com.android.car.internal.property.ISupportedValuesChangeCallback;
 import com.android.car.internal.property.InputSanitizationUtils;
 import com.android.car.internal.property.MinMaxSupportedPropertyValue;
@@ -174,9 +176,8 @@ public class CarPropertyManager extends CarManagerBase {
 
     /**
      * Sets fake feature flag for unit testing.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void setFeatureFlags(FeatureFlags fakeFeatureFlags) {
         mFeatureFlags = fakeFeatureFlags;
@@ -201,7 +202,7 @@ public class CarPropertyManager extends CarManagerBase {
          *
          * @param value the new value of the property
          */
-        void onChangeEvent(CarPropertyValue value);
+        void onChangeEvent(@NonNull CarPropertyValue value);
 
         /**
          * Called when an error happens for a recent {@link CarPropertyManager#setProperty}.
@@ -586,8 +587,6 @@ public class CarPropertyManager extends CarManagerBase {
          *
          * @return the vendor error code if it is set, otherwise 0. A vendor error code will have a
          * range from 0x0000 to 0xffff.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(Car.PERMISSION_READ_PROPERTY_VENDOR_ERROR_CODE)
@@ -994,8 +993,11 @@ public class CarPropertyManager extends CarManagerBase {
     private static void runOnExecutor(Executor executor, Runnable runnable) {
         // Must clear binder identity before running client executor.
         long token = Binder.clearCallingIdentity();
-        executor.execute(runnable);
-        Binder.restoreCallingIdentity(token);
+        try {
+            executor.execute(runnable);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
     }
 
     /**
@@ -1062,7 +1064,7 @@ public class CarPropertyManager extends CarManagerBase {
      */
     public static final int CAR_SET_PROPERTY_ERROR_CODE_UNKNOWN = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"CAR_SET_PROPERTY_ERROR_CODE_"}, value = {
             CAR_SET_PROPERTY_ERROR_CODE_TRY_AGAIN,
             CAR_SET_PROPERTY_ERROR_CODE_INVALID_ARG,
@@ -1086,7 +1088,7 @@ public class CarPropertyManager extends CarManagerBase {
      */
     public static final int STATUS_ERROR_TIMEOUT = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"STATUS_"}, value = {
             STATUS_OK,
             STATUS_ERROR_INTERNAL_ERROR,
@@ -1103,8 +1105,8 @@ public class CarPropertyManager extends CarManagerBase {
      *
      * @param car the Car instance
      * @param service the ICarProperty instance
-     * @hide
      */
+    @Hide
     public CarPropertyManager(ICarBase car, @NonNull ICarProperty service) {
         super(car);
         mService = service;
@@ -2259,7 +2261,12 @@ public class CarPropertyManager extends CarManagerBase {
             return 0;
         }
         for (int areaId : propConfig.getAreaIds()) {
-            if ((area & areaId) == area) {
+            // When area is 0 (e.g. VehicleAreaWheel.WHEEL_UNKNOWN, VehicleAreaSeat.SEAT_UNKNOWN),
+            // bitwise AND (0 & areaId == 0) would evaluate to true for any non-zero areaId.
+            // Therefore, area 0 only matches an areaId of 0. For non-zero area values,
+            // check if all bit flags of area are set in areaId.
+            boolean matchesArea = (area == 0) ? (areaId == 0) : ((area & areaId) == area);
+            if (matchesArea) {
                 if (DBG) {
                     Slog.d(TAG, "getAreaId returns " + toAreaIdString(propertyId, areaId));
                 }
@@ -2278,9 +2285,8 @@ public class CarPropertyManager extends CarManagerBase {
      * @param propId the property ID to query
      * @return the permission needed to read this property, {@code null} if the property ID is not
      * available
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public String getReadPermission(int propId) {
         assertNotUserHalProperty(propId);
@@ -2303,9 +2309,8 @@ public class CarPropertyManager extends CarManagerBase {
      * @param propId the property ID to query
      * @return the permission needed to write this property, {@code null} if the property ID is not
      * available.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public String getWritePermission(int propId) {
         assertNotUserHalProperty(propId);
@@ -3198,26 +3203,27 @@ public class CarPropertyManager extends CarManagerBase {
      * <p>When the signal is cancelled, car service will remove the stored state for the specified
      * pending request IDs and ignore all the future results.
      */
-    private void setOnCancelListener(CancellationSignal cancellationSignal,
-            List<Integer> requestIds) {
-        cancellationSignal.setOnCancelListener(() -> {
-            int[] requestIdsArray = new int[requestIds.size()];
-            synchronized (mLock) {
-                for (int i = 0; i < requestIds.size(); i++) {
-                    int requestId = requestIds.get(i);
-                    requestIdsArray[i] = requestId;
-                    mRequestIdToAsyncRequestInfo.remove(requestId);
-                }
-            }
-            try {
-                mService.cancelRequests(requestIdsArray);
-            } catch (RemoteException e) {
-                handleRemoteExceptionFromCarService(e);
-            }
-        });
+    private void setOnCancelListener(
+            CancellationSignal cancellationSignal,
+            List<Integer> requestIds,
+            ICancellationSignal remoteToken) {
+        cancellationSignal.setOnCancelListener(
+                () -> {
+                    synchronized (mLock) {
+                        for (int i = 0; i < requestIds.size(); i++) {
+                            int requestId = requestIds.get(i);
+                            mRequestIdToAsyncRequestInfo.remove(requestId);
+                        }
+                    }
+                    try {
+                        remoteToken.cancel();
+                    } catch (RemoteException e) {
+                        handleRemoteExceptionFromCarService(e);
+                    }
+                });
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         synchronized (mLock) {
@@ -3342,12 +3348,16 @@ public class CarPropertyManager extends CarManagerBase {
         List<Integer> requestIds = storePendingRequestInfo(getPropertyRequests, callbackExecutor,
                 getPropertyCallback);
 
+        ICancellationSignal remoteToken = null;
         try {
             if (DBG) {
                 Slog.d(TAG, "calling CarPropertyService.getPropertiesAsync");
             }
-            mService.getPropertiesAsync(new AsyncPropertyServiceRequestList(
-                    getPropertyServiceRequests), mAsyncPropertyResultCallback, timeoutInMs);
+            remoteToken =
+                    mService.getPropertiesAsync(
+                            new AsyncPropertyServiceRequestList(getPropertyServiceRequests),
+                            mAsyncPropertyResultCallback,
+                            timeoutInMs);
             if (DBG) {
                 Slog.d(TAG, "CarPropertyService.getPropertiesAsync succeed");
             }
@@ -3358,8 +3368,8 @@ public class CarPropertyManager extends CarManagerBase {
             clearRequestIdToAsyncRequestInfo(getPropertyRequests);
             throw e;
         }
-        if (cancellationSignal != null) {
-            setOnCancelListener(cancellationSignal, requestIds);
+        if (cancellationSignal != null && remoteToken != null) {
+            setOnCancelListener(cancellationSignal, requestIds, remoteToken);
         }
     }
 
@@ -3462,12 +3472,16 @@ public class CarPropertyManager extends CarManagerBase {
         List<Integer> requestIds = storePendingRequestInfo(setPropertyRequests, callbackExecutor,
                 setPropertyCallback);
 
+        ICancellationSignal remoteToken = null;
         try {
             if (DBG) {
                 Slog.d(TAG, "calling CarPropertyService.setPropertiesAsync");
             }
-            mService.setPropertiesAsync(new AsyncPropertyServiceRequestList(
-                    setPropertyServiceRequests), mAsyncPropertyResultCallback, timeoutInMs);
+            remoteToken =
+                    mService.setPropertiesAsync(
+                            new AsyncPropertyServiceRequestList(setPropertyServiceRequests),
+                            mAsyncPropertyResultCallback,
+                            timeoutInMs);
             if (DBG) {
                 Slog.d(TAG, "CarPropertyService.setPropertiesAsync succeed");
             }
@@ -3478,8 +3492,8 @@ public class CarPropertyManager extends CarManagerBase {
             clearRequestIdToAsyncRequestInfo(setPropertyRequests);
             throw e;
         }
-        if (cancellationSignal != null) {
-            setOnCancelListener(cancellationSignal, requestIds);
+        if (cancellationSignal != null && remoteToken != null) {
+            setOnCancelListener(cancellationSignal, requestIds, remoteToken);
         }
     }
 
@@ -3888,14 +3902,18 @@ public class CarPropertyManager extends CarManagerBase {
     }
 
     private void handleCarPropertyEvents(List<CarPropertyEvent> carPropertyEvents) {
-        SparseArray<List<CarPropertyEvent>> carPropertyEventsByPropertyId = new SparseArray<>();
+        SparseArray<List<CarPropertyEvent>> carPropertyEventsByPropertyId =
+                new SparseArray<>(carPropertyEvents.size());
         for (int i = 0; i < carPropertyEvents.size(); i++) {
             CarPropertyEvent carPropertyEvent = carPropertyEvents.get(i);
             int propertyId = carPropertyEvent.getCarPropertyValue().getPropertyId();
-            if (carPropertyEventsByPropertyId.get(propertyId) == null) {
-                carPropertyEventsByPropertyId.put(propertyId, new ArrayList<>());
+            List<CarPropertyEvent> eventsForPropertyId =
+                    carPropertyEventsByPropertyId.get(propertyId);
+            if (eventsForPropertyId == null) {
+                eventsForPropertyId = new ArrayList<>();
+                carPropertyEventsByPropertyId.put(propertyId, eventsForPropertyId);
             }
-            carPropertyEventsByPropertyId.get(propertyId).add(carPropertyEvent);
+            eventsForPropertyId.add(carPropertyEvent);
         }
 
         var eventsDispatchList = new EventDispatchList();
@@ -3910,7 +3928,7 @@ public class CarPropertyManager extends CarManagerBase {
                 if (cpeCallbackControllerSet == null) {
                     Slog.w(TAG, "handleEvent: could not find any callbacks for propertyId="
                             + VehiclePropertyIds.toString(propertyId));
-                    return;
+                    continue;
                 }
                 for (int j = 0; j < cpeCallbackControllerSet.size(); j++) {
                     var callback = cpeCallbackControllerSet.valueAt(j);
@@ -3921,8 +3939,12 @@ public class CarPropertyManager extends CarManagerBase {
 
         // This might be invoked from a binder thread (CarPropertyEventListenerToService.onEvent),
         // so we must clear calling identity before calling client executor.
-        Binder.clearCallingIdentity();
-        eventsDispatchList.dispatchToClients();
+        long token = Binder.clearCallingIdentity();
+        try {
+            eventsDispatchList.dispatchToClients();
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
     }
 
     private boolean registerSupportedValuesChangeCallbackInternal(int propertyId,
@@ -4086,8 +4108,8 @@ public class CarPropertyManager extends CarManagerBase {
             carSubscription.propertyId = propertyId;
             carSubscription.areaIds = subscribeOption.areaIds;
             if (carSubscription.areaIds.length == 0) {
-                // Subscribe to all areaIds if not specified.
-                carSubscription.areaIds = carPropertyConfig.getAreaIds();
+                // Subscribe to all readable areaIds if not specified.
+                carSubscription.areaIds = getReadableAreaIds(carPropertyConfig);
             }
             carSubscription.enableVariableUpdateRate =
                     subscribeOption.enableVariableUpdateRate;
@@ -4100,6 +4122,19 @@ public class CarPropertyManager extends CarManagerBase {
                     mFeatureFlags, carPropertyConfig, carSubscription));
         }
         return output;
+    }
+
+    private int[] getReadableAreaIds(CarPropertyConfig<?> config) {
+        int[] areaIds = config.getAreaIds();
+        IntArray readable = new IntArray(areaIds.length);
+        for (int areaId : areaIds) {
+            int access = config.getAreaIdConfig(areaId).getAccess();
+            if (access == CarPropertyConfig.VEHICLE_PROPERTY_ACCESS_READ
+                    || access == CarPropertyConfig.VEHICLE_PROPERTY_ACCESS_READ_WRITE) {
+                readable.add(areaId);
+            }
+        }
+        return readable.toArray();
     }
 
     /**

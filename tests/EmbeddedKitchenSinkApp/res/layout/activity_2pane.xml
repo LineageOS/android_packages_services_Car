@@ -14,51 +14,108 @@
      limitations under the License.
 -->
 
-<merge xmlns:android="http://schemas.android.com/apk/res/android">
-    <LinearLayout xmlns:app="http://schemas.android.com/apk/res-auto"
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+       xmlns:app="http://schemas.android.com/apk/res-auto">
+    <FrameLayout
         android:id="@+id/car_settings_activity_wrapper"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="horizontal">
+        android:layout_height="match_parent">
 
-        <!-- LEFT PANE      -->
-        <LinearLayout xmlns:app="http://schemas.android.com/apk/res-auto"
-            android:id="@+id/wrapper"
-            android:layout_width="wrap_content"
+        <!-- LIST PANE (DASHBOARD) -->
+        <LinearLayout
+            android:id="@+id/top_level_menu_container"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:padding="24dp">
 
-            <FrameLayout
-                android:id="@+id/top_level_menu_container"
-                android:layout_width="@dimen/top_level_menu_width"
-                android:layout_height="match_parent">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="EmbeddedKitchenSink"
+                android:textAppearance="?attr/oemTextAppearanceHeadlineLarge"
+                android:textStyle="bold"
+                android:layout_marginBottom="24dp"/>
 
-                <com.android.car.ui.recyclerview.CarUiRecyclerView
-                    android:id="@+id/list_pane"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginEnd="@dimen/top_level_recyclerview_margin_right"
-                    android:tag="carUiRecyclerView"
-                    app:carUiSize="medium"
-                    app:enableDivider="true"/>
+            <EditText
+                android:id="@+id/search_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Type 'Audio', 'HVAC', or 'Property ID'..."
+                android:background="@drawable/search_bg"
+                android:padding="16dp"
+                android:textAppearance="?attr/oemTextAppearanceTitleMedium"
+                android:singleLine="true"
+                android:imeOptions="actionSearch"/>
 
-            </FrameLayout>
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none"
+                android:layout_marginTop="16dp">
+                <LinearLayout
+                    android:id="@+id/filter_chips_container"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                </LinearLayout>
+            </HorizontalScrollView>
 
-            <!--    VERTICAL LINE-->
-            <View
-                android:id="@+id/top_level_divider"
-                android:layout_width="@dimen/top_level_divider_width"
-                android:layout_height="match_parent"
-                style="@style/KitchenSinkActivityDividerStyle"/>
+            <TextView
+                android:id="@+id/pinned_header"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="PINNED"
+                android:textAppearance="?attr/oemTextAppearanceBodyLarge"
+                android:textStyle="bold"
+                android:textColor="?attr/oemColorOnSurfaceVariant"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="8dp"/>
+
+            <HorizontalScrollView
+                android:id="@+id/pinned_scroll_view"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none">
+                <GridLayout
+                    android:id="@+id/pinned_grid"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:rowCount="2"
+                    android:orientation="vertical"
+                    android:layout_marginBottom="16dp">
+                </GridLayout>
+            </HorizontalScrollView>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="ALL FEATURES"
+                android:textAppearance="?attr/oemTextAppearanceBodyLarge"
+                android:textStyle="bold"
+                android:textColor="?attr/oemColorOnSurfaceVariant"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"/>
+
+            <com.android.car.ui.recyclerview.CarUiRecyclerView
+                android:id="@+id/list_pane"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:tag="carUiRecyclerView"
+                app:layoutStyle="grid"
+                app:numOfColumns="2"
+                app:carUiSize="medium"
+                app:enableDivider="true"/>
 
         </LinearLayout>
 
-        <!-- RIGHT PANE      -->
+        <!-- FRAGMENT PANE (FEATURE VIEW) -->
         <FrameLayout
             android:id="@+id/fragment_container_wrapper"
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_weight="1">
+            android:visibility="gone">
 
             <FrameLayout
                 android:id="@+id/fragment_container"
@@ -67,5 +124,5 @@
 
         </FrameLayout>
 
-    </LinearLayout>
+    </FrameLayout>
 </merge>

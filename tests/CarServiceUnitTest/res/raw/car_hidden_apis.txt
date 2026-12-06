@@ -23,8 +23,6 @@ android.car Car String EXPERIMENTAL_CAR_KEYGUARD_SERVICE
 android.car Car String PERMISSION_BIND_VMS_CLIENT
 android.car Car String PERMISSION_CAR_DISPLAY_IN_CLUSTER
 android.car Car String PERMISSION_COLLECT_CAR_CPU_INFO
-android.car Car String PROPERTY_EMULATED_PLATFORM_VERSION_MAJOR
-android.car Car String PROPERTY_EMULATED_PLATFORM_VERSION_MINOR
 android.car Car T handleRemoteExceptionFromCarService(RemoteException e, T returnValue)
 android.car Car T handleRemoteExceptionFromCarService(Service service, RemoteException e, T returnValue)
 android.car Car void handleRemoteExceptionFromCarService(RemoteException e)
@@ -36,7 +34,6 @@ android.car Car.CarBuilder Car createCar(Context context, ServiceConnection serv
 android.car Car.CarBuilder Car createCar(Context context, ServiceConnection serviceConnectionListener, Handler handler)
 android.car Car.CarBuilder CarBuilder setFakeDeps(Deps deps)
 android.car CarAppFocusManager int APP_FOCUS_MAX
-android.car CarAppFocusManager int[] getActiveAppTypes()
 android.car CarAppFocusManager void onCarDisconnected()
 android.car CarBugreportManager void onCarDisconnected()
 android.car CarBugreportManager void requestBugreportForTesting(ParcelFileDescriptor output, ParcelFileDescriptor extraOutput, CarBugreportManagerCallback callback)
@@ -121,19 +118,6 @@ android.car VehiclePropertyIds int USER_IDENTIFICATION_ASSOCIATION
 android.car VehiclePropertyIds int VHAL_HEARTBEAT
 android.car VehiclePropertyIds int WATCHDOG_ALIVE
 android.car VehiclePropertyIds int WATCHDOG_TERMINATED_PROCESS
-android.car VehiclePropertyType int BOOLEAN
-android.car VehiclePropertyType int BYTES
-android.car VehiclePropertyType int FLOAT
-android.car VehiclePropertyType int FLOAT_VEC
-android.car VehiclePropertyType int INT32
-android.car VehiclePropertyType int INT32_VEC
-android.car VehiclePropertyType int INT64
-android.car VehiclePropertyType int INT64_VEC
-android.car VehiclePropertyType int MASK
-android.car VehiclePropertyType int MIXED
-android.car VehiclePropertyType int STRING
-android.car.admin CarDevicePolicyManager StartUserInBackgroundResult startUserInBackground(UserHandle user)
-android.car.admin CarDevicePolicyManager StopUserResult stopUser(UserHandle user)
 android.car.admin CarDevicePolicyManager String TAG
 android.car.admin CarDevicePolicyManager int FIRST_USER_TYPE
 android.car.admin CarDevicePolicyManager int LAST_USER_TYPE
@@ -142,27 +126,13 @@ android.car.admin CarDevicePolicyManager void setUserDisclaimerAcknowledged(User
 android.car.admin CarDevicePolicyManager void setUserDisclaimerShown(UserHandle user)
 android.car.admin CreateUserResult CreateUserResult forGenericError()
 android.car.admin RemoveUserResult String statusToString(int status)
-android.car.admin StartUserInBackgroundResult String toString()
-android.car.admin StartUserInBackgroundResult boolean isSuccess()
-android.car.admin StartUserInBackgroundResult int STATUS_FAILURE_GENERIC
-android.car.admin StartUserInBackgroundResult int STATUS_FAILURE_USER_DOES_NOT_EXIST
-android.car.admin StartUserInBackgroundResult int STATUS_SUCCESS
-android.car.admin StartUserInBackgroundResult int STATUS_SUCCESS_CURRENT_USER
-android.car.admin StartUserInBackgroundResult int getStatus()
-android.car.admin StopUserResult String toString()
-android.car.admin StopUserResult boolean isSuccess()
-android.car.admin StopUserResult int STATUS_FAILURE_CURRENT_USER
-android.car.admin StopUserResult int STATUS_FAILURE_GENERIC
-android.car.admin StopUserResult int STATUS_FAILURE_SYSTEM_USER
-android.car.admin StopUserResult int STATUS_FAILURE_USER_DOES_NOT_EXIST
-android.car.admin StopUserResult int STATUS_SUCCESS
-android.car.admin StopUserResult int getStatus()
 android.car.app CarActivityManager Pair<SurfaceControl,Rect> getMirroredSurface(IBinder token)
 android.car.app CarActivityManager boolean registerTaskMonitor()
 android.car.app CarActivityManager int ERROR_CODE_ACTIVITY_NOT_FOUND
 android.car.app CarActivityManager int LAUNCH_BEHAVIOR_DEFAULT
 android.car.app CarActivityManager int LAUNCH_BEHAVIOR_REMAIN_IN_SOURCE_ROOT_TASK
 android.car.app CarActivityManager int LAUNCH_BEHAVIOR_REPARENT_TO_SOURCE_ROOT_TASK
+android.car.app CarActivityManager void getCarTaskViewController(Context hostContext, CarTaskViewControllerHostLifecycle carTaskViewControllerHostLifecycle, Executor callbackExecutor, CarTaskViewControllerCallback carTaskViewControllerCallback)
 android.car.app CarActivityManager void onCarDisconnected()
 android.car.app CarActivityManager void onRootTaskAppeared(String name, ActivityManager.RunningTaskInfo taskInfo, IBinder rootTaskToken)
 android.car.app CarActivityManager void onRootTaskCreated(String name, ActivityManager.RunningTaskInfo taskInfo, IBinder token)
@@ -173,10 +143,9 @@ android.car.app CarActivityManager void onTaskInfoChanged(ActivityManager.Runnin
 android.car.app CarActivityManager void onTaskVanished(ActivityManager.RunningTaskInfo taskInfo)
 android.car.app CarActivityManager void setLaunchBehaviorForRootTask(IBinder rootTaskToken, int behavior)
 android.car.app CarActivityManager void unregisterTaskMonitor()
-android.car.app CarDisplayCompatManager void onCarDisconnected()
 android.car.app CarSystemUIProxy CarTaskViewHost createCarTaskView(CarTaskViewClient carTaskViewClient)
+android.car.app CarSystemUIProxy void moveTaskToDisplay(int taskId, int displayId)
 android.car.app CarTaskViewController void createRemoteCarDefaultRootTaskView(RemoteCarDefaultRootTaskViewConfig remoteCarDefaultRootTaskViewConfig, Executor callbackExecutor, RemoteCarDefaultRootTaskViewCallback remoteCarDefaultRootTaskViewCallback)
-android.car.app CarTaskViewController void createRemoteCarRootTaskView(RemoteCarRootTaskViewConfig remoteCarRootTaskViewConfig, Executor callbackExecutor, RemoteCarRootTaskViewCallback remoteCarRootTaskViewCallback)
 android.car.app CarTaskViewControllerHostLifecycle boolean isVisible()
 android.car.app CarTaskViewControllerHostLifecycle void hostAppeared()
 android.car.app CarTaskViewControllerHostLifecycle void hostDestroyed()
@@ -276,7 +245,6 @@ android.car.content.pm CarPackageManager void onCarDisconnected()
 android.car.content.pm CarPackageManager void registerBlockingUiCommandListener(int displayId, Executor callbackExecutor, BlockingUiCommandListener listener)
 android.car.content.pm CarPackageManager void restartTask(int taskId)
 android.car.content.pm CarPackageManager void setDensityScaleFactor(String packageName, int userId, int displayId, float densityScaleFactor)
-android.car.content.pm CarPackageManager void setEnableActivityBlocking(boolean enable)
 android.car.content.pm CarPackageManager void unregisterBlockingUiCommandListener(BlockingUiCommandListener listener)
 android.car.content.pm CarPackageManager.BlockingUiCommandListener void finishBlockingUi()
 android.car.diagnostic CarDiagnosticEvent CarDiagnosticEvent checkFreezeFrame()
@@ -320,7 +288,6 @@ android.car.diagnostic CarDiagnosticEvent.SparkIgnitionMonitors int OXYGEN_SENSO
 android.car.diagnostic CarDiagnosticEvent.SparkIgnitionMonitors int SECONDARY_AIR_SYSTEM_AVAILABLE
 android.car.diagnostic CarDiagnosticEvent.SparkIgnitionMonitors int SECONDARY_AIR_SYSTEM_INCOMPLETE
 android.car.diagnostic CarDiagnosticManager int[] FRAME_TYPES
-android.car.drivingstate CarDrivingStateManager void injectDrivingState(int drivingState)
 android.car.drivingstate CarDrivingStateManager void onCarDisconnected()
 android.car.drivingstate CarUxRestrictions String getActiveRestrictionsString()
 android.car.drivingstate CarUxRestrictions long getTimeStamp()
@@ -365,20 +332,12 @@ android.car.hardware CarPropertyConfig.AreaConfig T getMaxValue()
 android.car.hardware CarPropertyConfig.AreaConfig T getMinValue()
 android.car.hardware CarPropertyConfig.AreaConfig int describeContents()
 android.car.hardware CarPropertyConfig.AreaConfig void writeToParcel(Parcel dest, int flags)
-android.car.hardware CarPropertyValue CarPropertyValue cloneWithPermissionToReadPropertyVendorStatus()
 android.car.hardware CarPropertyValue CarPropertyValue cloneWithSystemStatusConverted(int sdkVersion)
 android.car.hardware CarPropertyValue CarPropertyValue cloneWithVendorStatusFiltered()
 android.car.hardware CarPropertyValue List<Integer> ALL_CAR_PROPERTY_STATUS
 android.car.hardware CarPropertyValue RawPropertyValue getRawPropertyValue()
 android.car.hardware CarPropertyValue String toString()
-android.car.hardware CarPropertyValue.Builder Builder<T> setHasPermissionToReadPropertyVendorStatus(boolean hasPermission)
-android.car.hardware CarPropertyValue.Builder Builder<T> setIsSimulationPropId(boolean isSimulationPropId)
 android.car.hardware CarPropertyValue.Builder Builder<T> setRawPropertyValue(RawPropertyValue rawPropertyValue)
-android.car.hardware CarPropertyValue.Builder Builder<T> setSystemStatus(int systemStatus)
-android.car.hardware CarPropertyValue.Builder Builder<T> setTimestampNanos(long timestampNanos)
-android.car.hardware CarPropertyValue.Builder Builder<T> setValue(T value)
-android.car.hardware CarPropertyValue.Builder Builder<T> setVendorStatus(int vendorStatus)
-android.car.hardware CarPropertyValue.Builder CarPropertyValue<T> build()
 android.car.hardware CarSensorConfig Bundle getBundle()
 android.car.hardware CarSensorConfig Parcelable.Creator<CarSensorConfig> CREATOR
 android.car.hardware CarSensorConfig String WHEEL_TICK_DISTANCE_FRONT_LEFT_UM_PER_TICK
@@ -470,7 +429,6 @@ android.car.hardware CarVendorExtensionManager void onCarDisconnected()
 android.car.hardware.cabin CarCabinManager void onCarDisconnected()
 android.car.hardware.hvac CarHvacManager void onCarDisconnected()
 android.car.hardware.power CarPowerManager String TAG
-android.car.hardware.power CarPowerManager boolean isCompletionAllowed(int state)
 android.car.hardware.power CarPowerManager void notifyUserActivity(int displayId)
 android.car.hardware.power CarPowerManager void onCarDisconnected()
 android.car.hardware.power CarPowerManager void requestShutdownOnNextSuspend()
@@ -510,20 +468,9 @@ android.car.hardware.property CarPropertyManager String getReadPermission(int pr
 android.car.hardware.property CarPropertyManager String getWritePermission(int propId)
 android.car.hardware.property CarPropertyManager void onCarDisconnected()
 android.car.hardware.property CarPropertyManager void setFeatureFlags(FeatureFlags fakeFeatureFlags)
-android.car.hardware.property CarPropertySimulationManager CarPropertyValue getLastInjectedVehicleProperty(int propertyId)
-android.car.hardware.property CarPropertySimulationManager CarPropertyValue<T> createCarPropertyValue(int propertyId, int areaId, int status, long timestampNanos, T value)
 android.car.hardware.property CarPropertySimulationManager CarRecorderListener getCarRecorderListener()
 android.car.hardware.property CarPropertySimulationManager Executor getCallbackExecutor()
-android.car.hardware.property CarPropertySimulationManager List<CarPropertyConfig> startRecordingVehicleProperties(Executor callbackExecutor, CarRecorderListener listener)
-android.car.hardware.property CarPropertySimulationManager boolean isRecordingVehicleProperties()
-android.car.hardware.property CarPropertySimulationManager boolean isVehiclePropertyInjectionModeEnabled()
-android.car.hardware.property CarPropertySimulationManager long enableInjectionMode(List<Integer> propertyIdsFromRealHardware)
-android.car.hardware.property CarPropertySimulationManager void disableInjectionMode()
-android.car.hardware.property CarPropertySimulationManager void injectVehicleProperties(List<CarPropertyValue> carPropertyValues)
 android.car.hardware.property CarPropertySimulationManager void onCarDisconnected()
-android.car.hardware.property CarPropertySimulationManager void stopRecordingVehicleProperties()
-android.car.hardware.property CarPropertySimulationManager.CarRecorderListener void onCarPropertyEvents(List<CarPropertyValue<?>> carPropertyValues)
-android.car.hardware.property CarPropertySimulationManager.CarRecorderListener void onRecordingFinished()
 android.car.hardware.property VehicleHalStatusCode Set<Integer> NOT_AVAILABLE_STATUS_CODES
 android.car.hardware.property VehicleHalStatusCode Set<Integer> VEHICLE_HAL_STATUS_CODES
 android.car.hardware.property VehicleHalStatusCode String toString(int vehicleHalStatusCode)
@@ -543,16 +490,10 @@ android.car.input CarInputManager int INPUT_TYPE_VOICE_ASSIST
 android.car.input CarInputManager void onCarDisconnected()
 android.car.media CarAudioManager String AUDIOFOCUS_EXTRA_REQUEST_ZONE_ID
 android.car.media CarAudioManager boolean clearZoneIdForUid(int uid)
-android.car.media CarAudioManager boolean isDynamicRoutingEnabled()
 android.car.media CarAudioManager boolean setZoneIdForUid(int zoneId, int uid)
 android.car.media CarAudioManager int INVALID_VOLUME_GROUP_ID
 android.car.media CarAudioManager int getZoneIdForUid(int uid)
-android.car.media CarAudioManager int[] getEnforceableAudioAttributeUsages()
-android.car.media CarAudioManager void clearEnforceableAudioFocusCallback()
 android.car.media CarAudioManager void onCarDisconnected()
-android.car.media CarAudioManager void setEnforceableAudioFocusCallback(Executor executor, EnforceableAudioFocusCallback callback)
-android.car.media CarAudioManager void setEnforceableAudioFocusEnabled(boolean enabled)
-android.car.media CarAudioManager void setVolumeGroupRestrictions(int zoneId, int groupId, List<Integer> restrictions, int volumeIndex)
 android.car.media CarAudioPatchHandle String getSinkAddress()
 android.car.media CarAudioPatchHandle String getSourceAddress()
 android.car.media CarAudioPatchHandle int getHandleId()
@@ -561,20 +502,8 @@ android.car.media CarAudioZoneConfigInfo.Builder Builder setIsActive(boolean isA
 android.car.media CarAudioZoneConfigInfo.Builder Builder setIsDefault(boolean isDefault)
 android.car.media CarAudioZoneConfigInfo.Builder Builder setIsSelected(boolean isSelected)
 android.car.media CarAudioZoneConfigInfo.Builder CarAudioZoneConfigInfo build()
-android.car.media CarMediaManager boolean isIndependentPlaybackConfig()
 android.car.media CarMediaManager void onCarDisconnected()
-android.car.media CarMediaManager void setIndependentPlaybackConfig(boolean independent)
 android.car.media CarVolumeGroupInfo.Builder Builder setMutedBySystem(boolean isMutedBySystem)
-android.car.media EnforceableAudioFocusCallback void onEnforcedAudioFocusChanged(List<EnforcedAudioFocusInfo> info)
-android.car.media EnforcedAudioFocusInfo AudioAttributes getAudioAttributes()
-android.car.media EnforcedAudioFocusInfo Creator<EnforcedAudioFocusInfo> CREATOR
-android.car.media EnforcedAudioFocusInfo String toString()
-android.car.media EnforcedAudioFocusInfo boolean equals(Object o)
-android.car.media EnforcedAudioFocusInfo boolean isSilenced()
-android.car.media EnforcedAudioFocusInfo int describeContents()
-android.car.media EnforcedAudioFocusInfo int getUid()
-android.car.media EnforcedAudioFocusInfo int hashCode()
-android.car.media EnforcedAudioFocusInfo void writeToParcel(Parcel dest, int flags)
 android.car.navigation CarNavigationInstrumentCluster Bundle getExtra()
 android.car.navigation CarNavigationStatusManager void onCarDisconnected()
 android.car.occupantawareness DriverMonitoringDetection Parcelable.Creator<DriverMonitoringDetection> CREATOR
@@ -702,11 +631,7 @@ android.car.projection ProjectionOptions.Builder Builder setConsentActivity(Comp
 android.car.projection ProjectionOptions.Builder Builder setProjectionActivityOptions(ActivityOptions activityOptions)
 android.car.projection ProjectionOptions.Builder Builder setUiMode(int uiMode)
 android.car.projection ProjectionOptions.Builder ProjectionOptions build()
-android.car.remoteaccess CarRemoteAccessManager boolean isShutdownRequestSupported()
-android.car.remoteaccess CarRemoteAccessManager boolean isVehicleInUseSupported()
-android.car.remoteaccess CarRemoteAccessManager void addServerlessRemoteTaskClient(String packageName, String clientId)
 android.car.remoteaccess CarRemoteAccessManager void onCarDisconnected()
-android.car.remoteaccess CarRemoteAccessManager void removeServerlessRemoteTaskClient(String packageName)
 android.car.remoteaccess CarRemoteAccessManager void setFeatureFlags(FeatureFlags fakeFeatureFlags)
 android.car.settings CarSettings int DEFAULT_GARAGE_MODE_MAINTENANCE_WINDOW
 android.car.settings CarSettings int[] DEFAULT_GARAGE_MODE_WAKE_UP_TIME
@@ -732,17 +657,11 @@ android.car.storagemonitoring WearEstimate WearEstimate UNKNOWN_ESTIMATE
 android.car.storagemonitoring WearEstimate void writeToJson(JsonWriter jsonWriter)
 android.car.telemetry CarTelemetryManager void onCarDisconnected()
 android.car.test CarLocationTestHelper boolean injectLocation(Location location, Context context)
-android.car.test CarTestManager String dumpVhal(List<String> options, long waitTimeoutMs)
-android.car.test CarTestManager String getOemServiceName()
-android.car.test CarTestManager boolean hasAidlVhal()
 android.car.test CarTestManager void onCarDisconnected()
-android.car.test CarTestManager void startCarService(IBinder token)
-android.car.test CarTestManager void stopCarService(IBinder token)
 android.car.user CarUserManager AsyncFuture<UserCreationResult> createGuest(String name)
 android.car.user CarUserManager AsyncFuture<UserCreationResult> createUser(String name, int flags)
 android.car.user CarUserManager AsyncFuture<UserIdentificationAssociationResponse> setUserIdentificationAssociation(int[] types, int[] values)
 android.car.user CarUserManager AsyncFuture<UserSwitchResult> logoutUser()
-android.car.user CarUserManager AsyncFuture<UserSwitchResult> switchUser(int targetUserId)
 android.car.user CarUserManager String BUNDLE_PARAM_ACTION
 android.car.user CarUserManager String BUNDLE_PARAM_PREVIOUS_USER_ID
 android.car.user CarUserManager String TAG
@@ -831,9 +750,6 @@ android.car.util.concurrent AndroidFuture boolean completeExceptionally(Throwabl
 android.car.util.concurrent AndroidFuture int describeContents()
 android.car.util.concurrent AndroidFuture void onCompleted(T res, Throwable err)
 android.car.util.concurrent AndroidFuture void writeToParcel(Parcel dest, int flags)
-android.car.util.concurrent AsyncFuture AsyncFuture<T> whenCompleteAsync(BiConsumer<? super T,? super Throwable> action, Executor executor)
-android.car.util.concurrent AsyncFuture T get()
-android.car.util.concurrent AsyncFuture T get(long timeout, TimeUnit unit)
 android.car.vms VmsClient void register()
 android.car.vms VmsClient void unregister()
 android.car.vms VmsClientManager void onCarDisconnected()
@@ -875,4 +791,8 @@ android.car.watchdog ResourceOveruseStats.Builder Builder setIoOveruseStats(IoOv
 android.car.watchdog ResourceOveruseStats.Builder Builder setPackageName(String value)
 android.car.watchdog ResourceOveruseStats.Builder Builder setUserHandle(UserHandle value)
 android.car.watchdog ResourceOveruseStats.Builder ResourceOveruseStats build()
+android.car.widget.remotecompose.support CarPropertySupport void onDetachedFromWindow()
+android.car.widget.remotecompose.support CarPropertySupport void onDocumentSet(Context context, CarRemoteComposeDocumentBridge bridge)
+android.car.widget.remotecompose.support OemTokenSupport void onDetachedFromWindow()
+android.car.widget.remotecompose.support OemTokenSupport void onDocumentSet(Context context, CarRemoteComposeDocumentBridge bridge)
 android.car.wifi CarWifiManager void onCarDisconnected()

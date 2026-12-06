@@ -18,6 +18,7 @@ package android.car.vms;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.car.builtin.os.ParcelHelper;
@@ -41,8 +42,6 @@ import java.util.Set;
  * Sequence numbers are used to indicate the succession of subscription states, and increase
  * monotonically with each change in subscriptions. They must be used by clients to ignore states
  * that are received out-of-order.
- *
- * @hide
  */
 @SystemApi
 public final class VmsSubscriptionState implements Parcelable {
@@ -186,7 +185,7 @@ public final class VmsSubscriptionState implements Parcelable {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     /* package-private */ VmsSubscriptionState(@NonNull Parcel in) {
         // You can override field unparcelling by defining methods like:

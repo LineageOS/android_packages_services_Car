@@ -17,6 +17,7 @@
 package android.car.watchdog;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -64,29 +65,23 @@ public final class CarWatchdogManager extends CarManagerBase {
 
     /**
      * Timeout for critical services that need to be responsive in 3000 milliseconds.
-     *
-     * @hide
      */
     @SystemApi
     public static final int TIMEOUT_CRITICAL = 0;
 
     /**
      * Timeout for moderate services that need to be responsive in 5000 milliseconds.
-     *
-     * @hide
      */
     @SystemApi
     public static final int TIMEOUT_MODERATE = 1;
 
     /**
      * Timeout for normal services that need to be responsive in 10000 milliseconds.
-     *
-     * @hide
      */
     @SystemApi
     public static final int TIMEOUT_NORMAL = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "TIMEOUT_", value = {
             TIMEOUT_CRITICAL,
@@ -125,8 +120,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      * <p>Before termination, the CarWatchdog daemon calls {@link
      * CarWatchdogClientCallback#onPrepareProcessTermination} to allow clients to prepare for the
      * termination, which will occur after 1 second.
-     *
-     * @hide
      */
     @SystemApi
     public abstract static class CarWatchdogClientCallback {
@@ -157,7 +150,7 @@ public final class CarWatchdogManager extends CarManagerBase {
         public void onPrepareProcessTermination() {}
     }
 
-    /** @hide */
+    @Hide
     public CarWatchdogManager(Car car, IBinder service) {
         super(car);
         mService = ICarWatchdogService.Stub.asInterface(service);
@@ -179,8 +172,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      * @param timeout The time duration within which the client desires to respond. The actual
      *        timeout is decided by watchdog server.
      * @throws IllegalStateException if at least one client is already registered.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_USE_CAR_WATCHDOG)
@@ -221,8 +212,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      * Unregisters the car watchdog client from {@link CarWatchdogManager}.
      *
      * @param client Watchdog client implementing {@link CarWatchdogClientCallback} interface.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_USE_CAR_WATCHDOG)
@@ -258,8 +247,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      * @param sessionId Session id given by {@link CarWatchdogManager}.
      * @throws IllegalStateException if {@code client} is not registered.
      * @throws IllegalArgumentException if {@code sessionId} is not correct.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_USE_CAR_WATCHDOG)
@@ -288,7 +275,7 @@ public final class CarWatchdogManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = { "STATS_PERIOD_" }, value = {
         STATS_PERIOD_CURRENT_DAY,
         STATS_PERIOD_PAST_3_DAYS,
@@ -299,14 +286,14 @@ public final class CarWatchdogManager extends CarManagerBase {
     @Retention(RetentionPolicy.SOURCE)
     public @interface StatsPeriod {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_RESOURCE_OVERUSE_" }, value = {
             FLAG_RESOURCE_OVERUSE_IO,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ResourceOveruseFlag {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_MINIMUM_STATS_" }, value = {
             FLAG_MINIMUM_STATS_IO_1_MB,
             FLAG_MINIMUM_STATS_IO_100_MB,
@@ -315,7 +302,7 @@ public final class CarWatchdogManager extends CarManagerBase {
     @Retention(RetentionPolicy.SOURCE)
     public @interface MinimumStatsFlag {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "RETURN_CODE_" }, value = {
             RETURN_CODE_SUCCESS,
             RETURN_CODE_ERROR,
@@ -355,24 +342,18 @@ public final class CarWatchdogManager extends CarManagerBase {
      * <p>The following constants represent the minimum amount of data written to disk.
      *
      * <p>The minimum amount of data that should be written to disk is 1 MB.
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_MINIMUM_STATS_IO_1_MB = 1 << 0;
 
     /**
      * The minimum amount of data that should be written to disk is 100 MB.
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_MINIMUM_STATS_IO_100_MB = 1 << 1;
 
     /**
      * The minimum amount of data that should be written to disk is 1 GB.
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_MINIMUM_STATS_IO_1_GB = 1 << 2;
@@ -381,16 +362,12 @@ public final class CarWatchdogManager extends CarManagerBase {
      * Returns codes used to indicate the result of a request.
      *
      * <p>The return code indicating a successful request.
-     *
-     * @hide
      */
     @SystemApi
     public static final int RETURN_CODE_SUCCESS = 0;
 
     /**
      * The return code indicating an error in the request.
-     *
-     * @hide
      */
     @SystemApi
     public static final int RETURN_CODE_ERROR = -1;
@@ -434,7 +411,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      *     overuse stats. If any package doesn't have sufficient stats for {@code maxStatsPeriod}
      *     for a specified resource overuse type, the stats are returned only for the period
      *     returned in the individual resource stats.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_COLLECT_CAR_WATCHDOG_METRICS)
@@ -464,8 +440,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      *         corresponding resource overuse stats. If the user package doesn't have sufficient
      *         stats for {@code maxStatsPeriod} for a specified resource overuse type, the stats are
      *         returned only for the period returned in the individual resource overuse stats.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_COLLECT_CAR_WATCHDOG_METRICS)
@@ -595,8 +569,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      * @param resourceOveruseFlag Flag to indicate the types of resource overuses to listen.
      *
      * @throws IllegalStateException if (@code listener} is already added.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_COLLECT_CAR_WATCHDOG_METRICS)
@@ -634,8 +606,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      * Removes {@link ResourceOveruseListener} from receiving system resource overuse notifications.
      *
      * @param listener Listener implementing {@link ResourceOveruseListener} interface.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_COLLECT_CAR_WATCHDOG_METRICS)
@@ -685,8 +655,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      * @param userHandle  User whose setting should be updated.
      * @param isKillable  Whether or not the package for the specified user is killable on resource
      *                    overuse.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_CONTROL_CAR_WATCHDOG_CONFIG)
@@ -705,8 +673,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      * <p>This API may be used by CarSettings application or UI notification.
      *
      * @param userHandle User whose killable states for all packages should be returned.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_CONTROL_CAR_WATCHDOG_CONFIG)
@@ -737,8 +703,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      *         should retry later.
      *
      * @throws IllegalArgumentException if {@code configurations} are invalid.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_CONTROL_CAR_WATCHDOG_CONFIG)
@@ -768,7 +732,6 @@ public final class CarWatchdogManager extends CarManagerBase {
      *         returns {@code null} value.
      *
      * @throws IllegalStateException if the system is in an invalid state.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {Car.PERMISSION_CONTROL_CAR_WATCHDOG_CONFIG,
@@ -783,7 +746,7 @@ public final class CarWatchdogManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         // nothing to do
@@ -967,7 +930,7 @@ public final class CarWatchdogManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     private final class ClientInfo {
         public CarWatchdogClientCallback callback;
         public Executor executor;
@@ -1026,7 +989,7 @@ public final class CarWatchdogManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     private static final class ICarWatchdogClientImpl extends ICarWatchdogServiceCallback.Stub {
         private final WeakReference<CarWatchdogManager> mManager;
 
@@ -1061,7 +1024,7 @@ public final class CarWatchdogManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     private static final class IResourceOveruseListenerImpl extends IResourceOveruseListener.Stub {
         private static final int[] RESOURCE_OVERUSE_FLAGS = new int[]{ FLAG_RESOURCE_OVERUSE_IO };
 
@@ -1080,7 +1043,7 @@ public final class CarWatchdogManager extends CarManagerBase {
         }
 
         @Override
-        public void onOveruse(ResourceOveruseStats resourceOveruserStats) {
+        public void onOveruse(@NonNull ResourceOveruseStats resourceOveruserStats) {
             CarWatchdogManager manager = mManager.get();
             if (manager != null) {
                 manager.onResourceOveruse(resourceOveruserStats, mIsSystem);
@@ -1142,7 +1105,7 @@ public final class CarWatchdogManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     private static final class ResourceOveruseListenerInfo {
         public final ResourceOveruseListener listener;
         public final Executor executor;

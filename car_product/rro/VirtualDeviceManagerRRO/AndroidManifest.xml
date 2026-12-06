@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="com.android.virtualdevicemanager.car.rro">
+    <application android:hasCode="false"/>
+    <overlay android:priority="10"
+             android:targetPackage="com.android.virtualdevicemanager"
+             android:isStatic="true" />
+</manifest>

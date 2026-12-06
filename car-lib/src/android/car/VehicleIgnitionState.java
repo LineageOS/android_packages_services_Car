@@ -16,6 +16,7 @@
 
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -97,7 +98,7 @@ public final class VehicleIgnitionState {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef({
             UNDEFINED,
             LOCK,

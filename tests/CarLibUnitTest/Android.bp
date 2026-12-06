@@ -124,22 +124,16 @@ android_ravenwood_test {
         "src/com/android/car/internal/util/BinderKeyValueContainerTest.java",
         // TODO(b/376501867): Enable UserHelperUnitTest on host.
         "src/com/android/car/internal/user/UserHelperUnitTest.java",
-        // The following cannot be enabled because AudioAttributes is
-        // not supported on host.
-        "src/android/car/media/CarAudioZoneConfigInfoUnitTest.java",
-        "src/android/car/media/CarVolumeGroupEventUnitTest.java",
-        "src/android/car/media/CarVolumeGroupInfoUnitTest.java",
-        "src/android/car/oem/AudioFocusEntryUnitTest.java",
-        "src/android/car/oem/OemCarAudio*.java",
         // The following cannot be enabled because FadeManagerConfiguration
         // is not supported on host.
         "src/android/car/oem/CarAudioFadeConfigurationUnitTest.java",
+        "src/android/car/oem/OemCarAudioFocusResultUnitTest.java",
+
         // The following cannot be enabled because Messenger/Context is not supported on host.
         "src/android/car/projection/CarProjectionManagerUnitTest.java",
         // The following cannot be enabled because UserManager is not supported on host.
         "src/android/car/drivingstate/CarUxRestrictionsManagerUnitTest.java",
-        // TODO(b/458776010): Enable EnforcedAudioFocusInfoUnitTest on host.
-        "src/android/car/media/EnforcedAudioFocusInfoUnitTest.java",
+
     ],
     static_libs: [
         "CarWatchdogUnitTestLib",
@@ -380,5 +374,16 @@ android_test {
     ],
     srcs: [
         "src/com/android/car/internal/**/*.java",
+    ],
+}
+
+android_test {
+    name: "CarLibWidgetUnitTest",
+    team: "trendy_team_aaos_framework",
+    defaults: [
+        "CarLibDeviceUnitTestDefault",
+    ],
+    srcs: [
+        "src/android/car/widget/**/*.java",
     ],
 }

@@ -34,8 +34,6 @@ import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
 
 /**
  * Describes current status of CarEvsService with its current state and service type.
- *
- * @hide
  * @deprecated EVS functionality and APIs are deprecated. Applications should use the standard
  *     Android <a href="https://developer.android.com/media/camera/camera2">Camera2 API
  *     (android.hardware.camera2)</a> for camera access and management. Use either the Camera2 NDK

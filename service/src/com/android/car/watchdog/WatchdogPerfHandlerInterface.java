@@ -128,12 +128,8 @@ public interface WatchdogPerfHandlerInterface {
     /**
      * Asynchronously fetches today's I/O usage stats for all packages collected during the
      * previous boot and sends them to the CarWatchdog daemon.
-     *
-     * TODO(b/407639143): Rename the method because the async callback is hosted on the ICarWatchdog
-     * AIDL interface and not passed as an arg to the API, which is the general API format for
-     * a async API.
      */
-    void asyncFetchTodayIoUsageStats();
+    void asyncSendTodayIoUsageStatsToDaemon();
 
     /** Returns today's I/O usage stats for all packages collected during the previous boot. */
     List<UserPackageIoUsageStats> getTodayIoUsageStats();
@@ -162,5 +158,5 @@ public interface WatchdogPerfHandlerInterface {
      * Writes user package settings and stats to database. If database is marked as clean,
      * no writing is executed.
      */
-    void writeToDatabase();
+    void writeToDatabase(String reason);
 }

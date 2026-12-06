@@ -91,7 +91,7 @@ public class VmsHalService extends HalServiceBase {
 
     private final VehicleHal mVehicleHal;
     private final String mClassName = getClass().getSimpleName();
-    private final HandlerThread mHandlerThread = CarServiceUtils.getHandlerThread(mClassName);
+    private final HandlerThread mHandlerThread = CarServiceUtils.acquireHandlerThread(mClassName);
     private final Handler mHandler = new Handler(mHandlerThread.getLooper());
     private final int mCoreId;
     private final BiFunction<Handler, VmsClientCallback, VmsClient> mInitVmsClient;

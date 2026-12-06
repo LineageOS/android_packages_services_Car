@@ -71,6 +71,7 @@ import com.android.car.internal.property.CarPropertyHelper;
 import com.android.car.internal.property.CarSubscription;
 import com.android.car.internal.property.GetPropertyConfigListResult;
 import com.android.car.internal.property.IAsyncPropertyResultCallback;
+import com.android.car.internal.property.ICancellationSignal;
 import com.android.car.internal.property.ISupportedValuesChangeCallback;
 import com.android.car.internal.property.InputSanitizationUtils;
 import com.android.car.internal.property.MinMaxSupportedPropertyValue;
@@ -79,6 +80,7 @@ import com.android.car.internal.property.PropertyStatusUtils;
 import com.android.car.internal.property.RawPropertyValue;
 import com.android.car.internal.property.SubscriptionManager;
 import com.android.car.internal.util.ArrayUtils;
+import com.android.car.internal.util.ImmutableSparseArray;
 import com.android.car.internal.util.IndentingPrintWriter;
 import com.android.car.internal.util.IntArray;
 import com.android.car.internal.util.Lists;
@@ -92,7 +94,6 @@ import com.android.modules.expresslog.Histogram;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -100,6 +101,8 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * This class implements the binder interface for ICarProperty.aidl to make it easier to create
@@ -121,54 +124,31 @@ public class CarPropertyService extends ICarProperty.Stub
     private static final int SYNC_GET_SET_PROPERTY_OP_LIMIT = 16;
     private static final long TRACE_TAG = TraceHelper.TRACE_TAG_CAR_SERVICE;
     // A list of properties that must not set waitForPropertyUpdate to {@code true} for set async.
-    private static final Set<Integer> NOT_ALLOWED_WAIT_FOR_UPDATE_PROPERTIES =
-            new HashSet<>(Arrays.asList(
-                VehiclePropertyIds.HVAC_TEMPERATURE_VALUE_SUGGESTION
-            ));
+    private static final int[] NOT_ALLOWED_WAIT_FOR_UPDATE_PROPERTIES =
+            new int[] {VehiclePropertyIds.HVAC_TEMPERATURE_VALUE_SUGGESTION};
 
-    private static final Set<Integer> ERROR_STATES =
-            new HashSet<Integer>(Arrays.asList(
+    private static final ImmutableSparseArray<int[]> PROPERTY_ID_TO_UNWRITABLE_STATES;
+
+    static {
+        SparseArray<int[]> propertyIdToUnwritableStates = new SparseArray<>(4);
+        propertyIdToUnwritableStates.put(
+                VehiclePropertyIds.CRUISE_CONTROL_TYPE,
+                new int[] {
+                    CruiseControlType.OTHER,
                     ErrorState.OTHER_ERROR_STATE,
                     ErrorState.NOT_AVAILABLE_DISABLED,
                     ErrorState.NOT_AVAILABLE_SPEED_LOW,
                     ErrorState.NOT_AVAILABLE_SPEED_HIGH,
                     ErrorState.NOT_AVAILABLE_SAFETY
-            ));
-    private static final Set<Integer> CAR_HVAC_FAN_DIRECTION_UNWRITABLE_STATES =
-            new HashSet<Integer>(Arrays.asList(
-                    CarHvacFanDirection.UNKNOWN
-            ));
-    private static final Set<Integer> CRUISE_CONTROL_TYPE_UNWRITABLE_STATES =
-            new HashSet<Integer>(Arrays.asList(
-                    CruiseControlType.OTHER
-            ));
-    static {
-        CRUISE_CONTROL_TYPE_UNWRITABLE_STATES.addAll(ERROR_STATES);
-    }
-    private static final Set<Integer> EV_STOPPING_MODE_UNWRITABLE_STATES =
-            new HashSet<Integer>(Arrays.asList(
-                    EvStoppingMode.STATE_OTHER
-            ));
-    private static final Set<Integer> WINDSHIELD_WIPERS_SWITCH_UNWRITABLE_STATES =
-            new HashSet<Integer>(Arrays.asList(
-                    WindshieldWipersSwitch.OTHER
-            ));
-
-    private static final SparseArray<Set<Integer>> PROPERTY_ID_TO_UNWRITABLE_STATES =
-            new SparseArray<>();
-    static {
-        PROPERTY_ID_TO_UNWRITABLE_STATES.put(
-                VehiclePropertyIds.CRUISE_CONTROL_TYPE,
-                CRUISE_CONTROL_TYPE_UNWRITABLE_STATES);
-        PROPERTY_ID_TO_UNWRITABLE_STATES.put(
-                VehiclePropertyIds.EV_STOPPING_MODE,
-                EV_STOPPING_MODE_UNWRITABLE_STATES);
-        PROPERTY_ID_TO_UNWRITABLE_STATES.put(
-                VehiclePropertyIds.HVAC_FAN_DIRECTION,
-                CAR_HVAC_FAN_DIRECTION_UNWRITABLE_STATES);
-        PROPERTY_ID_TO_UNWRITABLE_STATES.put(
+                });
+        propertyIdToUnwritableStates.put(
+                VehiclePropertyIds.EV_STOPPING_MODE, new int[] {EvStoppingMode.STATE_OTHER});
+        propertyIdToUnwritableStates.put(
+                VehiclePropertyIds.HVAC_FAN_DIRECTION, new int[] {CarHvacFanDirection.UNKNOWN});
+        propertyIdToUnwritableStates.put(
                 VehiclePropertyIds.WINDSHIELD_WIPERS_SWITCH,
-                WINDSHIELD_WIPERS_SWITCH_UNWRITABLE_STATES);
+                new int[] {WindshieldWipersSwitch.OTHER});
+        PROPERTY_ID_TO_UNWRITABLE_STATES = new ImmutableSparseArray<>(propertyIdToUnwritableStates);
     }
 
     private final FeatureFlags mFeatureFlags;
@@ -194,13 +174,14 @@ public class CarPropertyService extends ICarProperty.Stub
     private final SparseArray<SparseArray<CarPropertyServiceClient>> mSetOpClientByAreaIdByPropId =
             new SparseArray<>();
     private final String mClassName = getClass().getSimpleName();
-    private final HandlerThread mHandlerThread = CarServiceUtils.getHandlerThread(mClassName);
+    private final HandlerThread mHandlerThread = CarServiceUtils.acquireHandlerThread(mClassName);
     private final Handler mHandler = new Handler(mHandlerThread.getLooper());
     // Use SparseArray instead of map to save memory.
-    @GuardedBy("mLock")
-    private SparseArray<CarPropertyConfig<?>> mPropertyIdToCarPropertyConfig = new SparseArray<>();
-    @GuardedBy("mLock")
-    private int mSyncGetSetPropertyOpCount;
+    // Use AtomicReference instead of lock since this is set once in `init()`.
+    private final AtomicReference<ImmutableSparseArray<CarPropertyConfig<?>>>
+            mPropertyIdToCarPropertyConfig =
+                    new AtomicReference<>(new ImmutableSparseArray<>(new SparseArray<>()));
+    private final AtomicInteger mSyncGetSetPropertyOpCount = new AtomicInteger(0);
 
     /**
      * An interface to get RawPropertyValue min/max value from MinMaxSupportedPropertyValue.
@@ -327,12 +308,11 @@ public class CarPropertyService extends ICarProperty.Stub
 
     @Override
     public void init() {
-        synchronized (mLock) {
-            // Cache the configs list to avoid subsequent binder calls
-            mPropertyIdToCarPropertyConfig = mPropertyHalService.getPropertyList();
-            if (DBG) {
-                Slogf.d(TAG, "cache CarPropertyConfigs " + mPropertyIdToCarPropertyConfig.size());
-            }
+        // Cache the configs list to avoid subsequent binder calls
+        mPropertyIdToCarPropertyConfig.set(
+                new ImmutableSparseArray<>(mPropertyHalService.getPropertyList()));
+        if (DBG) {
+            Slogf.d(TAG, "cache CarPropertyConfigs " + mPropertyIdToCarPropertyConfig.get().size());
         }
         mPropertyHalService.setPropertyHalListener(this);
     }
@@ -571,8 +551,11 @@ public class CarPropertyService extends ICarProperty.Stub
         }
 
         var propIdAreaIds = getPropIdAreaIdsFromCarSubscriptions(sanitizedOptions);
-        mHandler.post(() ->
-                getAndDispatchPropertyInitValue(propIdAreaIds, finalClient));
+        boolean canReadVendorStatus = canReadVendorStatus();
+        mHandler.post(
+                () ->
+                        getAndDispatchPropertyInitValue(
+                                propIdAreaIds, finalClient, canReadVendorStatus));
     }
 
     /**
@@ -650,6 +633,10 @@ public class CarPropertyService extends ICarProperty.Stub
             ICarPropertyEventListener carPropertyEventListener) {
         requireNonNull(propIdAreaIds);
         requireNonNull(carPropertyEventListener);
+        for (int i = 0; i < propIdAreaIds.size(); i++) {
+            PropIdAreaId propIdAreaId = propIdAreaIds.get(i);
+            validateGetParameters(propIdAreaId.propId, propIdAreaId.areaId);
+        }
         CarPropertyServiceClient client;
         synchronized (mLock) {
             // We create the client first so that we will not subscribe if the binder is already
@@ -660,20 +647,26 @@ public class CarPropertyService extends ICarProperty.Stub
                 return;
             }
         }
-        mHandler.post(() ->
-                getAndDispatchPropertyInitValue(new ArraySet<PropIdAreaId>(propIdAreaIds),
-                        client));
+        boolean canReadVendorStatus = canReadVendorStatus();
+        mHandler.post(
+                () ->
+                        getAndDispatchPropertyInitValue(
+                                new ArraySet<PropIdAreaId>(propIdAreaIds),
+                                client,
+                                canReadVendorStatus));
     }
 
-    private void getAndDispatchPropertyInitValue(Set<PropIdAreaId> propIdAreaIds,
-            CarPropertyServiceClient client) {
+    private void getAndDispatchPropertyInitValue(
+            Set<PropIdAreaId> propIdAreaIds,
+            CarPropertyServiceClient client,
+            boolean canReadVendorStatus) {
         List<CarPropertyEvent> events = new ArrayList<>();
         for (var propIdAreaId : propIdAreaIds) {
             int propertyId = propIdAreaId.propId;
             int areaId = propIdAreaId.areaId;
             CarPropertyValue carPropertyValue = null;
             try {
-                carPropertyValue = getProperty(propertyId, areaId, canReadVendorStatus());
+                carPropertyValue = getProperty(propertyId, areaId, canReadVendorStatus);
             } catch (ServiceSpecificException e) {
                 Slogf.w(TAG, "Get initial carPropertyValue for registerCallback failed -"
                                 + " property ID: %s, area ID %s, exception: %s",
@@ -786,10 +779,12 @@ public class CarPropertyService extends ICarProperty.Stub
                 return;
             }
 
+            ImmutableSparseArray<CarPropertyConfig<?>> configs =
+                    mPropertyIdToCarPropertyConfig.get();
             ArraySet<Integer> validPropertyIds = new ArraySet<>();
             for (int i = 0; i < propertyIds.size(); i++) {
                 int propertyId = propertyIds.get(i);
-                if (mPropertyIdToCarPropertyConfig.get(propertyId) == null) {
+                if (configs.get(propertyId) == null) {
                     // Do not attempt to unregister an invalid propertyId
                     Slogf.e(TAG, "unregisterListener: propertyId is not in config list: %s",
                             VehiclePropertyIds.toString(propertyId));
@@ -829,13 +824,10 @@ public class CarPropertyService extends ICarProperty.Stub
     @NonNull
     @Override
     public CarPropertyConfigList getPropertyList() {
-        int[] allPropIds;
-        // Avoid permission checking under lock.
-        synchronized (mLock) {
-            allPropIds = new int[mPropertyIdToCarPropertyConfig.size()];
-            for (int i = 0; i < mPropertyIdToCarPropertyConfig.size(); i++) {
-                allPropIds[i] = mPropertyIdToCarPropertyConfig.keyAt(i);
-            }
+        ImmutableSparseArray<CarPropertyConfig<?>> configs = mPropertyIdToCarPropertyConfig.get();
+        int[] allPropIds = new int[configs.size()];
+        for (int i = 0; i < configs.size(); i++) {
+            allPropIds[i] = configs.keyAt(i);
         }
         return getPropertyConfigList(allPropIds).carPropertyConfigList;
     }
@@ -851,22 +843,21 @@ public class CarPropertyService extends ICarProperty.Stub
         List<CarPropertyConfig> availableProp = new ArrayList<>();
         IntArray missingPermissionPropIds = new IntArray(availableProp.size());
         IntArray unsupportedPropIds = new IntArray(availableProp.size());
+        ImmutableSparseArray<CarPropertyConfig<?>> configs = mPropertyIdToCarPropertyConfig.get();
 
-        synchronized (mLock) {
-            for (int propId : propIds) {
-                if (!mPropertyIdToCarPropertyConfig.contains(propId)) {
-                    unsupportedPropIds.add(propId);
-                    continue;
-                }
-
-                if (!mPropertyHalService.isReadable(mContext, propId)
-                        && !mPropertyHalService.isWritable(mContext, propId)) {
-                    missingPermissionPropIds.add(propId);
-                    continue;
-                }
-
-                availableProp.add(mPropertyIdToCarPropertyConfig.get(propId));
+        for (int propId : propIds) {
+            if (!configs.contains(propId)) {
+                unsupportedPropIds.add(propId);
+                continue;
             }
+
+            if (!mPropertyHalService.isReadable(mContext, propId)
+                    && !mPropertyHalService.isWritable(mContext, propId)) {
+                missingPermissionPropIds.add(propId);
+                continue;
+            }
+
+            availableProp.add(configs.get(propId));
         }
         if (DBG) {
             Slogf.d(TAG, "getPropertyList returns " + availableProp.size() + " configs");
@@ -879,16 +870,9 @@ public class CarPropertyService extends ICarProperty.Stub
 
     @Nullable
     private <V> V runSyncOperationCheckLimit(Callable<V> c) {
-        synchronized (mLock) {
-            if (mSyncGetSetPropertyOpCount >= SYNC_GET_SET_PROPERTY_OP_LIMIT) {
-                mConcurrentSyncOperationHistogram.logSample(mSyncGetSetPropertyOpCount);
-                throw new ServiceSpecificException(SYNC_OP_LIMIT_TRY_AGAIN);
-            }
-            mSyncGetSetPropertyOpCount += 1;
-            mConcurrentSyncOperationHistogram.logSample(mSyncGetSetPropertyOpCount);
-            if (DBG) {
-                Slogf.d(TAG, "mSyncGetSetPropertyOpCount: %d", mSyncGetSetPropertyOpCount);
-            }
+        boolean isHandlerThread = Thread.currentThread() == mHandlerThread;
+        if (!isHandlerThread) {
+            tryIncrementSyncOpCount();
         }
         try {
             Trace.traceBegin(TRACE_TAG, "call sync operation");
@@ -900,12 +884,33 @@ public class CarPropertyService extends ICarProperty.Stub
             return null;
         } finally {
             Trace.traceEnd(TRACE_TAG);
-            synchronized (mLock) {
-                mSyncGetSetPropertyOpCount -= 1;
-                if (DBG) {
-                    Slogf.d(TAG, "mSyncGetSetPropertyOpCount: %d", mSyncGetSetPropertyOpCount);
-                }
+            if (!isHandlerThread) {
+                decrementSyncOpCount();
             }
+        }
+    }
+
+    private void tryIncrementSyncOpCount() throws ServiceSpecificException {
+        int currentCount;
+        do {
+            currentCount = mSyncGetSetPropertyOpCount.get();
+            if (currentCount >= SYNC_GET_SET_PROPERTY_OP_LIMIT) {
+                mConcurrentSyncOperationHistogram.logSample(currentCount);
+                throw new ServiceSpecificException(SYNC_OP_LIMIT_TRY_AGAIN);
+            }
+        } while (!mSyncGetSetPropertyOpCount.compareAndSet(currentCount, currentCount + 1));
+
+        int newCount = currentCount + 1;
+        mConcurrentSyncOperationHistogram.logSample(newCount);
+        if (DBG) {
+            Slogf.d(TAG, "Increment mSyncGetSetPropertyOpCount: %d", newCount);
+        }
+    }
+
+    private void decrementSyncOpCount() {
+        int newCount = mSyncGetSetPropertyOpCount.decrementAndGet();
+        if (DBG) {
+            Slogf.d(TAG, "Decrement mSyncGetSetPropertyOpCount: %d", newCount);
         }
     }
 
@@ -1038,13 +1043,13 @@ public class CarPropertyService extends ICarProperty.Stub
     @GuardedBy("mLock")
     private void updateSetOperationRecorderLocked(int propertyId, int areaId,
             CarPropertyServiceClient client) {
-        if (mSetOpClientByAreaIdByPropId.get(propertyId) != null) {
-            mSetOpClientByAreaIdByPropId.get(propertyId).put(areaId, client);
-        } else {
-            SparseArray<CarPropertyServiceClient> areaIdToClient = new SparseArray<>();
-            areaIdToClient.put(areaId, client);
+        SparseArray<CarPropertyServiceClient> areaIdToClient =
+                mSetOpClientByAreaIdByPropId.get(propertyId);
+        if (areaIdToClient == null) {
+            areaIdToClient = new SparseArray<>();
             mSetOpClientByAreaIdByPropId.put(propertyId, areaIdToClient);
         }
+        areaIdToClient.put(areaId, client);
     }
 
     // Clears map when client unregister for property.
@@ -1058,7 +1063,7 @@ public class CarPropertyService extends ICarProperty.Stub
             if (areaIdToClient == null) {
                 continue;
             }
-            List<Integer> areaIdsToRemove = new ArrayList<>();
+            IntArray areaIdsToRemove = new IntArray();
             for (int j = 0; j < areaIdToClient.size(); j++) {
                 if (client.equals(areaIdToClient.valueAt(j))) {
                     areaIdsToRemove.add(areaIdToClient.keyAt(j));
@@ -1081,7 +1086,8 @@ public class CarPropertyService extends ICarProperty.Stub
     // Implement PropertyHalListener interface
     @Override
     public void onPropertyChange(List<CarPropertyEvent> events) {
-        Map<CarPropertyServiceClient, List<CarPropertyEvent>> eventsToDispatch = new ArrayMap<>();
+        ArrayMap<CarPropertyServiceClient, List<CarPropertyEvent>> eventsToDispatch =
+                new ArrayMap<>();
         synchronized (mLock) {
             for (int i = 0; i < events.size(); i++) {
                 CarPropertyEvent event = events.get(i);
@@ -1099,9 +1105,10 @@ public class CarPropertyService extends ICarProperty.Stub
                 for (CarPropertyServiceClient client : clients) {
                     List<CarPropertyEvent> eventsForClient = eventsToDispatch.get(client);
                     if (eventsForClient == null) {
-                        eventsToDispatch.put(client, new ArrayList<CarPropertyEvent>());
+                        eventsForClient = new ArrayList<>();
+                        eventsToDispatch.put(client, eventsForClient);
                     }
-                    eventsToDispatch.get(client).add(event);
+                    eventsForClient.add(event);
                 }
             }
         }
@@ -1113,9 +1120,11 @@ public class CarPropertyService extends ICarProperty.Stub
         // the callback, we would call callback on an unregistered client which should be ok because
         // 'onEvent' is an async oneway callback that might be delivered after unregistration
         // anyway.
-        for (CarPropertyServiceClient client : eventsToDispatch.keySet()) {
+        for (int i = 0; i < eventsToDispatch.size(); i++) {
+            CarPropertyServiceClient client = eventsToDispatch.keyAt(i);
+            List<CarPropertyEvent> eventsForClient = eventsToDispatch.valueAt(i);
             try {
-                client.onEvent(eventsToDispatch.get(client));
+                client.onEvent(eventsForClient);
             } catch (RemoteException ex) {
                 // If we cannot send a record, it's likely the connection snapped. Let binder
                 // death handle the situation.
@@ -1128,15 +1137,16 @@ public class CarPropertyService extends ICarProperty.Stub
     public void onPropertySetError(int property, int areaId, int errorCode) {
         CarPropertyServiceClient lastOperatedClient = null;
         synchronized (mLock) {
-            if (mSetOpClientByAreaIdByPropId.get(property) != null
-                    && mSetOpClientByAreaIdByPropId.get(property).get(areaId) != null) {
-                lastOperatedClient = mSetOpClientByAreaIdByPropId.get(property).get(areaId);
-            } else {
+            SparseArray<CarPropertyServiceClient> areaIdToClient =
+                    mSetOpClientByAreaIdByPropId.get(property);
+            if (areaIdToClient != null) {
+                lastOperatedClient = areaIdToClient.get(areaId);
+            }
+            if (lastOperatedClient == null) {
                 Slogf.e(TAG, "Can not find the client changed property ID: "
                         + VehiclePropertyIds.toString(property) + " in areaId: " + toAreaIdString(
                         property, areaId));
             }
-
         }
         if (lastOperatedClient != null) {
             try {
@@ -1160,41 +1170,40 @@ public class CarPropertyService extends ICarProperty.Stub
         Preconditions.checkArgument(timeoutInMs > 0, "timeoutInMs must be a positive number");
     }
 
-    /**
-     * Gets CarPropertyValues asynchronously.
-     */
+    /** Gets CarPropertyValues asynchronously. */
     @Override
-    public void getPropertiesAsync(
+    public ICancellationSignal getPropertiesAsync(
             AsyncPropertyServiceRequestList getPropertyServiceRequestsParcelable,
-            IAsyncPropertyResultCallback asyncPropertyResultCallback, long timeoutInMs) {
+            IAsyncPropertyResultCallback asyncPropertyResultCallback,
+            long timeoutInMs) {
         validateGetSetAsyncParameters(getPropertyServiceRequestsParcelable,
                 asyncPropertyResultCallback, timeoutInMs);
         long currentTime = System.currentTimeMillis();
         List<AsyncPropertyServiceRequest> getPropertyServiceRequests =
                 getPropertyServiceRequestsParcelable.getList();
         for (int i = 0; i < getPropertyServiceRequests.size(); i++) {
-            validateGetParameters(getPropertyServiceRequests.get(i).getPropertyId(),
-                    getPropertyServiceRequests.get(i).getAreaId());
+            validateGetAsyncParameters(getPropertyServiceRequests.get(i));
         }
-        mPropertyHalService.getCarPropertyValuesAsync(
-                getPropertyServiceRequests,
-                asyncPropertyResultCallback,
-                timeoutInMs,
-                currentTime,
-                canReadVendorErrorCode());
+        ICancellationSignal cancellationSignal =
+                mPropertyHalService.getCarPropertyValuesAsync(
+                        getPropertyServiceRequests,
+                        asyncPropertyResultCallback,
+                        timeoutInMs,
+                        currentTime,
+                        canReadVendorErrorCode());
         if (DBG) {
             Slogf.d(TAG, "Latency of getPropertyAsync is: %f", (float) (System
                     .currentTimeMillis() - currentTime));
         }
         mGetAsyncLatencyHistogram.logSample((float) (System.currentTimeMillis() - currentTime));
+        return cancellationSignal;
     }
 
-    /**
-     * Sets CarPropertyValues asynchronously.
-     */
+    /** Sets CarPropertyValues asynchronously. */
     @SuppressWarnings("FormatString")
     @Override
-    public void setPropertiesAsync(AsyncPropertyServiceRequestList setPropertyServiceRequests,
+    public ICancellationSignal setPropertiesAsync(
+            AsyncPropertyServiceRequestList setPropertyServiceRequests,
             IAsyncPropertyResultCallback asyncPropertyResultCallback,
             long timeoutInMs) {
         validateGetSetAsyncParameters(setPropertyServiceRequests, asyncPropertyResultCallback,
@@ -1223,29 +1232,31 @@ public class CarPropertyService extends ICarProperty.Stub
             }
             validateSetParameters(carPropertyValueToSet);
             if (request.isWaitForPropertyUpdate()) {
-                if (NOT_ALLOWED_WAIT_FOR_UPDATE_PROPERTIES.contains(propertyId)) {
+                if (ArrayUtils.contains(NOT_ALLOWED_WAIT_FOR_UPDATE_PROPERTIES, propertyId)) {
                     throw new IllegalArgumentException("Property: "
                             + propertyName + " must set waitForPropertyUpdate to false");
                 }
                 validateGetParameters(propertyId, areaId);
             }
         }
-        mPropertyHalService.setCarPropertyValuesAsync(
-                setPropertyServiceRequestList,
-                asyncPropertyResultCallback,
-                timeoutInMs,
-                currentTime,
-                canReadVendorErrorCode());
+        ICancellationSignal cancellationSignal =
+                mPropertyHalService.setCarPropertyValuesAsync(
+                        setPropertyServiceRequestList,
+                        asyncPropertyResultCallback,
+                        timeoutInMs,
+                        currentTime,
+                        canReadVendorErrorCode());
         if (DBG) {
             Slogf.d(TAG, "Latency of setPropertyAsync is: %f", (float) (System
                     .currentTimeMillis() - currentTime));
         }
         mSetAsyncLatencyHistogram.logSample((float) (System.currentTimeMillis() - currentTime));
+        return cancellationSignal;
     }
 
     @Override
     public int[] getSupportedNoReadPermPropIds(int[] propertyIds) {
-        List<Integer> noReadPermPropertyIds = new ArrayList<>();
+        IntArray noReadPermPropertyIds = new IntArray(propertyIds.length);
         for (int propertyId : propertyIds) {
             if (getCarPropertyConfig(propertyId) == null) {
                 // Not supported
@@ -1255,7 +1266,7 @@ public class CarPropertyService extends ICarProperty.Stub
                 noReadPermPropertyIds.add(propertyId);
             }
         }
-        return ArrayUtils.convertToIntArray(noReadPermPropertyIds);
+        return noReadPermPropertyIds.toArray();
     }
 
     @Override
@@ -1263,16 +1274,6 @@ public class CarPropertyService extends ICarProperty.Stub
         return getCarPropertyConfig(propertyId) != null
                 && mPropertyHalService.isWritable(mContext, propertyId)
                 && !mPropertyHalService.isReadable(mContext, propertyId);
-    }
-
-    /**
-     * Cancel on-going async requests.
-     *
-     * @param serviceRequestIds A list of async get/set property request IDs.
-     */
-    @Override
-    public void cancelRequests(int[] serviceRequestIds) {
-        mPropertyHalService.cancelRequests(serviceRequestIds);
     }
 
     /**
@@ -1471,11 +1472,7 @@ public class CarPropertyService extends ICarProperty.Stub
 
     @Nullable
     private CarPropertyConfig<?> getCarPropertyConfig(int propertyId) {
-        CarPropertyConfig<?> carPropertyConfig;
-        synchronized (mLock) {
-            carPropertyConfig = mPropertyIdToCarPropertyConfig.get(propertyId);
-        }
-        return carPropertyConfig;
+        return mPropertyIdToCarPropertyConfig.get().get(propertyId);
     }
 
     private void assertReadPermissionGranted(int propertyId) {
@@ -1518,6 +1515,14 @@ public class CarPropertyService extends ICarProperty.Stub
         assertReadPermissionGranted(propertyId);
     }
 
+    private void validateGetAsyncParameters(AsyncPropertyServiceRequest request) {
+        requireNonNull(request, "AsyncPropertyServiceRequest must not be null");
+        Preconditions.checkArgument(
+                request.getCarPropertyValue() == null,
+                "CarPropertyValue must be null for GET request");
+        validateGetParameters(request.getPropertyId(), request.getAreaId());
+    }
+
     private void validateSetParameters(CarPropertyValue<?> carPropertyValue) {
         requireNonNull(carPropertyValue);
         int propertyId = carPropertyValue.getPropertyId();
@@ -1555,15 +1560,20 @@ public class CarPropertyService extends ICarProperty.Stub
 
         validateValueRange(carPropertyValue, carPropertyConfig);
 
-        if (PROPERTY_ID_TO_UNWRITABLE_STATES.contains(carPropertyConfig.getPropertyId())) {
-            Preconditions.checkArgument(!(PROPERTY_ID_TO_UNWRITABLE_STATES
-                            .get(carPropertyConfig.getPropertyId()).contains(valueToSet)),
-                    "setProperty: value to set: %s must not be an unwritable state value. - "
-                            + "property ID: %s area ID: %s unwritable states: %s",
-                    valueToSet,
-                    VehiclePropertyIds.toString(carPropertyConfig.getPropertyId()),
-                    toAreaIdString(carPropertyConfig.getPropertyId(), areaId),
-                    PROPERTY_ID_TO_UNWRITABLE_STATES.get(carPropertyConfig.getPropertyId()));
+        int[] unwritableStates =
+                PROPERTY_ID_TO_UNWRITABLE_STATES.get(carPropertyConfig.getPropertyId());
+        if (unwritableStates != null && valueToSet instanceof Integer) {
+            if (ArrayUtils.contains(unwritableStates, (int) valueToSet)) {
+                throw new IllegalArgumentException(
+                        "setProperty: value to set: "
+                                + valueToSet
+                                + " must not be an unwritable state value. - property ID: "
+                                + VehiclePropertyIds.toString(carPropertyConfig.getPropertyId())
+                                + " area ID: "
+                                + toAreaIdString(carPropertyConfig.getPropertyId(), areaId)
+                                + " unwritable states: "
+                                + Arrays.toString(unwritableStates));
+            }
         }
     }
 

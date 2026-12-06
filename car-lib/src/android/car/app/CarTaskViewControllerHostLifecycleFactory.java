@@ -16,6 +16,7 @@
 
 package android.car.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -25,9 +26,8 @@ import android.os.Bundle;
 
 /**
  * A factory to create instances of the {@link CarTaskViewControllerHostLifecycle}.
- *
- * @hide
  */
+@Hide
 public final class CarTaskViewControllerHostLifecycleFactory {
     private CarTaskViewControllerHostLifecycleFactory() {
     }

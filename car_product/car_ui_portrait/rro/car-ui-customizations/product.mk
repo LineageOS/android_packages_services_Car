@@ -27,7 +27,6 @@ PRODUCT_PACKAGES += \
     generated_caruiportrait_customization-com-android-car-radio \
     generated_caruiportrait_customization-com-android-car-calendar \
     generated_caruiportrait_customization-com-android-car-systemupdater \
-    generated_caruiportrait_customization-com-android-car-dialer \
     generated_caruiportrait_customization-com-android-car-linkviewer \
     generated_caruiportrait_customization-com-android-car-settings \
     generated_caruiportrait_customization-com-android-car-voicecontrol \

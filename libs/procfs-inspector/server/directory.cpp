@@ -16,8 +16,6 @@
 
 #include "directory.h"
 
-#include <android-base/stringprintf.h>
-
 procfsinspector::Directory::Directory(const char* path) {
     if (path && path[0]) {
         mPath.assign(path);

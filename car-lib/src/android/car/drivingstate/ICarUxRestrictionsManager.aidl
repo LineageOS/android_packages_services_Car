@@ -28,17 +28,25 @@ import android.car.drivingstate.ICarUxRestrictionsChangeListener;
  * @hide
  */
 interface ICarUxRestrictionsManager {
-    void registerUxRestrictionsChangeListener(in ICarUxRestrictionsChangeListener listener, int displayId) = 0;
+    void registerUxRestrictionsChangeListener(
+            in ICarUxRestrictionsChangeListener listener, int displayId) = 0;
     void unregisterUxRestrictionsChangeListener(in ICarUxRestrictionsChangeListener listener) = 1;
     CarUxRestrictions getCurrentUxRestrictions(int displayId) = 2;
-    boolean saveUxRestrictionsConfigurationForNextBoot(in List<CarUxRestrictionsConfiguration> configs) = 3;
+    boolean saveUxRestrictionsConfigurationForNextBoot(
+            in List<CarUxRestrictionsConfiguration> configs) = 3;
     List<CarUxRestrictionsConfiguration> getStagedConfigs() = 4;
     List<CarUxRestrictionsConfiguration> getConfigs() = 5;
     // 6 removed. Do not use - boolean setRestrictionMode(int mode) = 6;
     // 7 removed. Do not use - int getRestrictionMode() = 7;
-    // 8 removed. void reportVirtualDisplayToPhysicalDisplay(in ICarUxRestrictionsChangeListener client,
+    // 8 removed. void reportVirtualDisplayToPhysicalDisplay(
+    //                    in ICarUxRestrictionsChangeListener client,
     //                    int virtualDisplayId, int physicalDisplayId) = 8;
     // 9 removed. int getMappedPhysicalDisplayOfVirtualDisplay(int displayId) = 9;
     boolean setRestrictionMode(String mode) = 10;
     String getRestrictionMode() = 11;
+    void registerUxRestrictionsChangeListenerForTask(
+            in ICarUxRestrictionsChangeListener listener, int taskId) = 12;
+    CarUxRestrictions getCurrentUxRestrictionsForTask(int taskId) = 13;
+    void updateRootTaskUxRestrictionsConfigurations(
+            in IBinder token, in List<CarUxRestrictionsConfiguration> configs) = 14;
 }

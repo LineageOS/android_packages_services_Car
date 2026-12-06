@@ -119,7 +119,7 @@ void PackageInfoResolver::terminate() {
 }
 
 Result<void> PackageInfoResolver::initWatchdogServiceHelper(
-        const sp<WatchdogServiceHelperInterface>& watchdogServiceHelper) {
+        const std::shared_ptr<WatchdogServiceHelperInterface>& watchdogServiceHelper) {
     std::unique_lock writeLock(mRWMutex);
     if (watchdogServiceHelper == nullptr) {
         return Error() << "Must provide a non-null watchdog service helper instance";

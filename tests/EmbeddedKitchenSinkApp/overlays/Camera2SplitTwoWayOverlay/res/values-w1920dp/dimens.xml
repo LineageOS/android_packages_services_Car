@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="kitchensink_panel_top_offset">@*android:dimen/status_bar_height</dimen>
+    <dimen name="kitchensink_panel_bottom_offset">@*android:dimen/navigation_bar_height</dimen>
+</resources>

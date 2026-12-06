@@ -15,6 +15,7 @@
  */
 package android.car.util.concurrent;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.concurrent.ExecutionException;
@@ -25,9 +26,8 @@ import java.util.function.BiConsumer;
 
 /**
  * Implements {@link AsyncFuture} by wrapping a {@link AndroidFuture}.
- *
- * @hide
  */
+@Hide
 public final class AndroidAsyncFuture<T> implements AsyncFuture<T> {
 
     @NonNull

@@ -48,5 +48,7 @@
         <permission name="android.car.permission.CONTROL_CAR_APP_LAUNCH"/>
         <!-- used for checking media notifications -->
         <permission name="android.permission.ACCESS_NOTIFICATIONS"/>
+        <!-- used for updating root task UX restrictions -->
+        <permission name="android.car.permission.CAR_UX_RESTRICTIONS_CONFIGURATION"/>
     </privapp-permissions>
 </permissions>

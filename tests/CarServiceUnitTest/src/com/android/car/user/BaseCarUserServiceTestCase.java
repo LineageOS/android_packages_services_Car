@@ -284,7 +284,7 @@ abstract class BaseCarUserServiceTestCase extends AbstractExtendedMockitoTestCas
 
     @Before
     public void setupHandlerThread() {
-        mHandlerThread = CarServiceUtils.getHandlerThread(mHandlerThreadName);
+        mHandlerThread = CarServiceUtils.acquireHandlerThread(mHandlerThreadName);
         mHandler = new Handler(mHandlerThread.getLooper());
     }
 
@@ -318,13 +318,17 @@ abstract class BaseCarUserServiceTestCase extends AbstractExtendedMockitoTestCas
         wrapper.setCarServiceHelper(mICarServiceHelper);
 
         CarLocalServices.addService(CarActivityService.class, mCarActivityService);
+        mockPermissionsForIsSlimProfile(true);
     }
 
     @Before
     public void setUpUsers() {
         mAdminUser = expectAdminUserExists(mMockedUserHandleHelper, 100);
         mAnotherAdminUser = expectAdminUserExists(mMockedUserHandleHelper, 108);
-        mGuestUser = expectGuestUserExists(mMockedUserHandleHelper, 111, /* isEphemeral= */ false);
+        // We mock mGuestUser as ephemeral to ensure regular guest user switches do not get blocked
+        // by the safety check that blocks user switches to slim profiles which are modeled as
+        // non-ephemeral guest users with additional UserProperties.
+        mGuestUser = expectGuestUserExists(mMockedUserHandleHelper, 111, /* isEphemeral= */ true);
         mRegularUser = expectRegularUserExists(mMockedUserHandleHelper, 222);
         mAnotherRegularUser = expectRegularUserExists(mMockedUserHandleHelper, 333);
 
@@ -637,10 +641,17 @@ abstract class BaseCarUserServiceTestCase extends AbstractExtendedMockitoTestCas
         private boolean mSwitchGuestUserBeforeGoingSleep = false;
         private String mDriverHomeComponent = FAKE_DRIVER_HOME_COMPONENT;
         private String mPassengerHomeComponent = FAKE_PASSENGER_HOME_COMPONENT;
+        private String mStubHomeComponent = "";
         private String[] mOccupantRROMap = new String[0];
+        private boolean mIsUsingAutoTaskStackWindowing = false;
 
         protected TestCarUserServiceBuilder setSwitchGuestUserBeforeGoingSleep(boolean enabled) {
             mSwitchGuestUserBeforeGoingSleep = enabled;
+            return this;
+        }
+
+        protected TestCarUserServiceBuilder setIsUsingAutoTaskStackWindowing(boolean enabled) {
+            mIsUsingAutoTaskStackWindowing = enabled;
             return this;
         }
 
@@ -654,6 +665,11 @@ abstract class BaseCarUserServiceTestCase extends AbstractExtendedMockitoTestCas
             return this;
         }
 
+        protected TestCarUserServiceBuilder setStubHomeComponent(@NonNull String component) {
+            mStubHomeComponent = component;
+            return this;
+        }
+
         protected TestCarUserServiceBuilder setOccupantRROMap(@NonNull String[] mapString) {
             mOccupantRROMap = mapString;
             return this;
@@ -663,6 +679,10 @@ abstract class BaseCarUserServiceTestCase extends AbstractExtendedMockitoTestCas
             when(mMockedResources
                     .getBoolean(com.android.car.R.bool.config_switchGuestUserBeforeGoingSleep))
                     .thenReturn(mSwitchGuestUserBeforeGoingSleep);
+
+            when(mMockedResources
+                    .getBoolean(com.android.car.R.bool.config_isUsingAutoTaskStackWindowing))
+                    .thenReturn(mIsUsingAutoTaskStackWindowing);
 
             when(mMockedResources
                     .getString(com.android.car.R.string.config_userPickerActivity))
@@ -679,6 +699,10 @@ abstract class BaseCarUserServiceTestCase extends AbstractExtendedMockitoTestCas
             when(mMockedResources
                     .getString(com.android.car.R.string.config_passengerHomeComponent))
                     .thenReturn(mPassengerHomeComponent);
+
+            when(mMockedResources
+                    .getString(com.android.car.R.string.config_stubHomeComponent))
+                    .thenReturn(mStubHomeComponent);
 
             when(mMockedResources
                     .getStringArray(com.android.car.R.array.config_occupantZoneIdToRROMap))
@@ -963,6 +987,20 @@ abstract class BaseCarUserServiceTestCase extends AbstractExtendedMockitoTestCas
                 anyInt(), anyInt(), eq(true)));
     }
 
+    protected void mockPermissionsForIsSlimProfile(boolean granted) {
+        int result = granted ? android.content.pm.PackageManager.PERMISSION_GRANTED
+                : android.content.pm.PackageManager.PERMISSION_DENIED;
+        doReturn(result).when(() -> ActivityManagerHelper.checkComponentPermission(
+                eq(android.Manifest.permission.MANAGE_USERS),
+                anyInt(), anyInt(), eq(true)));
+        doReturn(result).when(() -> ActivityManagerHelper.checkComponentPermission(
+                eq(android.Manifest.permission.QUERY_USERS),
+                anyInt(), anyInt(), eq(true)));
+        doReturn(result).when(() -> ActivityManagerHelper.checkComponentPermission(
+                eq(android.Manifest.permission.INTERACT_ACROSS_USERS),
+                anyInt(), anyInt(), eq(true)));
+    }
+
     protected void mockCarOccupantZoneServiceGetUserForDisplay(int displayId,
             @UserIdInt int userId) {
         when(mCarOccupantZoneService.getUserForDisplayId(displayId)).thenReturn(userId);
@@ -1192,6 +1230,16 @@ abstract class BaseCarUserServiceTestCase extends AbstractExtendedMockitoTestCas
     protected void sendUserSwitchingEvent(@UserIdInt int fromUserId, @UserIdInt int toUserId) {
         sendUserLifecycleEvent(fromUserId, toUserId,
                 CarUserManager.USER_LIFECYCLE_EVENT_TYPE_SWITCHING);
+    }
+
+    protected void sendUserStoppingEvent(@UserIdInt int userId) {
+        sendUserLifecycleEvent(/* fromUserId= */ 0, userId,
+                CarUserManager.USER_LIFECYCLE_EVENT_TYPE_STOPPING);
+    }
+
+    protected void sendUserStoppedEvent(@UserIdInt int userId) {
+        sendUserLifecycleEvent(/* fromUserId= */ 0, userId,
+                CarUserManager.USER_LIFECYCLE_EVENT_TYPE_STOPPED);
     }
 
     @NonNull

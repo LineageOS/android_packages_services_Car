@@ -115,7 +115,7 @@ public class WatchdogProcessHandlerUnitTest extends AbstractExtendedMockitoTestC
 
     @Before
     public void setUp() throws Exception {
-        mHandlerThread = CarServiceUtils.getHandlerThread(CAR_WATCHDOG_SERVICE_NAME);
+        mHandlerThread = CarServiceUtils.acquireHandlerThread(CAR_WATCHDOG_SERVICE_NAME);
         mHandler = new Handler(mHandlerThread.getLooper());
 
         mockPackageManager();

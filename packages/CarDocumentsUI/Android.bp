@@ -22,7 +22,7 @@ android_app {
     ],
     manifest: "AndroidManifest.xml",
     required: ["allowed_privapp_com.android.car.documentsui"],
-    resource_dirs: [],
+    resource_dirs: ["res"],
     static_libs: [
         "DocumentsUI-lib",
         "DocumentsUIManifestLib",

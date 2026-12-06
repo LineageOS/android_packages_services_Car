@@ -16,6 +16,7 @@
 
 package android.car.occupantawareness;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.car.Car;
@@ -39,9 +40,8 @@ import java.lang.ref.WeakReference;
  *
  * <p>Supported detections include: presence detection, {@link GazeDetection} and {@link
  * DriverMonitoringDetection}.
- *
- * @hide
  */
+@Hide
 @RequiredFeature(Car.OCCUPANT_AWARENESS_SERVICE)
 public class OccupantAwarenessManager extends CarManagerBase {
     private static final String TAG = "OAS.Manager";
@@ -62,7 +62,7 @@ public class OccupantAwarenessManager extends CarManagerBase {
     @GuardedBy("mLock")
     private ChangeListenerToService mListenerToService;
 
-    /** @hide */
+    @Hide
     public OccupantAwarenessManager(Car car, IBinder service) {
         super(car);
         mOccupantAwarenessService =
@@ -71,7 +71,7 @@ public class OccupantAwarenessManager extends CarManagerBase {
         mEventCallbackHandler = new EventCallbackHandler(this, getEventHandler().getLooper());
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         synchronized (mLock) {

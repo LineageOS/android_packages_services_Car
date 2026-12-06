@@ -16,7 +16,7 @@
 
 package com.android.car.vms;
 
-import static org.junit.Assert.assertEquals;
+import static com.google.common.truth.Truth.assertThat;
 
 import android.car.vms.VmsLayer;
 import android.hardware.automotive.vehicle.VmsBaseMessageIntegerValuesIndex;
@@ -32,7 +32,6 @@ import org.junit.runner.RunWith;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
@@ -77,12 +76,12 @@ public class VmsHalServiceSubscriptionEventTest extends MockedVmsTestBase {
 
         // Validate response.
         int[] v = getMockHalClient().receiveMessage().value.int32Values;
-        assertEquals(VmsMessageType.SUBSCRIPTIONS_RESPONSE,
-                v[VmsBaseMessageIntegerValuesIndex.MESSAGE_TYPE]);
-        assertEquals(sequenceNumber,
-                v[VmsSubscriptionsStateIntegerValuesIndex.SEQUENCE_NUMBER]);
-        assertEquals(layers.size(),
-                v[VmsSubscriptionsStateIntegerValuesIndex.NUMBER_OF_LAYERS]);
+        assertThat(v[VmsBaseMessageIntegerValuesIndex.MESSAGE_TYPE])
+                .isEqualTo(VmsMessageType.SUBSCRIPTIONS_RESPONSE);
+        assertThat(v[VmsSubscriptionsStateIntegerValuesIndex.SEQUENCE_NUMBER])
+                .isEqualTo(sequenceNumber);
+        assertThat(v[VmsSubscriptionsStateIntegerValuesIndex.NUMBER_OF_LAYERS])
+                .isEqualTo(layers.size());
         List<VmsLayer> receivedLayers = new ArrayList<>();
         int start = VmsSubscriptionsStateIntegerValuesIndex.SUBSCRIPTIONS_START;
         int end = VmsSubscriptionsStateIntegerValuesIndex.SUBSCRIPTIONS_START + 3 * layers.size();
@@ -92,7 +91,7 @@ public class VmsHalServiceSubscriptionEventTest extends MockedVmsTestBase {
             int version = v[start++];
             receivedLayers.add(new VmsLayer(type, subtype, version));
         }
-        assertEquals(new HashSet<>(layers), new HashSet<>(receivedLayers));
+        assertThat(receivedLayers).containsExactlyElementsIn(layers);
     }
 
     /**
@@ -109,11 +108,11 @@ public class VmsHalServiceSubscriptionEventTest extends MockedVmsTestBase {
 
         // Validate response.
         int[] v = getMockHalClient().receiveMessage().value.int32Values;
-        assertEquals(VmsMessageType.SUBSCRIPTIONS_CHANGE,
-                v[VmsBaseMessageIntegerValuesIndex.MESSAGE_TYPE]);
-        assertEquals(sequenceNumber,
-                v[VmsSubscriptionsStateIntegerValuesIndex.SEQUENCE_NUMBER]);
-        assertEquals(sequenceNumber,
-                v[VmsSubscriptionsStateIntegerValuesIndex.NUMBER_OF_LAYERS]);
+        assertThat(v[VmsBaseMessageIntegerValuesIndex.MESSAGE_TYPE])
+                .isEqualTo(VmsMessageType.SUBSCRIPTIONS_CHANGE);
+        assertThat(v[VmsSubscriptionsStateIntegerValuesIndex.SEQUENCE_NUMBER])
+                .isEqualTo(sequenceNumber);
+        assertThat(v[VmsSubscriptionsStateIntegerValuesIndex.NUMBER_OF_LAYERS])
+                .isEqualTo(sequenceNumber);
     }
 }

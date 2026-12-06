@@ -38,7 +38,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/perfetto_control_panel_title"
-                android:textSize="20sp"
+                android:textAppearance="?attr/oemTextAppearanceTitleMedium"
                 android:textStyle="bold" />
 
             <!-- Tip banner for auto-pushing Perfetto config -->
@@ -46,8 +46,8 @@
                 android:id="@+id/tip_banner"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="#FFD700"
-                android:textColor="#000000"
+                android:background="?attr/oemColorSurfaceContainer"
+                android:textColor="?attr/oemColorOnSurface"
                 android:padding="8dp"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
@@ -123,10 +123,10 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:background="#292520"
+                android:background="?attr/oemColorSurface"
                 android:padding="8dp"
                 android:text="@string/perfetto_status_idle"
-                android:textSize="16sp" />
+                android:textAppearance="?attr/oemTextAppearanceBodyLarge" />
 
         </LinearLayout>
     </ScrollView>
@@ -141,7 +141,7 @@
         android:layout_margin="16dp"
         android:src="@drawable/ic_scroll_to_top"
         android:background="@drawable/fab_background"
-        android:tint="@color/car_teal_700"
+        android:tint="?android:attr/colorAccent"
         android:visibility="gone"
         android:clickable="true"
         android:focusable="true"

@@ -15,11 +15,16 @@
   ~ limitations under the License.
   -->
 
-<resources>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Content description strings for system bar icons. Strings should be added for all drawables
          to enable Talkback for accessibility. -->
     <string name="system_bar_passenger_home_label">Home Screen</string>
     <string name="system_bar_control_center_label">Control Center</string>
     <!-- System bar contentDescription for Notifications-->
     <string name="system_bar_notifications_label">Notifications</string>
+    <string name="hvac_off">OFF</string>
+
+    <string name="config_homeComponentName" android:featureFlag="!com.android.wm.shell.automotive.enable_mumd_car_wm_shell" translatable="false">com.android.car.carlauncher/.CarLauncher</string>
+    <string name="config_homeComponentName" android:featureFlag="com.android.wm.shell.automotive.enable_mumd_car_wm_shell" translatable="false"></string>
+    <string name="config_homePanelVisibilities" translatable="false">-passenger_app_panel;-assistant_panel;-suw_panel;passenger_home_panel</string>
 </resources>

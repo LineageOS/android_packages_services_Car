@@ -22,7 +22,6 @@
 
 #include <android-base/file.h>
 #include <android-base/properties.h>
-#include <android-base/stringprintf.h>
 #include <android-base/strings.h>
 
 #include <sys/epoll.h>
@@ -43,7 +42,7 @@ using ::android::base::GetProperty;
 using ::android::base::ReadFileToString;
 using ::android::base::Result;
 using ::android::base::SetProperty;
-using ::android::base::StringPrintf;
+using ::android::base::StrCat;
 using ::android::base::Trim;
 using ::android::base::unique_fd;
 using ::android::base::WriteStringToFd;
@@ -148,8 +147,7 @@ ScopedAStatus SilentModeHandler::setSilentMode(const std::string& silentMode) {
     if (kSilentModeToType.count(silentMode) == 0) {
         return ScopedAStatus::
                 fromExceptionCodeWithMessage(EX_ILLEGAL_ARGUMENT,
-                                             StringPrintf("Unsupported Silent Mode(%s)",
-                                                          silentMode.c_str())
+                                             StrCat("Unsupported Silent Mode(", silentMode, ")")
                                                      .c_str());
     }
     int32_t silentModeType = kSilentModeToType.at(silentMode);
@@ -169,22 +167,16 @@ ScopedAStatus SilentModeHandler::setSilentMode(const std::string& silentMode) {
 
 Result<void> SilentModeHandler::dump(int fd, const Vector<String16>& /*args*/) {
     const char* indent = "  ";
-    WriteStringToFd(StringPrintf("%sHW state filename: %s\n", indent,
-                                 mSilentModeHwStateFilename.c_str()),
+    WriteStringToFd(StrCat(indent, "HW state filename: ", mSilentModeHwStateFilename, "\n"), fd);
+    WriteStringToFd(StrCat(indent, "Kernel state filename: ", mKernelSilentModeFilename, "\n"), fd);
+    WriteStringToFd(StrCat(indent, "Monitoring HW state: ", mIsMonitoring ? "true" : "false", "\n"),
                     fd);
-    WriteStringToFd(StringPrintf("%sKernel state filename: %s\n", indent,
-                                 mKernelSilentModeFilename.c_str()),
-                    fd);
-    WriteStringToFd(StringPrintf("%sMonitoring HW state: %s\n", indent,
-                                 mIsMonitoring ? "true" : "false"),
-                    fd);
-    WriteStringToFd(StringPrintf("%sForced silent mode: %s\n", indent,
-                                 mForcedMode ? "true" : "false"),
+    WriteStringToFd(StrCat(indent, "Forced silent mode: ", mForcedMode ? "true" : "false", "\n"),
                     fd);
     if (mIsMonitoring) {
         Mutex::Autolock lock(mMutex);
-        WriteStringToFd(StringPrintf("%sSilent mode by HW state: %s\n", indent,
-                                     mSilentModeByHwState ? "silent" : "non-silent"),
+        WriteStringToFd(StrCat(indent, "Silent mode by HW state: ",
+                               mSilentModeByHwState ? "silent" : "non-silent", "\n"),
                         fd);
     }
     return {};

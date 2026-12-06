@@ -15,6 +15,7 @@
  */
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -56,7 +57,7 @@ public final class FuelType {
      */
     public static final int OTHER = 12;
 
-    /** @hide */
+    @Hide
     @IntDef({
         UNKNOWN,
         UNLEADED,

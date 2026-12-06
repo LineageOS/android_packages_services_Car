@@ -17,10 +17,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.android.systemui.rro.scalableUI.disabled">
     <application android:hasCode="false" />
-    <!-- priority need to be higher than all CarSystemUIRRO -->
+    <!-- priority needs to be higher than other System UI RROs (e.g., Passenger RRO is 205) -->
     <overlay
         android:targetPackage="com.android.systemui"
         android:isStatic="true"
         android:category="com.android.systemui.car.dewd"
-        android:priority="210" />
+        android:priority="210"
+        android:requiredSystemPropertyName="ro.boot.car.dewd.config"
+        android:requiredSystemPropertyValue="dewd_disabled"
+         />
 </manifest>

@@ -18,6 +18,7 @@ package android.car.watchdog;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,8 +37,6 @@ import java.util.Map;
 
 /**
  * Resource overuse configuration for a component.
- *
- * @hide
  */
 @SystemApi
 @DataClass(genToString = true, genBuilder = true, genHiddenConstDefs = true)
@@ -136,7 +135,7 @@ public final class ResourceOveruseConfiguration implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "COMPONENT_TYPE_", value = {
         COMPONENT_TYPE_SYSTEM,
         COMPONENT_TYPE_VENDOR,
@@ -146,7 +145,7 @@ public final class ResourceOveruseConfiguration implements Parcelable {
     @DataClass.Generated.Member
     public @interface ComponentType {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String componentTypeToString(@ComponentType int value) {
         switch (value) {
@@ -160,7 +159,7 @@ public final class ResourceOveruseConfiguration implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @StringDef(prefix = "APPLICATION_CATEGORY_TYPE_", value = {
         APPLICATION_CATEGORY_TYPE_MAPS,
         APPLICATION_CATEGORY_TYPE_MEDIA
@@ -299,7 +298,7 @@ public final class ResourceOveruseConfiguration implements Parcelable {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ ResourceOveruseConfiguration(@NonNull android.os.Parcel in) {

@@ -18,6 +18,7 @@ package android.car.cluster;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DEPRECATED_CODE;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.car.Car;
 import android.car.CarManagerBase;
@@ -34,17 +35,14 @@ import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
  * {@link android.car.CarAppFocusManager#APP_FOCUS_TYPE_NAVIGATION} instead.
  * InstrumentClusterService will automatically launch a "android.car.cluster.NAVIGATION" activity
  * from the package holding navigation focus.
- *
- * @hide
  */
 @Deprecated
 @SystemApi
 @ExcludeFromCodeCoverageGeneratedReport(reason = DEPRECATED_CODE)
 public class CarInstrumentClusterManager extends CarManagerBase {
+
     /**
      * @deprecated use {@link android.car.Car#CATEGORY_NAVIGATION} instead
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -56,8 +54,6 @@ public class CarInstrumentClusterManager extends CarManagerBase {
      * creation.
      *
      * @deprecated use {@link android.car.Car#CAR_EXTRA_CLUSTER_ACTIVITY_STATE} instead
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -68,8 +64,6 @@ public class CarInstrumentClusterManager extends CarManagerBase {
      * Starts activity in the instrument cluster.
      *
      * @deprecated see {@link CarInstrumentClusterManager} deprecation message
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -86,8 +80,6 @@ public class CarInstrumentClusterManager extends CarManagerBase {
      * @param callback instance of {@link Callback} class to receive events.
      *
      * @deprecated see {@link CarInstrumentClusterManager} deprecation message
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -101,8 +93,6 @@ public class CarInstrumentClusterManager extends CarManagerBase {
      * @param callback previously registered callback
      *
      * @deprecated see {@link CarInstrumentClusterManager} deprecation message
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -110,7 +100,7 @@ public class CarInstrumentClusterManager extends CarManagerBase {
         // No-op
     }
 
-    /** @hide */
+    @Hide
     public CarInstrumentClusterManager(Car car, IBinder unusedService) {
         super(car);
         // No-op
@@ -119,8 +109,6 @@ public class CarInstrumentClusterManager extends CarManagerBase {
     /**
      * @deprecated activity state is not longer being reported. See
      * {@link CarInstrumentClusterManager} deprecation message for more details.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -134,7 +122,7 @@ public class CarInstrumentClusterManager extends CarManagerBase {
         void onClusterActivityStateChanged(String category, Bundle clusterActivityState);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
     }

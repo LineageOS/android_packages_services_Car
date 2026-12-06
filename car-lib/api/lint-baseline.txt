@@ -1979,3 +1979,37 @@ VisiblySynchronized: android.car.CarAppFocusManager#removeFocusListener(android.
     Internal locks must not be exposed (synchronizing on this or class is still externally observable): method android.car.CarAppFocusManager.removeFocusListener(android.car.CarAppFocusManager.OnAppFocusChangedListener,int)
 VisiblySynchronized: android.car.CarAppFocusManager#requestAppFocus(int, android.car.CarAppFocusManager.OnAppFocusOwnershipCallback):
     Internal locks must not be exposed (synchronizing on this or class is still externally observable): method android.car.CarAppFocusManager.requestAppFocus(int,android.car.CarAppFocusManager.OnAppFocusOwnershipCallback)
+UnflaggedApi: android.car.Car#SENSOR_SERVICE:
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: field android.car.Car.SENSOR_SERVICE
+UnflaggedApi: android.car.Car#CONNECTION_TYPE_EMBEDDED:
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: field android.car.Car.CONNECTION_TYPE_EMBEDDED
+UnflaggedApi: android.car.Car#createCar(android.content.Context, android.content.ServiceConnection, android.os.Handler):
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: method android.car.Car.createCar(android.content.Context,android.content.ServiceConnection,android.os.Handler)
+UnflaggedApi: android.car.Car#createCar(android.content.Context, android.content.ServiceConnection):
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: method android.car.Car.createCar(android.content.Context,android.content.ServiceConnection)
+UnflaggedApi: android.car.Car#connect():
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: method android.car.Car.connect()
+UnflaggedApi: android.car.Car#getCarConnectionType():
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: method android.car.Car.getCarConnectionType()
+UnflaggedApi: android.car.CarAppFocusManager#APP_FOCUS_TYPE_VOICE_COMMAND:
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: field android.car.CarAppFocusManager.APP_FOCUS_TYPE_VOICE_COMMAND
+UnflaggedApi: android.car.CarInfoManager:
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: class android.car.CarInfoManager
+UnflaggedApi: android.car.CarInfoManager#getModelYear():
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: method android.car.CarInfoManager.getModelYear()
+UnflaggedApi: android.car.CarInfoManager#getVehicleId():
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: method android.car.CarInfoManager.getVehicleId()
+UnflaggedApi: android.car.CarNotConnectedException:
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: class android.car.CarNotConnectedException
+UnflaggedApi: android.car.CarNotConnectedException#CarNotConnectedException():
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: constructor android.car.CarNotConnectedException()
+UnflaggedApi: android.car.CarNotConnectedException#CarNotConnectedException(String):
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: constructor android.car.CarNotConnectedException(String)
+UnflaggedApi: android.car.CarNotConnectedException#CarNotConnectedException(String, Throwable):
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: constructor android.car.CarNotConnectedException(String,Throwable)
+UnflaggedApi: android.car.CarNotConnectedException#CarNotConnectedException(Exception):
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: constructor android.car.CarNotConnectedException(Exception)
+UnflaggedApi: android.car.hardware.CarSensorEvent:
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: class android.car.hardware.CarSensorEvent
+UnflaggedApi: android.car.hardware.CarSensorManager:
+    Changes from not deprecated to deprecated must be flagged with @FlaggedApi: class android.car.hardware.CarSensorManager

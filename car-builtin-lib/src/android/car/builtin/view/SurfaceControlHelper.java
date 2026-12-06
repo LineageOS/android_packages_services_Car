@@ -30,7 +30,6 @@ import android.view.WindowManagerGlobal;
 
 /**
  * Provides access to {@code android.view.SurfaceControl} calls.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class SurfaceControlHelper {

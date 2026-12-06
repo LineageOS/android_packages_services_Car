@@ -18,6 +18,8 @@ package com.android.car.bluetooth;
 
 import static android.car.settings.CarSettings.Secure.KEY_BLUETOOTH_DEVICES;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
@@ -46,7 +48,6 @@ import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.RequiresDevice;
 
 import org.junit.After;
-import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -157,7 +158,7 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
         mHandler = new Handler(Looper.getMainLooper());
 
         mDeviceManager = BluetoothDeviceManager.create(mMockContext);
-        Assert.assertTrue(mDeviceManager != null);
+        assertThat(mDeviceManager).isNotNull();
 
         mDeviceList = new ArrayList<BluetoothDevice>();
     }
@@ -240,14 +241,14 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
     }
 
     private void sendAdapterStateChanged(int newState) {
-        Assert.assertTrue(mMockContext != null);
+        assertThat(mMockContext).isNotNull();
         Intent intent = new Intent(BluetoothAdapter.ACTION_STATE_CHANGED);
         intent.putExtra(BluetoothAdapter.EXTRA_STATE, newState);
         mMockContext.sendBroadcast(intent);
     }
 
     private void sendBondStateChanged(BluetoothDevice device, int newState) {
-        Assert.assertTrue(mMockContext != null);
+        assertThat(mMockContext).isNotNull();
         Intent intent = new Intent(BluetoothDevice.ACTION_BOND_STATE_CHANGED);
         intent.putExtra(BluetoothDevice.EXTRA_DEVICE, device);
         intent.putExtra(BluetoothDevice.EXTRA_BOND_STATE, newState);
@@ -255,7 +256,7 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
     }
 
     private void sendConnectionStateChanged(String profile, BluetoothDevice device, int newState) {
-        Assert.assertTrue(mMockContext != null);
+        assertThat(mMockContext).isNotNull();
         Intent intent = new Intent(profile);
         intent.putExtra(BluetoothDevice.EXTRA_DEVICE, device);
         intent.putExtra(BluetoothProfile.EXTRA_STATE, newState);
@@ -263,21 +264,21 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
     }
 
     private void assertSettingsContains(String expected) {
-        Assert.assertTrue(expected != null);
+        assertThat(expected).isNotNull();
         String settings = getSettingsDeviceList();
         if (settings == null) settings = "";
-        Assert.assertEquals(expected, settings);
+        assertThat(settings).isEqualTo(expected);
     }
 
     private void assertDeviceList(List<String> expected) {
         List<BluetoothDevice> devices = mDeviceManager.getDeviceListSnapshot();
         ArrayList<BluetoothDevice> expectedDevices = makeDeviceList(expected);
-        Assert.assertTrue(devices != null);
-        Assert.assertEquals(expectedDevices.size(), devices.size());
+        assertThat(devices).isNotNull();
+        assertThat(devices.size()).isEqualTo(expectedDevices.size());
         for (int i = 0; i < expectedDevices.size(); i++) {
             BluetoothDevice expectedDevice = expectedDevices.get(i);
             BluetoothDevice device = devices.get(i);
-            Assert.assertEquals(expectedDevice.getAddress(), device.getAddress());
+            assertThat(device.getAddress()).isEqualTo(expectedDevice.getAddress());
         }
     }
 
@@ -559,7 +560,7 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
         for (int i = 0; i < mDeviceList.size(); i++) {
             BluetoothDevice device = mDeviceList.get(i);
             int priority = mDeviceManager.getDeviceConnectionPriority(device);
-            Assert.assertEquals(i, priority);
+            assertThat(priority).isEqualTo(i);
         }
     }
 
@@ -578,7 +579,7 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
         setPreconditionsAndStart(ADAPTER_STATE_ANY, EMPTY_SETTINGS_STRING, SMALL_DEVICE_LIST);
         BluetoothDevice deviceNotPresent = createDevice("10:20:30:40:50:60");
         int priority = mDeviceManager.getDeviceConnectionPriority(deviceNotPresent);
-        Assert.assertEquals(-1, priority);
+        assertThat(priority).isEqualTo(-1);
     }
 
     //--------------------------------------------------------------------------------------------//
@@ -609,46 +610,46 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
         // move middle device to front
         BluetoothDevice device = mDeviceList.get(1);
         mDeviceManager.setDeviceConnectionPriority(device, 0);
-        Assert.assertEquals(0, mDeviceManager.getDeviceConnectionPriority(device));
+        assertThat(mDeviceManager.getDeviceConnectionPriority(device)).isEqualTo(0);
         ArrayList<String> expected = new ArrayList(SMALL_DEVICE_LIST);
         Collections.swap(expected, 1, 0); // expected: 00, [01], 02 -> [01], 00, 02
         assertDeviceList(expected);
 
         // move front device to the end
         mDeviceManager.setDeviceConnectionPriority(device, 2);
-        Assert.assertEquals(2, mDeviceManager.getDeviceConnectionPriority(device));
+        assertThat(mDeviceManager.getDeviceConnectionPriority(device)).isEqualTo(2);
         Collections.swap(expected, 0, 2); // expected: [01], 00, 02 -> 00, 02, [01]
         Collections.swap(expected, 0, 1);
         assertDeviceList(expected);
 
         // move end device to middle
         mDeviceManager.setDeviceConnectionPriority(device, 1);
-        Assert.assertEquals(1, mDeviceManager.getDeviceConnectionPriority(device));
+        assertThat(mDeviceManager.getDeviceConnectionPriority(device)).isEqualTo(1);
         Collections.swap(expected, 2, 1); // expected: 00, 02, [01] -> 00, [01], 02
         assertDeviceList(expected);
 
         // move middle to end
         mDeviceManager.setDeviceConnectionPriority(device, 2);
-        Assert.assertEquals(2, mDeviceManager.getDeviceConnectionPriority(device));
+        assertThat(mDeviceManager.getDeviceConnectionPriority(device)).isEqualTo(2);
         Collections.swap(expected, 1, 2); // expected: 00, [01], 02 -> 00, 02, [01]
         assertDeviceList(expected);
 
         // move end to front
         mDeviceManager.setDeviceConnectionPriority(device, 0);
-        Assert.assertEquals(0, mDeviceManager.getDeviceConnectionPriority(device));
+        assertThat(mDeviceManager.getDeviceConnectionPriority(device)).isEqualTo(0);
         Collections.swap(expected, 2, 0); // expected: 00, 02, [01] -> [01], 00, 02
         Collections.swap(expected, 1, 2);
         assertDeviceList(expected);
 
         // move front to middle
         mDeviceManager.setDeviceConnectionPriority(device, 1);
-        Assert.assertEquals(1, mDeviceManager.getDeviceConnectionPriority(device));
+        assertThat(mDeviceManager.getDeviceConnectionPriority(device)).isEqualTo(1);
         Collections.swap(expected, 0, 1); // expected: [01], 00, 02 -> 00, [01], 02
         assertDeviceList(expected);
 
         // move middle to middle (i.e same to same)
         mDeviceManager.setDeviceConnectionPriority(device, 1);
-        Assert.assertEquals(1, mDeviceManager.getDeviceConnectionPriority(device));
+        assertThat(mDeviceManager.getDeviceConnectionPriority(device)).isEqualTo(1);
         assertDeviceList(expected); // expected: 00, [01], 02 -> 00, [01], 02
     }
 
@@ -670,7 +671,7 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
         // add new device to the middle
         BluetoothDevice device = createDevice("10:20:30:40:50:60");
         mDeviceManager.setDeviceConnectionPriority(device, 1);
-        Assert.assertEquals(1, mDeviceManager.getDeviceConnectionPriority(device));
+        assertThat(mDeviceManager.getDeviceConnectionPriority(device)).isEqualTo(1);
         ArrayList<String> expected = new ArrayList(SMALL_DEVICE_LIST);
         expected.add(1, "10:20:30:40:50:60"); // 00, 60, 01, 02
         assertDeviceList(expected);
@@ -678,14 +679,14 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
         // add new device to the front
         device = createDevice("10:20:30:40:50:61");
         mDeviceManager.setDeviceConnectionPriority(device, 0);
-        Assert.assertEquals(0, mDeviceManager.getDeviceConnectionPriority(device));
+        assertThat(mDeviceManager.getDeviceConnectionPriority(device)).isEqualTo(0);
         expected.add(0, "10:20:30:40:50:61"); // 61, 00, 60, 01, 02
         assertDeviceList(expected);
 
         // add new device to the end
         device = createDevice("10:20:30:40:50:62");
         mDeviceManager.setDeviceConnectionPriority(device, 5);
-        Assert.assertEquals(5, mDeviceManager.getDeviceConnectionPriority(device));
+        assertThat(mDeviceManager.getDeviceConnectionPriority(device)).isEqualTo(5);
         expected.add(5, "10:20:30:40:50:62"); // 61, 00, 60, 01, 02, 62
         assertDeviceList(expected);
     }
@@ -707,7 +708,7 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
         // Attempt to move middle device to end with huge end priority
         BluetoothDevice device = mDeviceList.get(1);
         mDeviceManager.setDeviceConnectionPriority(device, 100000);
-        Assert.assertEquals(1, mDeviceManager.getDeviceConnectionPriority(device));
+        assertThat(mDeviceManager.getDeviceConnectionPriority(device)).isEqualTo(1);
         assertDeviceList(SMALL_DEVICE_LIST);
     }
 
@@ -770,7 +771,7 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
         for (BluetoothDevice device : mDeviceList) {
             verify(device, never()).connect();
         }
-        Assert.assertFalse(mDeviceManager.isAutoConnecting());
+        assertThat(mDeviceManager.isAutoConnecting()).isFalse();
     }
 
     /**
@@ -791,7 +792,7 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
         for (BluetoothDevice device : mDeviceList) {
             verify(device, never()).connect();
         }
-        Assert.assertFalse(mDeviceManager.isAutoConnecting());
+        assertThat(mDeviceManager.isAutoConnecting()).isFalse();
     }
 
     /**
@@ -964,10 +965,10 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
     public void testReceiveAdapterTurningOff_cancel() {
         setPreconditionsAndStart(ADAPTER_STATE_ON, EMPTY_SETTINGS_STRING, SMALL_DEVICE_LIST);
         mDeviceManager.beginAutoConnecting();
-        Assert.assertTrue(mDeviceManager.isAutoConnecting());
+        assertThat(mDeviceManager.isAutoConnecting()).isTrue();
         // We have 24 seconds of auto connecting time while we force it to quit
         sendAdapterStateChanged(BluetoothAdapter.STATE_TURNING_OFF);
-        Assert.assertFalse(mDeviceManager.isAutoConnecting());
+        assertThat(mDeviceManager.isAutoConnecting()).isFalse();
     }
 
     /**
@@ -985,10 +986,10 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
     public void testReceiveAdapterOff_cancelAndCommit() {
         setPreconditionsAndStart(ADAPTER_STATE_ON, EMPTY_SETTINGS_STRING, SMALL_DEVICE_LIST);
         mDeviceManager.beginAutoConnecting();
-        Assert.assertTrue(mDeviceManager.isAutoConnecting());
+        assertThat(mDeviceManager.isAutoConnecting()).isTrue();
         // We have 24 seconds of auto connecting time while we force it to quit
         sendAdapterStateChanged(BluetoothAdapter.STATE_OFF);
-        Assert.assertFalse(mDeviceManager.isAutoConnecting());
+        assertThat(mDeviceManager.isAutoConnecting()).isFalse();
         assertSettingsContains(SMALL_SETTINGS_STRING);
     }
 
@@ -1009,9 +1010,9 @@ public class BluetoothDeviceManagerTest extends AbstractExtendedMockitoBluetooth
     public void testReceiveAdapterTurningOn_cancel() {
         setPreconditionsAndStart(ADAPTER_STATE_ON, EMPTY_SETTINGS_STRING, SMALL_DEVICE_LIST);
         mDeviceManager.beginAutoConnecting();
-        Assert.assertTrue(mDeviceManager.isAutoConnecting());
+        assertThat(mDeviceManager.isAutoConnecting()).isTrue();
         sendAdapterStateChanged(BluetoothAdapter.STATE_TURNING_ON);
-        Assert.assertFalse(mDeviceManager.isAutoConnecting());
+        assertThat(mDeviceManager.isAutoConnecting()).isFalse();
     }
 
     /**

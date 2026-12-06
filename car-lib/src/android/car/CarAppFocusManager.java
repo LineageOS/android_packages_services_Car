@@ -21,6 +21,7 @@ import static android.car.feature.Flags.FLAG_CLUSTER_HEALTH_MONITORING;
 import static com.android.car.internal.common.CommonConstants.EMPTY_INT_ARRAY;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -98,13 +99,14 @@ public final class CarAppFocusManager extends CarManagerBase {
      */
     @Deprecated
     public static final int APP_FOCUS_TYPE_VOICE_COMMAND = 2;
+
     /**
      * Update this after adding a new app type.
-     * @hide
      */
+    @Hide
     public static final int APP_FOCUS_MAX = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({
         APP_FOCUS_TYPE_NAVIGATION,
     })
@@ -120,7 +122,7 @@ public final class CarAppFocusManager extends CarManagerBase {
      */
     public static final int APP_FOCUS_REQUEST_SUCCEEDED = 1;
 
-    /** @hide */
+    @Hide
     @IntDef({
         APP_FOCUS_REQUEST_FAILED,
         APP_FOCUS_REQUEST_SUCCEEDED
@@ -134,9 +136,7 @@ public final class CarAppFocusManager extends CarManagerBase {
     private final Map<OnAppFocusOwnershipCallback, IAppFocusOwnershipCallbackImpl>
             mOwnershipBinders = new HashMap<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public CarAppFocusManager(Car car, IBinder service) {
         super(car);
@@ -148,7 +148,8 @@ public final class CarAppFocusManager extends CarManagerBase {
      * @param listener
      * @param appType Application type to get notification for.
      */
-    public void addFocusListener(OnAppFocusChangedListener listener, @AppFocusType int appType) {
+    public void addFocusListener(@NonNull OnAppFocusChangedListener listener,
+            @AppFocusType int appType) {
         if (listener == null) {
             throw new IllegalArgumentException("null listener");
         }
@@ -173,7 +174,8 @@ public final class CarAppFocusManager extends CarManagerBase {
      * @param listener
      * @param appType
      */
-    public void removeFocusListener(OnAppFocusChangedListener listener, @AppFocusType int appType) {
+    public void removeFocusListener(@NonNull OnAppFocusChangedListener listener,
+            @AppFocusType int appType) {
         IAppFocusListenerImpl binder;
         synchronized (this) {
             binder = mChangeBinders.get(listener);
@@ -200,7 +202,7 @@ public final class CarAppFocusManager extends CarManagerBase {
      * Unregister listener and stop listening focus change events.
      * @param listener
      */
-    public void removeFocusListener(OnAppFocusChangedListener listener) {
+    public void removeFocusListener(@NonNull OnAppFocusChangedListener listener) {
         IAppFocusListenerImpl binder;
         synchronized (this) {
             binder = mChangeBinders.remove(listener);
@@ -219,7 +221,6 @@ public final class CarAppFocusManager extends CarManagerBase {
 
     /**
      * Returns application types currently active in the system.
-     * @hide
      */
     @TestApi
     public int[] getActiveAppTypes() {
@@ -236,8 +237,6 @@ public final class CarAppFocusManager extends CarManagerBase {
      * owner uses the "android:sharedUserId" feature.
      * @param appType the app type. For example, {@link #APP_FOCUS_TYPE_NAVIGATION}.
      * @return the package names of the current focus owner of the given {@code appType}.
-     *
-     * @hide
      */
     @FlaggedApi(FLAG_CLUSTER_HEALTH_MONITORING)
     @SystemApi
@@ -258,7 +257,8 @@ public final class CarAppFocusManager extends CarManagerBase {
      * @param callback
      * @param appType
      */
-    public boolean isOwningFocus(OnAppFocusOwnershipCallback callback, @AppFocusType int appType) {
+    public boolean isOwningFocus(@NonNull OnAppFocusOwnershipCallback callback,
+            @AppFocusType int appType) {
         IAppFocusOwnershipCallbackImpl binder;
         synchronized (this) {
             binder = mOwnershipBinders.get(callback);
@@ -284,8 +284,8 @@ public final class CarAppFocusManager extends CarManagerBase {
      * @return {@link #APP_FOCUS_REQUEST_FAILED} or {@link #APP_FOCUS_REQUEST_SUCCEEDED}
      * @throws SecurityException If owner cannot be changed.
      */
-    public @AppFocusRequestResult int requestAppFocus(
-            int appType, OnAppFocusOwnershipCallback ownershipCallback) {
+    public @AppFocusRequestResult int requestAppFocus(int appType,
+            @NonNull OnAppFocusOwnershipCallback ownershipCallback) {
         if (ownershipCallback == null) {
             throw new IllegalArgumentException("null listener");
         }
@@ -311,7 +311,7 @@ public final class CarAppFocusManager extends CarManagerBase {
      * @param ownershipCallback
      * @param appType
      */
-    public void abandonAppFocus(OnAppFocusOwnershipCallback ownershipCallback,
+    public void abandonAppFocus(@NonNull OnAppFocusOwnershipCallback ownershipCallback,
             @AppFocusType int appType) {
         if (ownershipCallback == null) {
             throw new IllegalArgumentException("null callback");
@@ -342,7 +342,7 @@ public final class CarAppFocusManager extends CarManagerBase {
      * for the focus.
      * @param ownershipCallback
      */
-    public void abandonAppFocus(OnAppFocusOwnershipCallback ownershipCallback) {
+    public void abandonAppFocus(@NonNull OnAppFocusOwnershipCallback ownershipCallback) {
         IAppFocusOwnershipCallbackImpl binder;
         synchronized (this) {
             binder = mOwnershipBinders.remove(ownershipCallback);
@@ -359,7 +359,7 @@ public final class CarAppFocusManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         // nothing to do

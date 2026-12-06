@@ -20,15 +20,16 @@ import static java.lang.annotation.ElementType.ANNOTATION_TYPE;
 import static java.lang.annotation.ElementType.FIELD;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.Target;
 
 /**
  * This is for mandatory features. Features marked with this will be always available in all car
  * products.
- *
- * @hide
  */
+@Hide
 @Retention(SOURCE)
 @Target({ANNOTATION_TYPE, FIELD})
 public @interface MandatoryFeature {

@@ -61,6 +61,15 @@ import java.util.Objects;
  */
 public final class FakeVhalConfigParser {
 
+    private record AreaParseResult(
+            VehicleAreaConfig areaConfig,
+            RawPropValues rawPropValues,
+            boolean hasMinInt32,
+            boolean hasMaxInt32,
+            boolean hasMinFloat,
+            boolean hasMaxFloat) {}
+
+
     private static final String TAG = CarLog.tagFor(FakeVhalConfigParser.class);
 
     // Defined VehiclePropertyAccess is always 0+
@@ -317,6 +326,15 @@ public final class FakeVhalConfigParser {
             boolean mIsAccessSet;
             boolean mIsChangeModeSet;
             RawPropValues mRawPropValues;
+            List<AreaParseResult> mAreaResults;
+            boolean mHasMinInt32;
+            int mMinInt32;
+            boolean mHasMaxInt32;
+            int mMaxInt32;
+            boolean mHasMinFloat;
+            float mMinFloat;
+            boolean mHasMaxFloat;
+            float mMaxFloat;
         }
 
         var wrapper = new Wrapper();
@@ -356,8 +374,24 @@ public final class FakeVhalConfigParser {
                         wrapper.mRawPropValues = parseDefaultValue(reader, errors);
                         break;
                     case JSON_FIELD_NAME_AREAS:
-                        vehiclePropConfig.areaConfigs = parseAreaConfigs(reader,
+                        wrapper.mAreaResults = parseAreaConfigs(reader,
                                 defaultValuesByAreaId, errors);
+                        break;
+                    case JSON_FIELD_NAME_MIN_INT32_VALUE:
+                        wrapper.mMinInt32 = parseIntValue(reader, fieldName, errors);
+                        wrapper.mHasMinInt32 = true;
+                        break;
+                    case JSON_FIELD_NAME_MAX_INT32_VALUE:
+                        wrapper.mMaxInt32 = parseIntValue(reader, fieldName, errors);
+                        wrapper.mHasMaxInt32 = true;
+                        break;
+                    case JSON_FIELD_NAME_MIN_FLOAT_VALUE:
+                        wrapper.mMinFloat = parseFloatValue(reader, fieldName, errors);
+                        wrapper.mHasMinFloat = true;
+                        break;
+                    case JSON_FIELD_NAME_MAX_FLOAT_VALUE:
+                        wrapper.mMaxFloat = parseFloatValue(reader, fieldName, errors);
+                        wrapper.mHasMaxFloat = true;
                         break;
                     case JSON_FIELD_NAME_COMMENT:
                         // The "comment" field is used for comment in the config files and is
@@ -409,19 +443,45 @@ public final class FakeVhalConfigParser {
             }
         }
 
-        // If area access is not set, set it to the global access.
-        if (vehiclePropConfig.areaConfigs != null) {
-            for (int i = 0; i < vehiclePropConfig.areaConfigs.length; i++) {
-                if (vehiclePropConfig.areaConfigs[i].access == ACCESS_NOT_SET) {
-                    vehiclePropConfig.areaConfigs[i].access = vehiclePropConfig.access;
+        if (wrapper.mAreaResults != null) {
+            vehiclePropConfig.areaConfigs = new VehicleAreaConfig[wrapper.mAreaResults.size()];
+            for (int i = 0; i < wrapper.mAreaResults.size(); i++) {
+                AreaParseResult res = wrapper.mAreaResults.get(i);
+                if (res.areaConfig().access == ACCESS_NOT_SET) {
+                    res.areaConfig().access = vehiclePropConfig.access;
                 }
+                if (!res.hasMinInt32() && wrapper.mHasMinInt32) {
+                    res.areaConfig().minInt32Value = wrapper.mMinInt32;
+                }
+                if (!res.hasMaxInt32() && wrapper.mHasMaxInt32) {
+                    res.areaConfig().maxInt32Value = wrapper.mMaxInt32;
+                }
+                if (!res.hasMinFloat() && wrapper.mHasMinFloat) {
+                    res.areaConfig().minFloatValue = wrapper.mMinFloat;
+                }
+                if (!res.hasMaxFloat() && wrapper.mHasMaxFloat) {
+                    res.areaConfig().maxFloatValue = wrapper.mMaxFloat;
+                }
+                vehiclePropConfig.areaConfigs[i] = res.areaConfig();
             }
         }
-
-        if (vehiclePropConfig.areaConfigs == null || vehiclePropConfig.areaConfigs.length == 0) {
+        if (vehiclePropConfig.areaConfigs == null
+                || vehiclePropConfig.areaConfigs.length == 0) {
             VehicleAreaConfig areaConfig = new VehicleAreaConfig();
             areaConfig.areaId = 0;
             areaConfig.access = vehiclePropConfig.access;
+            if (wrapper.mHasMinInt32) {
+                areaConfig.minInt32Value = wrapper.mMinInt32;
+            }
+            if (wrapper.mHasMaxInt32) {
+                areaConfig.maxInt32Value = wrapper.mMaxInt32;
+            }
+            if (wrapper.mHasMinFloat) {
+                areaConfig.minFloatValue = wrapper.mMinFloat;
+            }
+            if (wrapper.mHasMaxFloat) {
+                areaConfig.maxFloatValue = wrapper.mMaxFloat;
+            }
             areaConfig.supportVariableUpdateRate = true;
             vehiclePropConfig.areaConfigs = new VehicleAreaConfig[]{areaConfig};
         }
@@ -443,21 +503,20 @@ public final class FakeVhalConfigParser {
      * @return a pair of configs and values for one area, null if failed to parse.
      */
     @Nullable
-    private VehicleAreaConfig[] parseAreaConfigs(JsonReader reader,
+    private List<AreaParseResult> parseAreaConfigs(JsonReader reader,
             SparseArray<RawPropValues> defaultValuesByAreaId, List<String> errors)
             throws IOException {
         int initialErrorCount = errors.size();
-        List<VehicleAreaConfig> areaConfigs = new ArrayList<>();
+        List<AreaParseResult> areaConfigs = new ArrayList<>();
         int parsed = 0;
 
         try {
             parsed = parseArrayEntry(reader, (int index) -> {
-                Pair<VehicleAreaConfig, RawPropValues> result = parseAreaConfig(reader, index,
-                        errors);
+                AreaParseResult result = parseAreaConfig(reader, index, errors);
                 if (result != null) {
-                    areaConfigs.add(result.first);
-                    if (result.second != null) {
-                        defaultValuesByAreaId.put(result.first.areaId, result.second);
+                    areaConfigs.add(result);
+                    if (result.rawPropValues() != null) {
+                        defaultValuesByAreaId.put(result.areaConfig().areaId, result.rawPropValues);
                     }
                 }
             });
@@ -473,7 +532,7 @@ public final class FakeVhalConfigParser {
         if (errors.size() > initialErrorCount) {
             return null;
         }
-        return areaConfigs.toArray(new VehicleAreaConfig[areaConfigs.size()]);
+        return areaConfigs;
     }
 
     /**
@@ -484,7 +543,7 @@ public final class FakeVhalConfigParser {
      * @return a pair of configs and values for one area, null if failed to parse.
      */
     @Nullable
-    private Pair<VehicleAreaConfig, RawPropValues> parseAreaConfig(JsonReader reader,
+    private AreaParseResult parseAreaConfig(JsonReader reader,
             int index, List<String> errors) throws IOException {
         int initialErrorCount = errors.size();
         VehicleAreaConfig areaConfig = new VehicleAreaConfig();
@@ -493,6 +552,10 @@ public final class FakeVhalConfigParser {
             RawPropValues mDefaultValue;
             boolean mHasAreaId;
             boolean mIsAccessSet;
+            boolean mHasMinInt32;
+            boolean mHasMaxInt32;
+            boolean mHasMinFloat;
+            boolean mHasMaxFloat;
         }
         var wrapper = new Wrapper();
         int parsed = 0;
@@ -510,15 +573,19 @@ public final class FakeVhalConfigParser {
                         break;
                     case JSON_FIELD_NAME_MIN_INT32_VALUE:
                         areaConfig.minInt32Value = parseIntValue(reader, fieldName, errors);
+                        wrapper.mHasMinInt32 = true;
                         break;
                     case JSON_FIELD_NAME_MAX_INT32_VALUE:
                         areaConfig.maxInt32Value = parseIntValue(reader, fieldName, errors);
+                        wrapper.mHasMaxInt32 = true;
                         break;
                     case JSON_FIELD_NAME_MIN_FLOAT_VALUE:
                         areaConfig.minFloatValue = parseFloatValue(reader, fieldName, errors);
+                        wrapper.mHasMinFloat = true;
                         break;
                     case JSON_FIELD_NAME_MAX_FLOAT_VALUE:
                         areaConfig.maxFloatValue = parseFloatValue(reader, fieldName, errors);
+                        wrapper.mHasMaxFloat = true;
                         break;
                     case JSON_FIELD_NAME_DEFAULT_VALUE:
                         wrapper.mDefaultValue = parseDefaultValue(reader, errors);
@@ -558,7 +625,14 @@ public final class FakeVhalConfigParser {
             areaConfig.access = ACCESS_NOT_SET;
         }
 
-        return Pair.create(areaConfig, wrapper.mDefaultValue);
+        AreaParseResult res = new AreaParseResult(
+                areaConfig,
+                wrapper.mDefaultValue,
+                wrapper.mHasMinInt32,
+                wrapper.mHasMaxInt32,
+                wrapper.mHasMinFloat,
+                wrapper.mHasMaxFloat);
+        return res;
     }
 
     /**

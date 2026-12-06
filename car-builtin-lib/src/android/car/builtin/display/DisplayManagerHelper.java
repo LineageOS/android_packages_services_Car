@@ -28,8 +28,6 @@ import android.view.Display;
 
 /**
  * Helper for DisplayManager related operations.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class DisplayManagerHelper {

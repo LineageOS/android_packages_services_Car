@@ -51,7 +51,7 @@ Result<void> ServiceManager::startServices(const sp<Looper>& mainLooper) {
     if (auto result = startWatchdogProcessService(mainLooper, packageInfoResolver); !result.ok()) {
         return result;
     }
-    mWatchdogServiceHelper = sp<WatchdogServiceHelper>::make();
+    mWatchdogServiceHelper = std::make_shared<WatchdogServiceHelper>();
     if (auto result = mWatchdogServiceHelper->init(mWatchdogProcessService); !result.ok()) {
         return Error() << "Failed to initialize watchdog service helper: " << result.error();
     }
@@ -95,7 +95,7 @@ void ServiceManager::terminateServices() {
     }
     if (mWatchdogServiceHelper != nullptr) {
         mWatchdogServiceHelper->terminate();
-        mWatchdogServiceHelper.clear();
+        mWatchdogServiceHelper.reset();
     }
     if (mPressureMonitor != nullptr) {
         mPressureMonitor->terminate();
@@ -128,7 +128,7 @@ Result<void> ServiceManager::startPressureMonitor() {
 }
 
 Result<void> ServiceManager::startWatchdogPerfService(
-        const sp<WatchdogServiceHelperInterface>& watchdogServiceHelper,
+        const std::shared_ptr<WatchdogServiceHelperInterface>& watchdogServiceHelper,
         const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver) {
     mWatchdogPerfService = sp<WatchdogPerfService>::make(watchdogServiceHelper, packageInfoResolver,
                                                          elapsedRealtime);

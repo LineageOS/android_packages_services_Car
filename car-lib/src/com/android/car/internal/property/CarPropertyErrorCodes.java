@@ -19,6 +19,7 @@ package com.android.car.internal.property;
 import static android.car.hardware.property.VehicleHalStatusCode.VEHICLE_HAL_STATUS_CODES;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -364,8 +365,8 @@ public final class CarPropertyErrorCodes implements Parcelable {
      * equivalents.
      *
      * @throws IllegalArgumentException if an invalid status code is passed in.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static @PropertyNotAvailableErrorCodeInt int
             getPropertyNotAvailableErrorCodeFromStatusCode(int statusCode) {
@@ -459,7 +460,7 @@ public final class CarPropertyErrorCodes implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ CarPropertyErrorCodes(@NonNull Parcel in) {

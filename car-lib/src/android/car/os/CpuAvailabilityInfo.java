@@ -18,6 +18,7 @@ package android.car.os;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.car.annotation.ExperimentalFeature;
 import android.os.Parcelable;
 
@@ -26,9 +27,8 @@ import com.android.car.internal.util.DataClass;
 
 /**
  * CPU availability information.
- *
- * @hide
  */
+@Hide
 @ExperimentalFeature
 @DataClass(genToString = true, genHiddenBuilder = true)
 @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
@@ -131,7 +131,7 @@ public final class CpuAvailabilityInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ CpuAvailabilityInfo(@android.annotation.NonNull android.os.Parcel in) {
@@ -166,8 +166,8 @@ public final class CpuAvailabilityInfo implements Parcelable {
 
     /**
      * A builder for {@link CpuAvailabilityInfo}
-     * @hide
      */
+    @Hide
     @SuppressWarnings("WeakerAccess")
     @DataClass.Generated.Member
     public static final class Builder {

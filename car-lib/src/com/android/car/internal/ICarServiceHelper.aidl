@@ -94,7 +94,7 @@ interface ICarServiceHelper {
      * {@code rootTaskToken}.
      */
     void setPersistentActivitiesOnRootTask(in List<ComponentName> activity,
-        in IBinder rootTaskToken) = 14;
+        in IBinder rootTaskToken, int userID) = 14;
 
     /** @deprecated use requiresDisplayCompatForUser() instead */
     boolean requiresDisplayCompat(String packageName) = 15;

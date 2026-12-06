@@ -16,6 +16,7 @@
 
 package android.car.hardware.cabin;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.car.Car;
@@ -52,7 +53,6 @@ import java.util.List;
  *
  * One or both of the MOVE/POSITION parameters may be implemented depending upon the
  * capability of the hardware.
- * @hide
  * @deprecated Use {@link CarPropertyManager} instead.
  */
 @Deprecated
@@ -310,7 +310,7 @@ public final class CarCabinManager extends CarManagerBase {
      */
     public static final int ID_WINDOW_LOCK = 0x13400bc4;
 
-    /** @hide */
+    @Hide
     @IntDef({
             ID_DOOR_POS,
             ID_DOOR_MOVE,
@@ -468,8 +468,8 @@ public final class CarCabinManager extends CarManagerBase {
      * @param service
      * @param context
      * @param handler
-     * @hide
      */
+    @Hide
     public CarCabinManager(Car car, IBinder service) {
         super(car);
         ICarProperty mCarPropertyService = ICarProperty.Stub.asInterface(service);
@@ -596,7 +596,7 @@ public final class CarCabinManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         synchronized (mLock) {

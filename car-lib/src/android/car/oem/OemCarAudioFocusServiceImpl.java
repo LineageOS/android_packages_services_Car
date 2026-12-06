@@ -15,6 +15,7 @@
  */
 package android.car.oem;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.AudioFocusInfo;
 
@@ -25,9 +26,8 @@ import java.util.List;
  * This code will be running as part of the OEM Service. This implements
  * {@code IOemCarAudioFocusService} as hidden class. It is exposed as IBinder from {@link
  * OemCarService#getOemAudioFocusService()}
- *
- * @hide
  */
+@Hide
 final class OemCarAudioFocusServiceImpl extends IOemCarAudioFocusService.Stub
         implements OemCarServiceComponent {
 

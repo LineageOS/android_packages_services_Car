@@ -360,7 +360,7 @@ public class PowerHalService extends HalServiceBase {
         mContext = context;
         mFeatureFlags = featureFlags;
         mHal = hal;
-        mHandlerThread = CarServiceUtils.getHandlerThread(HANDLER_THREAD_NAME);
+        mHandlerThread = CarServiceUtils.acquireHandlerThread(HANDLER_THREAD_NAME);
         mHandler = new Handler(mHandlerThread.getLooper());
         mDisplayHelper = displayHelper;
     }

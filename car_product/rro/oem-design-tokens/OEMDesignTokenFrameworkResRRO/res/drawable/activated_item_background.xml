@@ -22,13 +22,46 @@
         </shape>
     </item>
     <item android:state_focused="true" android:state_activated="true">
-        <shape android:shape="rectangle">
-            <solid android:color="@color/car_rotary_focus_fill_color"/>
-            <solid android:color="?android:attr/colorControlActivated"/>
-            <stroke android:width="@dimen/car_rotary_focus_stroke_width" android:color="@color/car_rotary_focus_stroke_color"/>
-        </shape>
+        <layer-list>
+            <item>
+                <shape>
+                    <solid android:color="?android:attr/colorControlActivated"/>
+                    <corners android:radius="?oemShapeCornerMedium"/>
+                </shape>
+            </item>
+            <item>
+                <shape>
+                    <solid android:color="@color/car_rotary_focus_fill_color"/>
+                    <stroke android:width="@dimen/car_rotary_focus_stroke_width" android:color="@color/car_rotary_focus_stroke_color"/>
+                    <corners android:radius="?oemShapeCornerMedium"/>
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item android:state_focused="true" android:state_selected="true">
+        <layer-list>
+            <item>
+                <shape>
+                    <solid android:color="?android:attr/colorControlActivated"/>
+                    <corners android:radius="?oemShapeCornerMedium"/>
+                </shape>
+            </item>
+            <item>
+                <shape>
+                    <solid android:color="@color/car_rotary_focus_fill_color"/>
+                    <stroke android:width="@dimen/car_rotary_focus_stroke_width" android:color="@color/car_rotary_focus_stroke_color"/>
+                    <corners android:radius="?oemShapeCornerMedium"/>
+                </shape>
+            </item>
+        </layer-list>
     </item>
     <item android:state_activated="true">
+        <shape>
+            <solid android:color="?android:attr/colorControlActivated"/>
+            <corners android:radius="?oemShapeCornerMedium"/>
+        </shape>
+    </item>
+    <item android:state_selected="true">
         <shape>
             <solid android:color="?android:attr/colorControlActivated"/>
             <corners android:radius="?oemShapeCornerMedium"/>

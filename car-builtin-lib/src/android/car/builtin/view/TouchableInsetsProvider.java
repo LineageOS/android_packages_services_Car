@@ -33,7 +33,6 @@ import android.view.ViewTreeObserver.OnComputeInternalInsetsListener;
  *
  * <p>It also provides the api {@link #setObscuredTouchRegion(Region)} to specify the region which
  * the view host can accept the touch events on it.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 @UiThread

@@ -26,4 +26,6 @@ runtime_resource_overlay {
     manifest: "AndroidManifest.xml",
     sdk_version: "current",
     product_specific: true,
+    flags_packages: ["com_android_wm_shell_automotive_flags"],
+    static_libs: ["com_android_wm_shell_automotive_flags_lib"],
 }

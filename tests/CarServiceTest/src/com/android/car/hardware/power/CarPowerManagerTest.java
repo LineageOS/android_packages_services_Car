@@ -39,11 +39,15 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
 import android.car.Car;
+import android.car.builtin.power.PowerManagerHelper;
 import android.car.feature.Flags;
 import android.car.hardware.power.CarPowerManager;
 import android.car.hardware.power.CarPowerPolicy;
@@ -51,8 +55,9 @@ import android.car.hardware.power.CarPowerPolicyFilter;
 import android.car.hardware.power.PowerComponent;
 import android.car.test.NoActiveHandlerThreadCheckerRule;
 import android.car.test.mocks.AbstractExtendedMockitoTestCase;
+import android.car.test.mocks.AbstractExtendedMockitoTestCase.CustomMockitoSessionBuilder;
 import android.car.test.mocks.JavaMockitoHelper;
-import android.car.testapi.FakeRefactoredCarPowerManagementDaemon;
+import android.car.testapi.FakeCarPowerManagementDaemon;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
@@ -80,6 +85,7 @@ import com.android.car.systeminterface.test.DisplayInterfaceEmptyImpl;
 import com.android.car.test.hal.MockedPowerHalService;
 import com.android.car.user.CarUserService;
 import com.android.compatibility.common.util.PollingCheck;
+import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.internal.annotations.GuardedBy;
 
 import org.junit.After;
@@ -121,7 +127,7 @@ public final class CarPowerManagerTest extends AbstractExtendedMockitoTestCase {
             InstrumentationRegistry.getInstrumentation().getTargetContext();
     private final Executor mExecutor = mContext.getMainExecutor();
 
-    private FakeRefactoredCarPowerManagementDaemon mRefactoredCarPowerManagementDaemon;
+    private FakeCarPowerManagementDaemon mCarPowerManagementDaemon;
     private File mComponentStateFile;
     private MockedPowerHalService mPowerHal;
     private SystemInterface mSystemInterface;
@@ -141,17 +147,35 @@ public final class CarPowerManagerTest extends AbstractExtendedMockitoTestCase {
     private WakeLockInterface mWakeLockInterface;
     @Mock
     private CarUserService mCarUserService;
-    //TODO(286303350): replace this with refactored power policy daemon once refactor is complete
     @Mock
-    private ICarPowerPolicySystemNotification mPowerPolicyDaemon;
+    private PowerManagerHelper.CarSleepLock mMockSleepLock;
 
     public CarPowerManagerTest() throws Exception {
         super(CarPowerManager.TAG);
     }
 
+    @Override
+    protected void onSessionBuilder(CustomMockitoSessionBuilder session) {
+        super.onSessionBuilder(session);
+        session.spyStatic(PowerManagerHelper.class);
+    }
+
     @Before
     public void setUp() throws Exception {
-        mRefactoredCarPowerManagementDaemon = new FakeRefactoredCarPowerManagementDaemon(
+        boolean[] isSleepLockHeld = new boolean[1];
+        when(mMockSleepLock.isHeld()).thenAnswer(invocation -> isSleepLockHeld[0]);
+        ExtendedMockito.doAnswer(invocation -> {
+            isSleepLockHeld[0] = true;
+            return null;
+        }).when(mMockSleepLock).acquire(org.mockito.ArgumentMatchers.anyLong());
+        ExtendedMockito.doAnswer(invocation -> {
+            isSleepLockHeld[0] = false;
+            return null;
+        }).when(mMockSleepLock).release();
+
+        ExtendedMockito.doReturn(mMockSleepLock).when(
+                () -> PowerManagerHelper.newSleepLock(any(), anyInt(), anyString()));
+        mCarPowerManagementDaemon = new FakeCarPowerManagementDaemon(
                 /* fileKernelSilentMode= */ new File("KERNEL_SILENT_FILE"),
                 /* customComponents= */ null);
         mComponentStateFile = temporaryFolder.newFile("COMPONENT_STATE_FILE");
@@ -174,7 +198,7 @@ public final class CarPowerManagerTest extends AbstractExtendedMockitoTestCase {
             mService.release();
             mService.destroy();
         }
-        mRefactoredCarPowerManagementDaemon.destroy();
+        mCarPowerManagementDaemon.destroy();
         mPowerHal.destroy();
     }
 
@@ -222,7 +246,7 @@ public final class CarPowerManagerTest extends AbstractExtendedMockitoTestCase {
     public void testSetListener() throws Exception {
         setPowerOn();
 
-        WaitablePowerStateListener listener = new WaitablePowerStateListener(3);
+        WaitablePowerStateListener listener = new WaitablePowerStateListener(4);
 
         setPowerState(VehicleApPowerStateReq.SHUTDOWN_PREPARE,
                 VehicleApPowerStateShutdownParam.CAN_SLEEP);
@@ -231,7 +255,8 @@ public final class CarPowerManagerTest extends AbstractExtendedMockitoTestCase {
 
         List<Integer> states = listener.await();
         checkThatStatesReceivedInOrder("Check that events were received in order", states,
-                List.of(CarPowerManager.STATE_PRE_SHUTDOWN_PREPARE,
+                List.of(CarPowerManager.STATE_ON,
+                        CarPowerManager.STATE_PRE_SHUTDOWN_PREPARE,
                         CarPowerManager.STATE_SHUTDOWN_PREPARE,
                         CarPowerManager.STATE_SUSPEND_ENTER));
     }
@@ -239,12 +264,13 @@ public final class CarPowerManagerTest extends AbstractExtendedMockitoTestCase {
     @Test
     public void testSetListenerWithCompletion() throws Exception {
         grantAdjustShutdownProcessPermission();
-        List<Integer> expectedStates = List.of(CarPowerManager.STATE_ON,
+        List<Integer> expectedStates = List.of(CarPowerManager.STATE_WAIT_FOR_VHAL,
+                CarPowerManager.STATE_ON,
                 CarPowerManager.STATE_PRE_SHUTDOWN_PREPARE,
                 CarPowerManager.STATE_SHUTDOWN_PREPARE,
                 CarPowerManager.STATE_SUSPEND_ENTER);
         WaitablePowerStateListenerWithCompletion listener =
-                new WaitablePowerStateListenerWithCompletion(/* initialCount= */ 4);
+                new WaitablePowerStateListenerWithCompletion(/* initialCount= */ 5);
 
         setPowerOn();
         setPowerState(VehicleApPowerStateReq.SHUTDOWN_PREPARE,
@@ -262,7 +288,7 @@ public final class CarPowerManagerTest extends AbstractExtendedMockitoTestCase {
 
         // Set a listener with a short timeout, because we expect the timeout to happen
         WaitablePowerStateListener listener =
-                new WaitablePowerStateListener(1, WAIT_WHEN_TIMEOUT_EXPECTED_MS);
+                new WaitablePowerStateListener(2, WAIT_WHEN_TIMEOUT_EXPECTED_MS);
 
         mCarPowerManager.clearListener();
 
@@ -472,21 +498,14 @@ public final class CarPowerManagerTest extends AbstractExtendedMockitoTestCase {
                 R.bool.config_enablePassengerDisplayPowerSaving);
         mPowerComponentHandler = new PowerComponentHandler(mContext, mSystemInterface,
                 new AtomicFile(mComponentStateFile));
-        IInterface powerManagementDaemon;
-        if (Flags.carPowerPolicyRefactoring()) {
-            powerManagementDaemon = mRefactoredCarPowerManagementDaemon;
-        } else {
-            powerManagementDaemon = mPowerPolicyDaemon;
-        }
+        IInterface powerManagementDaemon = mCarPowerManagementDaemon;
         mService = new CarPowerManagementService.Builder().setContext(mContext)
                 .setResources(mResources).setPowerHalService(mPowerHal)
                 .setSystemInterface(mSystemInterface).setUserManager(mUserManager)
                 .setCarUserService(mCarUserService).setPowerManagementDaemon(powerManagementDaemon)
                 .setPowerComponentHandler(mPowerComponentHandler).build();
         mService.init();
-        if (Flags.carPowerPolicyRefactoring()) {
-            mService.initializePowerPolicy();
-        }
+        mService.initializePowerPolicy();
         mService.setShutdownTimersForTest(0, 0);
         assertStateReceived(PowerHalService.SET_WAIT_FOR_VHAL, 0);
     }

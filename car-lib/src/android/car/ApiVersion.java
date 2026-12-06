@@ -15,6 +15,7 @@
  */
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -106,11 +107,8 @@ public abstract class ApiVersion<T extends ApiVersion<?>> {
         return mMinorVersion;
     }
 
-    /**
-     * @hide
-     */
     @Override
-    public boolean equals(Object obj) {
+    public boolean equals(@Nullable Object obj) {
         if (this == obj) return true;
         if (obj == null) return false;
         if (getClass() != obj.getClass()) return false;
@@ -119,9 +117,6 @@ public abstract class ApiVersion<T extends ApiVersion<?>> {
         return (mMajorVersion == other.mMajorVersion) && (mMinorVersion == other.mMinorVersion);
     }
 
-    /**
-     * @hide
-     */
     @Override
     public int hashCode() {
         int prime = 31;
@@ -131,9 +126,6 @@ public abstract class ApiVersion<T extends ApiVersion<?>> {
         return result;
     }
 
-    /**
-     * @hide
-     */
     @Override
     @NonNull
     public final String toString() {
@@ -147,18 +139,14 @@ public abstract class ApiVersion<T extends ApiVersion<?>> {
                 .append(']').toString();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void writeToParcel(Parcel dest) {
         dest.writeString(mVersionName);
         dest.writeInt(getMajorVersion());
         dest.writeInt(getMinorVersion());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected static <T extends ApiVersion<?>> T readFromParcel(Parcel source,
             ApiVersionFactory<T> factory) {
         String name = source.readString();
@@ -167,9 +155,7 @@ public abstract class ApiVersion<T extends ApiVersion<?>> {
         return factory.newInstance(name, major, minor);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     interface ApiVersionFactory<T extends ApiVersion<?>> {
         T newInstance(String name, int major, int minor);
     }

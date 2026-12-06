@@ -29,15 +29,14 @@ import static org.mockito.Mockito.mock;
 
 import android.car.Car;
 import android.car.ICarResultReceiver;
-import android.car.feature.Flags;
-import android.car.testapi.FakeRefactoredCarPowerManagementDaemon;
+import android.car.testapi.FakeCarPowerManagementDaemon;
 import android.car.user.CarUserManager.UserLifecycleListener;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.res.Resources;
-import android.frameworks.automotive.powerpolicy.internal.ICarPowerPolicySystemNotification;
+import android.hardware.automotive.vehicle.VehicleProperty;
 import android.hardware.automotive.vehicle.VehiclePropertyAccess;
 import android.hardware.automotive.vehicle.VehiclePropertyChangeMode;
 import android.os.Bundle;
@@ -45,6 +44,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.IInterface;
 import android.os.Process;
+import android.os.SystemClock;
 import android.os.UserHandle;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -58,6 +58,7 @@ import com.android.car.ICarImpl.Builder.CarRemoteAccessServiceConstructor;
 import com.android.car.garagemode.GarageModeService;
 import com.android.car.hal.test.AidlMockedVehicleHal;
 import com.android.car.hal.test.AidlVehiclePropConfigBuilder;
+import com.android.car.hal.test.AidlVehiclePropValueBuilder;
 import com.android.car.hal.test.HidlMockedVehicleHal;
 import com.android.car.hal.test.HidlVehiclePropConfigBuilder;
 import com.android.car.internal.ICarServiceHelper;
@@ -124,10 +125,6 @@ public class MockedCarTestBase {
     private final CarUserService mCarUserService = mock(CarUserService.class);
     private final MockIOInterface mMockIOInterface = new MockIOInterface();
     private final GarageModeService mGarageModeService = mock(GarageModeService.class);
-    // TODO(286303350): Replace mPowerPolicyDaemon with mRefactoredPowerPolicyDaemon
-    //                  once refactor complete
-    private final ICarPowerPolicySystemNotification.Stub mPowerPolicyDaemon =
-            mock(ICarPowerPolicySystemNotification.Stub.class);
     private final ICarServiceHelper mICarServiceHelper = mock(ICarServiceHelper.class);
 
     private final Object mLock = new Object();
@@ -146,7 +143,7 @@ public class MockedCarTestBase {
     @GuardedBy("mLock")
     private final List<UserLifecycleListener> mUserLifecycleListeners = new ArrayList<>();
 
-    private FakeRefactoredCarPowerManagementDaemon mRefactoredPowerManagementDaemon;
+    private FakeCarPowerManagementDaemon mCarPowerManagementDaemon;
     private MockitoSession mSession;
 
     protected HidlMockedVehicleHal createHidlMockedVehicleHal() {
@@ -170,11 +167,7 @@ public class MockedCarTestBase {
     }
 
     protected android.os.IInterface getMockedPowerManagementDaemon() {
-        if (Flags.carPowerPolicyRefactoring()) {
-            return mRefactoredPowerManagementDaemon;
-        } else {
-            return mPowerPolicyDaemon;
-        }
+        return mCarPowerManagementDaemon;
     }
 
     protected void configureMockedHal() {
@@ -371,13 +364,9 @@ public class MockedCarTestBase {
 
         // Setup car
         IInterface powerManagementDaemon;
-        if (Flags.carPowerPolicyRefactoring()) {
-            mRefactoredPowerManagementDaemon = new FakeRefactoredCarPowerManagementDaemon(
-                    /* fileKernelSilentMode= */ null, /* customComponents= */ null);
-            powerManagementDaemon = mRefactoredPowerManagementDaemon;
-        } else {
-            powerManagementDaemon = mPowerPolicyDaemon;
-        }
+        mCarPowerManagementDaemon = new FakeCarPowerManagementDaemon(
+                /* fileKernelSilentMode= */ null, /* customComponents= */ null);
+        powerManagementDaemon = mCarPowerManagementDaemon;
         ICarImpl carImpl = new ICarImpl.Builder()
                 .setServiceContext(mMockedCarTestContext)
                 .setVehicle(mVehicleStub)
@@ -442,8 +431,8 @@ public class MockedCarTestBase {
             mHidlMockedVehicleHal = null;
             mAidlMockedVehicleHal = null;
 
-            if (mRefactoredPowerManagementDaemon != null) {
-                mRefactoredPowerManagementDaemon.destroy();
+            if (mCarPowerManagementDaemon != null) {
+                mCarPowerManagementDaemon.destroy();
             }
         } finally {
             // Wait for the main looper to handle the current queued tasks before finishing the
@@ -598,8 +587,35 @@ public class MockedCarTestBase {
         }
     }
 
-    protected android.car.Car getCar() {
+    protected Car getCar() {
         return mCar;
+    }
+
+    protected void aidlInjectIntEvent(int propertyId, int value, int status) {
+        getAidlMockedVehicleHal().injectEvent(
+                AidlVehiclePropValueBuilder.newBuilder(propertyId)
+                        .addIntValues(value)
+                        .setTimestamp(SystemClock.elapsedRealtimeNanos())
+                        .setStatus(status)
+                        .build());
+    }
+
+    protected void aidlInjectVehicleSpeedEvent(float value, int status) {
+        getAidlMockedVehicleHal().injectEvent(
+                AidlVehiclePropValueBuilder.newBuilder(VehicleProperty.PERF_VEHICLE_SPEED)
+                        .addFloatValues(value)
+                        .setTimestamp(SystemClock.elapsedRealtimeNanos())
+                        .setStatus(status)
+                        .build());
+    }
+
+    protected void aidlInjectParkingBrakeEvent(boolean value, int status) {
+        getAidlMockedVehicleHal().injectEvent(
+                AidlVehiclePropValueBuilder.newBuilder(VehicleProperty.PARKING_BRAKE_ON)
+                        .setBooleanValue(value)
+                        .setTimestamp(SystemClock.elapsedRealtimeNanos())
+                        .setStatus(status)
+                        .build());
     }
 
     static final class MockActivityManagerInterface implements ActivityManagerInterface {

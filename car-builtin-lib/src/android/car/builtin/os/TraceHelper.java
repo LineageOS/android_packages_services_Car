@@ -21,8 +21,6 @@ import android.os.Trace;
 
 /**
  * Helper for {@code Trace} related operations.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class TraceHelper {

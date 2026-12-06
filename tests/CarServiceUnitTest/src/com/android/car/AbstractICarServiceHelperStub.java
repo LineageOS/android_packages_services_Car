@@ -79,9 +79,9 @@ abstract class AbstractICarServiceHelperStub extends ICarServiceHelper.Stub {
 
     @Override
     public void setPersistentActivitiesOnRootTask(List<ComponentName> activities,
-            IBinder rootTaskToken) {
+            IBinder rootTaskToken, int userId) {
         Log.d(TAG, "setPersistentActivitiesOnRootTask(activities=" + activities.toString()
-                + ", rootTaskToken=" + rootTaskToken + ")");
+                + ", rootTaskToken=" + rootTaskToken + ", userId=" + userId + ")");
     }
 
     @Override

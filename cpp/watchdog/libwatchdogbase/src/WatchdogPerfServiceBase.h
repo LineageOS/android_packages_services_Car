@@ -171,7 +171,7 @@ class WatchdogPerfServiceBase : public WatchdogPerfServiceBaseInterface {
 public:
     WatchdogPerfServiceBase(
             const sp<LooperWrapper>& mainLooper,
-            const android::sp<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
+            const std::shared_ptr<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
             const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver) :
           mHandlerLooper(mainLooper),
           mSystemState(NORMAL_MODE),
@@ -355,7 +355,8 @@ protected:
     android::sp<ProcDiskStatsCollectorInterface> mProcDiskStatsCollector GUARDED_BY(mMutex);
 
     // Helper to communicate with the CarWatchdogService.
-    android::sp<WatchdogServiceHelperBaseInterface> mWatchdogServiceHelperBase GUARDED_BY(mMutex);
+    std::shared_ptr<WatchdogServiceHelperBaseInterface> mWatchdogServiceHelperBase
+            GUARDED_BY(mMutex);
 
 private:
     // Collector for UID I/O stats.

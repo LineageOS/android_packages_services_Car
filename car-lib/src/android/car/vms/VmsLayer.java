@@ -18,6 +18,7 @@ package android.car.vms;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -39,8 +40,6 @@ import com.android.car.internal.util.DataClass;
  * </ul>
  *
  * See the Vehicle Maps Service partner documentation for the set of valid types and subtypes.
- *
- * @hide
  */
 @SystemApi
 @DataClass(genAidl = true, genEqualsHashCode = true, genToString = true)
@@ -192,7 +191,7 @@ public final class VmsLayer implements Parcelable {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ VmsLayer(@android.annotation.NonNull Parcel in) {

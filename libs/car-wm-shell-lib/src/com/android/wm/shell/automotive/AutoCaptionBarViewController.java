@@ -35,6 +35,19 @@ public interface AutoCaptionBarViewController {
     View createView(@NonNull ActivityManager.RunningTaskInfo taskInfo);
 
     /**
+     * Gets the view for the caption bar using the caption bar bounds.
+     *
+     * @param taskInfo The running task information.
+     * @param captionBarBounds The bounding rectangle of the caption bar region.
+     * @return The view for the caption bar.
+     */
+    @NonNull
+    default View createView(@NonNull ActivityManager.RunningTaskInfo taskInfo,
+            @NonNull android.graphics.Rect captionBarBounds) {
+        return createView(taskInfo);
+    }
+
+    /**
      * Update the caption view with new taskInfo.
      *
      * @param captionView The view for the caption bar.
@@ -42,4 +55,17 @@ public interface AutoCaptionBarViewController {
      */
     void updateView(@NonNull View captionView,
             @NonNull ActivityManager.RunningTaskInfo taskInfo);
+
+    /**
+     * Update the caption view with new taskInfo and bounds.
+     *
+     * @param captionView The view for the caption bar.
+     * @param taskInfo The running task information.
+     * @param captionBarBounds The bounding rectangle of the caption bar region.
+     */
+    default void updateView(@NonNull View captionView,
+            @NonNull ActivityManager.RunningTaskInfo taskInfo,
+            @NonNull android.graphics.Rect captionBarBounds) {
+        updateView(captionView, taskInfo);
+    }
 }

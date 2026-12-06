@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="kitchensink_role" translatable="false">
+        <item>com.google.android.car.kitchensink/com.google.android.car.kitchensink.camera2.PrimarySharedModeCameraPreviewActivity</item>
+    </string-array>
+
+    <string-array name="kitchensink_secondary_role" translatable="false">
+        <item>com.google.android.car.kitchensink/com.google.android.car.kitchensink.camera2.SecondarySharedModeCameraPreviewActivity</item>
+    </string-array>
+
+    <array name="window_states" translatable="false">
+        <item>@xml/status_bar</item>
+        <item>@xml/kitchensink_left_panel</item>
+        <item>@xml/grip_bar</item>
+        <item>@xml/kitchensink_right_panel</item>
+        <item>@xml/nav_bar</item>
+    </array>
+
+    <string-array name="config_default_activities" translatable="false">
+        <item>kitchensink_panel;com.google.android.car.kitchensink/com.google.android.car.kitchensink.camera2.PrimarySharedModeCameraPreviewActivity</item>
+        <item>kitchensink_right_panel;com.google.android.car.kitchensink/com.google.android.car.kitchensink.camera2.SecondarySharedModeCameraPreviewActivity</item>
+    </string-array>
+</resources>

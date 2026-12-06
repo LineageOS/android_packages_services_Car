@@ -15,6 +15,7 @@
  */
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -22,12 +23,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * OilLevel in the engine
- *
- * @hide
  * @deprecated This API is deprecated in favor of {@link
  * android.car.hardware.property.VehicleOilLevel}. This API will be marked as {@code @removed} in
  * the next API release and then fully removed in two API releases.
  */
+@Hide
 @Deprecated
 public final class VehicleOilLevel {
     /**
@@ -39,7 +39,7 @@ public final class VehicleOilLevel {
     public static final int HIGH = 3;
     public static final int ERROR = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         CRITICALLY_LOW,

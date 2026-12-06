@@ -187,7 +187,7 @@ public class FastPairAdvertiserTest {
                 .spyStatic(AdvertisingSetHelper.class)
                 .startMocking();
 
-        mHandlerThread = CarServiceUtils.getHandlerThread(HANDLER_THREAD_NAME);
+        mHandlerThread = CarServiceUtils.acquireHandlerThread(HANDLER_THREAD_NAME);
 
         mFastPairAdvertiser = new FastPairAdvertiser(mMockContext, mHandlerThread.getLooper());
     }

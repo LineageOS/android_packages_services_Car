@@ -25,7 +25,6 @@ import android.car.CarProjectionManager;
 import android.car.CarRemoteDeviceManager;
 import android.car.admin.CarDevicePolicyManager;
 import android.car.app.CarActivityManager;
-import android.car.app.CarDisplayCompatManager;
 import android.car.cluster.CarInstrumentClusterManager;
 import android.car.cluster.ClusterHomeManager;
 import android.car.content.pm.CarPackageManager;
@@ -34,7 +33,6 @@ import android.car.drivingstate.CarDrivingStateManager;
 import android.car.drivingstate.CarUxRestrictionsManager;
 import android.car.evs.CarEvsManager;
 import android.car.extendedapitest.testbase.CarLessApiTestBase;
-import android.car.feature.Flags;
 import android.car.hardware.CarSensorManager;
 import android.car.hardware.CarVendorExtensionManager;
 import android.car.hardware.cabin.CarCabinManager;
@@ -119,11 +117,6 @@ public final class CarGetCarManagerTest extends CarLessApiTestBase {
             {CarWifiManager.class, Car.CAR_WIFI_SERVICE}
         }));
 
-        if (Flags.displayCompatibility()) {
-            data.add(new Object[] {
-                    CarDisplayCompatManager.class, Car.CAR_DISPLAY_COMPAT_SERVICE
-            });
-        }
 
         return data;
     }

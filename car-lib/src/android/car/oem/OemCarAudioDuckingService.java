@@ -30,8 +30,6 @@ import java.util.List;
 
 /**
  * Interface for audio ducking for OEM Service.
- *
- * @hide
  */
 @SystemApi
 public interface OemCarAudioDuckingService extends OemCarServiceComponent {

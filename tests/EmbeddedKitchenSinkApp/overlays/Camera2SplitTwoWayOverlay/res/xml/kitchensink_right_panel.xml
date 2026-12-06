@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TaskPanel
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    id="@+id/kitchensink_right_panel"
+    role="@com.google.android.car.kitchensink.camera2.split.overlay:array/kitchensink_secondary_role"
+    defaultVariant="@id/halfway_split_breakpoint">
+
+    <Variant id="@+id/base">
+        <Visibility isVisible="true"/>
+        <Layer layer="1"/>
+    </Variant>
+
+    <Variant id="@+id/one_third_split_breakpoint" parent="@id/base">
+        <Bounds left="34%" top="0" width="66%" bottom="100%"
+                topOffset="@com.google.android.car.kitchensink.camera2.split.overlay:dimen/kitchensink_panel_top_offset"
+                bottomOffset="@com.google.android.car.kitchensink.camera2.split.overlay:dimen/kitchensink_panel_bottom_offset"/>
+    </Variant>
+
+    <Variant id="@+id/halfway_split_breakpoint" parent="@id/base">
+        <Bounds left="51%" top="0" width="49%" bottom="100%"
+                topOffset="@com.google.android.car.kitchensink.camera2.split.overlay:dimen/kitchensink_panel_top_offset"
+                bottomOffset="@com.google.android.car.kitchensink.camera2.split.overlay:dimen/kitchensink_panel_bottom_offset"/>
+    </Variant>
+
+    <Variant id="@+id/two_thirds_split_breakpoint" parent="@id/base">
+        <Bounds left="67%" top="0" width="33%" bottom="100%"
+                topOffset="@com.google.android.car.kitchensink.camera2.split.overlay:dimen/kitchensink_panel_top_offset"
+                bottomOffset="@com.google.android.car.kitchensink.camera2.split.overlay:dimen/kitchensink_panel_bottom_offset"/>
+    </Variant>
+
+    <Variant id="@+id/fullscreen" parent="@id/base">
+        <Bounds left="0" top="0" width="100%" bottom="100%"
+                topOffset="@com.google.android.car.kitchensink.camera2.split.overlay:dimen/kitchensink_panel_top_offset"
+                bottomOffset="@com.google.android.car.kitchensink.camera2.split.overlay:dimen/kitchensink_panel_bottom_offset"/>
+    </Variant>
+
+    <Variant id="@+id/hidden">
+        <Visibility isVisible="false"/>
+        <Layer layer="0"/>
+        <Bounds left="0" top="0" width="0" height="0"/>
+    </Variant>
+
+    <KeyFrameVariant id="@+id/drag">
+        <KeyFrame frame="0" variant="@id/one_third_split_breakpoint" />
+        <KeyFrame frame="52" variant="@id/halfway_split_breakpoint" />
+        <KeyFrame frame="100" variant="@id/two_thirds_split_breakpoint" />
+    </KeyFrameVariant>
+
+    <Transitions>
+        <Transition
+            onEvent="activate_kitchensink_split"
+            toVariant="@id/halfway_split_breakpoint" />
+
+        <Transition
+            onEvent="deactivate_kitchensink_split"
+            toVariant="@id/fullscreen" />
+
+        <Transition
+            onEvent="_System_HomeEvent"
+            toVariant="@id/hidden" />
+
+        <!-- Drag Transitions -->
+        <Transition toVariant="@id/drag">
+            <Event id="_Drag_PanelDragEvent" panelId="grip_bar" />
+        </Transition>
+        <Transition toVariant="@id/one_third_split_breakpoint">
+            <Event id="_Drag_PanelOneThirdSplitEvent" panelId="grip_bar" />
+        </Transition>
+        <Transition toVariant="@id/halfway_split_breakpoint">
+            <Event id="_Drag_PanelHalfwaySplitEvent" panelId="grip_bar" />
+        </Transition>
+        <Transition toVariant="@id/two_thirds_split_breakpoint">
+            <Event id="_Drag_PanelTwoThirdsSplitEvent" panelId="grip_bar" />
+        </Transition>
+    </Transitions>
+</TaskPanel>

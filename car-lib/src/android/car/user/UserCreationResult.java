@@ -18,6 +18,7 @@ package android.car.user;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,8 +37,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * User creation results.
- *
- * @hide
  */
 @DataClass(
         genToString = true,
@@ -126,13 +125,12 @@ public final class UserCreationResult implements Parcelable, OperationResult {
         return mStatus == STATUS_SUCCESSFUL;
     }
 
-    /** @hide */
     @TestApi
     public UserCreationResult(@Status int status) {
         this(status, /* user= */ null);
     }
 
-    /** @hide */
+    @Hide
     public UserCreationResult(@Status int status, UserHandle user) {
         this(status, /* androidFailureStatus= */ null, user, /* errorMessage= */ null,
                 /* internalErrorMessage= */ null);
@@ -161,7 +159,7 @@ public final class UserCreationResult implements Parcelable, OperationResult {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STATUS_", value = {
         STATUS_SUCCESSFUL,
         STATUS_ANDROID_FAILURE,
@@ -215,8 +213,8 @@ public final class UserCreationResult implements Parcelable, OperationResult {
      *   Gets the error message sent by HAL, if any.
      * @param internalErrorMessage
      *   Gets the internal error message , if any.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public UserCreationResult(
             @Status int status,
@@ -335,7 +333,7 @@ public final class UserCreationResult implements Parcelable, OperationResult {
         if (mInternalErrorMessage != null) dest.writeString(mInternalErrorMessage);
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ UserCreationResult(@android.annotation.NonNull android.os.Parcel in) {

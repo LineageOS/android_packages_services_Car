@@ -18,6 +18,7 @@ package android.car.user;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Parcelable;
 
@@ -29,9 +30,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * User stop result.
- *
- * @hide
  */
+@Hide
 @DataClass(
         genToString = true,
         genHiddenConstructor = true,
@@ -110,7 +110,7 @@ public final class UserStopResult implements Parcelable, OperationResult {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STATUS_", value = {
         STATUS_SUCCESSFUL,
         STATUS_ANDROID_FAILURE,
@@ -122,7 +122,7 @@ public final class UserStopResult implements Parcelable, OperationResult {
     @DataClass.Generated.Member
     public @interface Status {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public static String statusToString(@Status int value) {
@@ -152,8 +152,8 @@ public final class UserStopResult implements Parcelable, OperationResult {
      *   {@link UserStopResult#STATUS_USER_DOES_NOT_EXIST},
      *   {@link UserStopResult#STATUS_FAILURE_SYSTEM_USER}, or
      *   {@link UserStopResult#STATUS_FAILURE_CURRENT_USER}.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public UserStopResult(
             @Status int status) {
@@ -216,7 +216,7 @@ public final class UserStopResult implements Parcelable, OperationResult {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ UserStopResult(@android.annotation.NonNull android.os.Parcel in) {

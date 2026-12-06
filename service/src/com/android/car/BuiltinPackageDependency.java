@@ -47,10 +47,10 @@ public final class BuiltinPackageDependency {
 
     public static final String EVS_HAL_WRAPPER_CLASS = "com.android.car.evs.EvsHalWrapperImpl";
 
-    /** {@code com.android.car.admin.NotificationHelper} class. */
+    /** {@code com.android.car.notification.NotificationHelper} class. */
     @VisibleForTesting
     public static final String NOTIFICATION_HELPER_CLASS =
-            "com.android.car.admin.NotificationHelper";
+            "com.android.car.notification.NotificationHelper";
 
     /** Returns {@code ComponentName} string for builtin package component */
     public static String getComponentName(String className) {

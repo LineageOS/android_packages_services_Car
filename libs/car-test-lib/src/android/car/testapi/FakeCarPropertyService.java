@@ -40,6 +40,7 @@ import com.android.car.internal.property.GetPropertyConfigListResult;
 import com.android.car.internal.property.GetSetValueResult;
 import com.android.car.internal.property.GetSetValueResultList;
 import com.android.car.internal.property.IAsyncPropertyResultCallback;
+import com.android.car.internal.property.ICancellationSignal;
 import com.android.car.internal.property.ISupportedValuesChangeCallback;
 import com.android.car.internal.property.MinMaxSupportedPropertyValue;
 import com.android.car.internal.property.PropIdAreaId;
@@ -68,6 +69,14 @@ class FakeCarPropertyService extends ICarProperty.Stub implements CarPropertyCon
     private final ArrayList<CarPropertyValue<?>> mValuesSet = new ArrayList<>();
 
     private final Object mLock = new Object();
+
+    private final ICancellationSignal mDummyCancellationSignal =
+            new ICancellationSignal.Stub() {
+                @Override
+                public void cancel() {
+                    // Do nothing
+                }
+            };
 
     // Mapping between [propId, areaId] and a set of listeners.
     @GuardedBy("mLock")
@@ -128,8 +137,10 @@ class FakeCarPropertyService extends ICarProperty.Stub implements CarPropertyCon
     }
 
     @Override
-    public void getPropertiesAsync(AsyncPropertyServiceRequestList asyncPropertyServiceRequests,
-            IAsyncPropertyResultCallback asyncPropertyResultCallback, long timeoutInMs)
+    public ICancellationSignal getPropertiesAsync(
+            AsyncPropertyServiceRequestList asyncPropertyServiceRequests,
+            IAsyncPropertyResultCallback asyncPropertyResultCallback,
+            long timeoutInMs)
             throws RemoteException {
         List<AsyncPropertyServiceRequest> asyncPropertyServiceRequestList =
                 asyncPropertyServiceRequests.getList();
@@ -143,11 +154,14 @@ class FakeCarPropertyService extends ICarProperty.Stub implements CarPropertyCon
                             asyncPropertyServiceRequest.getAreaId())));
         }
         asyncPropertyResultCallback.onGetValueResults(new GetSetValueResultList(getValueResults));
+        return mDummyCancellationSignal;
     }
 
     @Override
-    public void setPropertiesAsync(AsyncPropertyServiceRequestList asyncPropertyServiceRequests,
-            IAsyncPropertyResultCallback asyncPropertyResultCallback, long timeoutInMs)
+    public ICancellationSignal setPropertiesAsync(
+            AsyncPropertyServiceRequestList asyncPropertyServiceRequests,
+            IAsyncPropertyResultCallback asyncPropertyResultCallback,
+            long timeoutInMs)
             throws RemoteException {
         List<AsyncPropertyServiceRequest> asyncPropertyServiceRequestList =
                 asyncPropertyServiceRequests.getList();
@@ -160,6 +174,7 @@ class FakeCarPropertyService extends ICarProperty.Stub implements CarPropertyCon
                     asyncPropertyServiceRequest.getRequestId(), /* updateTimestampNanos= */ 0));
         }
         asyncPropertyResultCallback.onSetValueResults(new GetSetValueResultList(setValueResults));
+        return mDummyCancellationSignal;
     }
 
     @Override
@@ -187,11 +202,6 @@ class FakeCarPropertyService extends ICarProperty.Stub implements CarPropertyCon
         mValues.put(PropKey.of(prop), prop);
         mValuesSet.add(prop);
         sendEvent(prop);
-    }
-
-    @Override
-    public void cancelRequests(int[] serviceRequestIds) {
-        // Do nothing.
     }
 
     @Override

@@ -49,14 +49,6 @@ android_app {
         "android.car",
     ],
 
-    static_libs: [
-        "android.car.feature-aconfig-java",
-    ],
-
-    flags_packages: [
-        "android.car.feature-aconfig",
-    ],
-
     dex_preopt: {
         enabled: false,
     },

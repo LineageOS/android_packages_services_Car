@@ -26,7 +26,7 @@ import static com.android.car.obd2.test.Obd2FrameGeneratorTestConstants.OBD2_PRO
 import static com.android.car.obd2.test.Utils.concatIntArrays;
 import static com.android.car.obd2.test.Utils.stringsToIntArray;
 
-import static org.junit.Assert.*;
+import static com.google.common.truth.Truth.assertThat;
 
 import android.hardware.automotive.vehicle.VehiclePropValue;
 import android.util.JsonReader;
@@ -90,12 +90,12 @@ public final class Obd2FreezeFrameGeneratorTest {
         DiagnosticJsonReader diagnosticJsonReader = new DiagnosticJsonReader();
         jsonReader.beginArray();
         VehiclePropValue vehiclePropValue = diagnosticJsonReader.build(jsonReader);
-        assertEquals(OBD2_FREEZE_FRAME, vehiclePropValue.prop);
-        assertEquals(1155, (long) vehiclePropValue.value.int32Values[0xC]);
-        assertEquals(130, (long) vehiclePropValue.value.int32Values[0xD]);
+        assertThat(vehiclePropValue.prop).isEqualTo(OBD2_FREEZE_FRAME);
+        assertThat((long) vehiclePropValue.value.int32Values[0xC]).isEqualTo(1155);
+        assertThat((long) vehiclePropValue.value.int32Values[0xD]).isEqualTo(130);
         vehiclePropValue = diagnosticJsonReader.build(jsonReader);
-        assertEquals(OBD2_FREEZE_FRAME, vehiclePropValue.prop);
-        assertEquals(1155, (long) vehiclePropValue.value.int32Values[0xC]);
-        assertEquals(131, (long) vehiclePropValue.value.int32Values[0xD]);
+        assertThat(vehiclePropValue.prop).isEqualTo(OBD2_FREEZE_FRAME);
+        assertThat((long) vehiclePropValue.value.int32Values[0xC]).isEqualTo(1155);
+        assertThat((long) vehiclePropValue.value.int32Values[0xD]).isEqualTo(131);
     }
 }

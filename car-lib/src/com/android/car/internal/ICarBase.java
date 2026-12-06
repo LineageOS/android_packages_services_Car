@@ -60,7 +60,7 @@ public interface ICarBase {
      */
     @Deprecated
     @Nullable
-    Object getCarManager(String serviceName);
+    Object getCarManager(@NonNull String serviceName);
 
     /**
      * Get car specific service manager by class as in {@link Context#getSystemService(Class)}.

@@ -15,6 +15,6 @@
 -->
 
 <resources>
-    <bool name="is_light_theme">false</bool>
+    <bool name="is_light_theme">true</bool>
 </resources>
 

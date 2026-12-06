@@ -538,7 +538,7 @@ Result<void> WatchdogPerfService::onCustomCollection(int fd, const char** args, 
                 continue;
             }
             if (EqualsIgnoreCase(args[i], kFilterPackagesFlag)) {
-                if (numArgs < i + 1) {
+                if (numArgs <= i + 1) {
                     return Error(BAD_VALUE)
                             << "Must provide value for '" << kFilterPackagesFlag << "' flag";
                 }

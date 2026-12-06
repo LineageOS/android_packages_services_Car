@@ -15,6 +15,7 @@
  */
 package android.car.oem;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.AudioAttributes;
 
@@ -25,9 +26,8 @@ import java.util.List;
  * This code will be running as part of the OEM Service. This implements
  * {@code IOemCarAudioDuckingService} as hidden class. It is exposed as IBinder from {@link
  * OemCarService#getOemAudioDuckingService()}
- *
- * @hide
  */
+@Hide
 final class OemCarAudioDuckingServiceImpl extends IOemCarAudioDuckingService.Stub
         implements OemCarServiceComponent {
 

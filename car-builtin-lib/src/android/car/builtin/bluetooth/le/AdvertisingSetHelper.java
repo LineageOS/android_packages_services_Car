@@ -25,7 +25,6 @@ import android.bluetooth.le.AdvertisingSet;
 /**
  * Provides access to hidden API {@code getOwnAddress()} in
  * {@code android.bluetooth.le.AdvertisingSet}.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class AdvertisingSetHelper {

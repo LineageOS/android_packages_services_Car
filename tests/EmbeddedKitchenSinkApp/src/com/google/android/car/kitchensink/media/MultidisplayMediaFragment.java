@@ -89,13 +89,13 @@ public final class MultidisplayMediaFragment extends Fragment {
             + " driver to control their media session. Check the user's settings in the Settings.";
     private static final String INSTALL_YOUTUBE_MESSAGE = "Cannot start a YouTube video."
             + " Follow the instructions on go/mumd-media to install YouTube app.";
-    private static final String YOUTUBE_PACKAGE = "com.google.android.youtube";
+    private static final String YOUTUBE_PACKAGE = "com.google.android.apps.automotive.youtube";
     // YouTube Activity class to play a video.
-    private static final String YOUTUBE_ACTIVITY_CLASS = YOUTUBE_PACKAGE + ".UrlActivity";
+    private static final String YOUTUBE_ACTIVITY_CLASS =
+            YOUTUBE_PACKAGE + ".YoutubeWebviewActivity";
     // YouTube MediaBrowserService class.
     private static final String YOUTUBE_MEDIA_BROWSER_SERVICE_CLASS =
-            "com.google.android.apps.youtube.app.extensions.mediabrowser.impl"
-                    + ".MainAppMediaBrowserService";
+            "com.google.android.apps.automotive.youtube.media.YouTubeMediaSessionService";
     private static final String FORCE_FULLSCREEN = "force_fullscreen";
     private static final String YOUTUBE_WATCH_URL_BASE = "https://www.youtube.com/watch?v=";
 
@@ -264,6 +264,17 @@ public final class MultidisplayMediaFragment extends Fragment {
     }
 
     private void refreshUi() {
+        if (mSelectedUserId == UserHandle.USER_NULL) {
+            mAllowDriverCheckBox.setEnabled(false);
+            mAllowDriverCheckBox.setChecked(false);
+            mStartButton.setEnabled(false);
+            setMediaButtonsEnabled(false);
+            mNowPlaying.setText("No passenger user available");
+            return;
+        }
+        mAllowDriverCheckBox.setEnabled(true);
+        mStartButton.setEnabled(true);
+
         // Set the checkbox according to the CarSettings value.
         mAllowDriverCheckBox.setChecked(getDriverAllowedToControlMedia(mSelectedUserId));
 
@@ -307,6 +318,9 @@ public final class MultidisplayMediaFragment extends Fragment {
     }
 
     private void connectMediaBrowser() {
+        if (mSelectedUserId == UserHandle.USER_NULL) {
+            return;
+        }
         MediaBrowser mediaBrowser = getOrCreateMediaBrowser(mSelectedUserId);
         if (mediaBrowser != null && !mediaBrowser.isConnected()) {
             Log.d(TAG, "Connecting to media browser service for user " + mSelectedUserId);
@@ -315,6 +329,9 @@ public final class MultidisplayMediaFragment extends Fragment {
     }
 
     private void disconnectMediaBrowser() {
+        if (mSelectedUserId == UserHandle.USER_NULL) {
+            return;
+        }
         MediaBrowser mediaBrowser = mMediaBrowsers.get(mSelectedUserId);
         if (mediaBrowser != null && mediaBrowser.isConnected()) {
             Log.d(TAG, "Disconnecting to media browser service for user " + mSelectedUserId);
@@ -355,6 +372,9 @@ public final class MultidisplayMediaFragment extends Fragment {
     }
 
     private void onClickAllowDriverCheckbox(View view) {
+        if (mSelectedUserId == UserHandle.USER_NULL) {
+            return;
+        }
         boolean checked = mAllowDriverCheckBox.isChecked();
 
         setDriverAllowedToControlMedia(mSelectedUserId, checked);
@@ -363,6 +383,9 @@ public final class MultidisplayMediaFragment extends Fragment {
     /** Sends a YouTube video to the currently selected passenger user. */
     private void onClickStart(View view) {
         Log.d(TAG, "onClickStart() for user " + mSelectedUserId);
+        if (mSelectedUserId == UserHandle.USER_NULL) {
+            return;
+        }
         if (!checkControlAllowedAndShowToast(mSelectedUserId)) {
             return;
         }
@@ -390,6 +413,9 @@ public final class MultidisplayMediaFragment extends Fragment {
 
     private void onClickPauseResume(View view) {
         Log.d(TAG, "onClickPlayResume() for user " + mSelectedUserId);
+        if (mSelectedUserId == UserHandle.USER_NULL) {
+            return;
+        }
         if (!checkControlAllowedAndShowToast(mSelectedUserId)) {
             return;
         }
@@ -417,6 +443,9 @@ public final class MultidisplayMediaFragment extends Fragment {
 
     private void onClickNext(View view) {
         Log.d(TAG, "onClickNext() for user " + mSelectedUserId);
+        if (mSelectedUserId == UserHandle.USER_NULL) {
+            return;
+        }
         if (!checkControlAllowedAndShowToast(mSelectedUserId)) {
             return;
         }
@@ -437,6 +466,9 @@ public final class MultidisplayMediaFragment extends Fragment {
 
     private void onClickPrev(View view) {
         Log.d(TAG, "onClickPrev() for user " + mSelectedUserId);
+        if (mSelectedUserId == UserHandle.USER_NULL) {
+            return;
+        }
         if (!checkControlAllowedAndShowToast(mSelectedUserId)) {
             return;
         }
@@ -478,7 +510,8 @@ public final class MultidisplayMediaFragment extends Fragment {
         mUserSpinner.setAdapter(adapter);
         mUserSpinner.setOnItemSelectedListener(new UserSwitcher());
 
-        mSelectedUserId = (Integer) mUserSpinner.getSelectedItem();
+        Integer selectedUser = (Integer) mUserSpinner.getSelectedItem();
+        mSelectedUserId = selectedUser != null ? selectedUser : UserHandle.USER_NULL;
     }
 
     private void initVideoSpinner(View view) {

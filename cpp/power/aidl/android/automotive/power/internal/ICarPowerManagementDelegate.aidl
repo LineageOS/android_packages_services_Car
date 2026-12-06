@@ -166,4 +166,22 @@ interface ICarPowerManagementDelegate {
    * @throws SecurityException if the caller doesn't have sufficient permissions.
    */
   void setSilentMode(in @utf8InCpp String silentMode);
+
+  /**
+   * CarService uses this method to notify that a power policy has been removed.
+   *
+   * @param policyId The ID of the removed power policy.
+   * @throws IllegalArgumentException if the given policy ID is invalid.
+   * @throws SecurityException if the caller doesn't have sufficient permissions.
+   */
+  void notifyPowerPolicyRemoval(in @utf8InCpp String policyId);
+
+  /**
+   * CarService uses this method to notify that a power policy group has been removed.
+   *
+   * @param policyGroupId The ID of the removed power policy group.
+   * @throws IllegalArgumentException if the given policy group ID is invalid.
+   * @throws SecurityException if the caller doesn't have sufficient permissions.
+   */
+  void notifyPowerPolicyGroupRemoval(in @utf8InCpp String policyGroupId);
 }

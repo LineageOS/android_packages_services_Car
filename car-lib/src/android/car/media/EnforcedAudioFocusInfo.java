@@ -31,8 +31,6 @@ import java.util.Objects;
  * <p>This class provides details about a specific application, its audio
  * attributes, and whether its audio playback is currently being silenced due
  * to audio focus enforcement.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_AUDIO_FOCUS_ENFORCEMENT)

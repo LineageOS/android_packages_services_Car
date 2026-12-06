@@ -26,6 +26,8 @@ import static org.junit.Assume.assumeTrue;
 import android.app.UiAutomation;
 import android.car.extendedapitest.testbase.CarApiTestBase;
 
+import android.hardware.automotive.vehicle.VehicleProperty;
+
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.After;
@@ -68,5 +70,15 @@ public final class VehicleHalLargeParcelableTest extends CarApiTestBase {
                 + ECHO_REVERSE_BYTES + " " + size);
         assumeTrue("ECHO_REVERSE_BYTES is not supported", !result.contains("Test Skipped"));
         assertThat(result).contains("Test Succeeded");
+    }
+
+    @Test
+    public void testDisallowedPropertyBlocked() throws Exception {
+        int disallowedPropId = VehicleProperty.INFO_VIN;
+        String result = runShellCommand(mUiAutomation, "cmd car_service test-echo-reverse-bytes "
+                + disallowedPropId + " 16");
+        assertThat(result).contains("Test Skipped: The property: " + disallowedPropId
+                + " is not supported");
+        assertThat(result).doesNotContain("error:");
     }
 }

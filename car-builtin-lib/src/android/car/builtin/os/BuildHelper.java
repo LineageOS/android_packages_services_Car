@@ -21,8 +21,6 @@ import android.os.Build;
 
 /**
  * Helper for {@link Build}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class BuildHelper {

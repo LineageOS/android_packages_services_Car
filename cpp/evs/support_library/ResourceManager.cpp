@@ -111,8 +111,8 @@ void ResourceManager::releaseStreamHandler(string pCameraId) {
     }
 }
 
-// TODO(b/130246434): have further discussion about how the display resource
-// should be managed.
+// Display resource management may need revision for multi-display support. See
+// b/130246434 for context.
 sp<IEvsDisplay> ResourceManager::openDisplay() {
     // Lock for display related methods.
     lock_guard<mutex> lock(mLockDisplay);

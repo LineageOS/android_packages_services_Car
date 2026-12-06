@@ -20,7 +20,6 @@ import android.annotation.SystemApi;
 /**
  * VehicleAreaMirror is an abstraction for a mirror in a car. Some car APIs may provide control per
  * mirror and values defined here should be used to distinguish different mirrors.
- * @hide
  */
 @SystemApi
 public final class VehicleAreaMirror {

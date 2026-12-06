@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 /**
  * Platform version values to be used by {@code android.car.builtin} and
  * {@code car-frameworks-service}
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 @SuppressWarnings("Enum")

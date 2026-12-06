@@ -16,19 +16,8 @@
 package com.android.car.audio;
 
 import static android.car.media.CarAudioManager.PRIMARY_AUDIO_ZONE;
-import static android.media.AudioDeviceInfo.TYPE_AUX_LINE;
-import static android.media.AudioDeviceInfo.TYPE_BLE_BROADCAST;
-import static android.media.AudioDeviceInfo.TYPE_BLE_HEADSET;
-import static android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER;
-import static android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP;
 import static android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
 import static android.media.AudioDeviceInfo.TYPE_BUS;
-import static android.media.AudioDeviceInfo.TYPE_HDMI;
-import static android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY;
-import static android.media.AudioDeviceInfo.TYPE_USB_DEVICE;
-import static android.media.AudioDeviceInfo.TYPE_USB_HEADSET;
-import static android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES;
-import static android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET;
 
 import static com.android.car.audio.CarAudioService.CAR_DEFAULT_AUDIO_ATTRIBUTE;
 import static com.android.car.audio.CarAudioService.TAG;
@@ -1164,23 +1153,9 @@ import java.util.Set;
      * devices, built in speaker, and bus devices.
      */
     private static boolean isValidAudioDeviceTypeOut(int type) {
-        switch (type) {
-            case TYPE_BUILTIN_SPEAKER:
-            case TYPE_WIRED_HEADSET:
-            case TYPE_WIRED_HEADPHONES:
-            case TYPE_BLUETOOTH_A2DP:
-            case TYPE_HDMI:
-            case TYPE_USB_ACCESSORY:
-            case TYPE_USB_DEVICE:
-            case TYPE_USB_HEADSET:
-            case TYPE_AUX_LINE:
-            case TYPE_BUS:
-            case TYPE_BLE_HEADSET:
-            case TYPE_BLE_SPEAKER:
-            case TYPE_BLE_BROADCAST:
-                return true;
-            default:
-                return false;
+        if (CarAudioUtils.isDynamicDeviceType(type)) {
+            return true;
         }
+        return type == TYPE_BUILTIN_SPEAKER || type == TYPE_BUS;
     }
 }

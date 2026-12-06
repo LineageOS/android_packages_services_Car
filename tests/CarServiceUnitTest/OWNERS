@@ -7,8 +7,8 @@ per-file src/com/android/car/am/* = gauravbhola@google.com
 per-file src/com/android/car/AppFocusServiceTest.java = bkchoi@google.com
 
 # Audio
-per-file src/com/android/car/audio/* = hubertmis@google.com
-per-file src/com/android/car/audio/hal/* = hubertmis@google.com
+per-file src/com/android/car/audio/* = hubertmis@google.com,lbienczyk@google.com,pdunaj@google.com
+per-file src/com/android/car/audio/hal/* = hubertmis@google.com,lbienczyk@google.com,pdunaj@google.com
 
 # Bluetooth
 per-file src/com/android/car/bluetooth/* = salsavage@google.com
@@ -25,14 +25,17 @@ per-file src/com/android/car/hal/InputHalServiceTest.java = kanant@google.com
 # OccupantZone
 per-file src/com/android/car/CarOccupantZoneServiceTest.java = xiangw@google.com
 
+# Oem
+per-file src/com/android/car/oem/* = hubertmis@google.com
+
 # PackageManager
 per-file src/com/android/car/pm/* = gauravbhola@google.com
 
 # Power
-per-file src/com/android/car/garagemode/* = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/car/hardware/power/* = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/car/hal/PowerHalServiceTest.java = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/car/power/* = pdunaj@google.com,hubertmis@google.com
+per-file src/com/android/car/garagemode/* = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/car/hardware/power/* = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/car/hal/PowerHalServiceTest.java = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/car/power/* = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
 
 # ProcInspector
 per-file src/com/android/car/procinspector/* = jahdiel@google.com
@@ -47,7 +50,10 @@ per-file src/com/android/car/property/*.java = file:platform/hardware/interfaces
 per-file src/com/android/car/storagemonitoring/* = jahdiel@google.com
 
 # SystemInterface
-per-file src/com/android/car/systeminterface/* = pdunaj@google.com,hubertmis@google.com
+per-file src/com/android/car/systeminterface/* = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+
+# Telemetry
+per-file src/com/android/car/telemetry/* = file:platform/system/software_defined_vehicle/telemetry:/OWNERS
 
 # Watchdog
 per-file assets/os/* = jahdiel@google.com
@@ -66,4 +72,4 @@ per-file src/com/android/car/hal/VehicleHal*.java = file:platform/hardware/inter
 per-file src/com/android/car/*VehicleStubUnitTest.java = file:platform/hardware/interfaces:/automotive/vehicle/OWNERS
 
 # res folder
-per-file res/** = salsavage@google.com, kanant@google.com, evaschen@google.com, aaqibismail@google.com, jahdiel@google.com, hubertmis@google.com
+per-file res/** = salsavage@google.com, kanant@google.com, evaschen@google.com, aaqibismail@google.com, jahdiel@google.com, hubertmis@google.com, pdunaj@google.com, alysaleh@google.com

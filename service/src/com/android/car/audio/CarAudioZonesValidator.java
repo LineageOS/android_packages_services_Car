@@ -52,7 +52,8 @@ final class CarAudioZonesValidator {
      *   information.
      *  </li>
      *  <li>Configurations can be routed by dynamic audio policy if core routing is not used,
-     *   @see CarAudioZoneConfig#validateCanUseDynamicMixRouting(boolean) for further information.
+     *   @see CarAudioZoneConfig#validateDynamicMixRouting() for further
+     *   information.
      *  </li>
      *  <li>Device addresses are not shared across zones</li>
      *  <li>Device addresses are not shared across volume groups in same config</li>
@@ -82,7 +83,7 @@ final class CarAudioZonesValidator {
      * information.
      * </li>
      * <li>Configurations can be routed by dynamic audio policy if core routing is not used,
-     * @see CarAudioZoneConfig#validateCanUseDynamicMixRouting(boolean) for further information.
+     * @see CarAudioZoneConfig#validateDynamicMixRouting() for further information.
      * </li>
      * <li>Device addresses are not shared across zones</li>
      * <li>Device addresses are not shared across volume groups in same config</li>
@@ -131,7 +132,8 @@ final class CarAudioZonesValidator {
                 throw new RuntimeException(
                         "Invalid zone configurations for zone " + zone.getId());
             }
-            if (!zone.validateCanUseDynamicMixRouting(useCoreAudioRouting)) {
+            if (!zone.ensureValidAudioRouting(
+                    useCoreAudioRouting, CarAudioZone.ZONE_CONFIG_CURRENT)) {
                 throw new RuntimeException(
                         "Invalid Configuration to use Dynamic Mix for zone " + zone.getId());
             }

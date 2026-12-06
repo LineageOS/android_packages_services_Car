@@ -18,6 +18,7 @@ package android.car;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DUMP_INFO;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -50,8 +51,6 @@ import java.util.Objects;
  * <p>This service gets bound by the framework and the service needs to be protected by
  * {@code android.permission.MANAGE_USB} permission to ensure nobody else can
  * bind to the service. At most only one client should be bound at a time.
- *
- * @hide
  */
 @SystemApi
 public abstract class AoapService extends Service {
@@ -71,7 +70,7 @@ public abstract class AoapService extends Service {
      */
     public static final int RESULT_DO_NOT_SWITCH_TO_AOAP = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             RESULT_OK, RESULT_DEVICE_NOT_SUPPORTED, RESULT_DO_NOT_SWITCH_TO_AOAP
     })
@@ -82,38 +81,36 @@ public abstract class AoapService extends Service {
     /**
      * A message sent from the system USB handler service to AOAP handler service to check if the
      * device is supported. The message must have {@link #KEY_DEVICE} with {@link UsbDevice} object.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_NEW_DEVICE_ATTACHED = 1;
 
     /**
      * A response message for {@link #MSG_NEW_DEVICE_ATTACHED}. Must contain {@link #KEY_RESULT}
      * with one of the {@code RESULT_*} constant.
-     *
-     * @hide */
+     */
+    @Hide
     public static final int MSG_NEW_DEVICE_ATTACHED_RESPONSE = 2;
 
     /**
      * A message sent from the system USB handler service to AOAP handler service to check if the
      * device can be switched to AOAP mode. The message must have {@link #KEY_DEVICE} with
      * {@link UsbDevice} object.
-     *
-     * @hide
      */
+    @Hide
     public static final int MSG_CAN_SWITCH_TO_AOAP = 3;
 
     /**
      * A response message for {@link #MSG_CAN_SWITCH_TO_AOAP}. Must contain {@link #KEY_RESULT}
      * with one of the {@code RESULT_*} constant.
-     *
-     * @hide */
+     */
+    @Hide
     public static final int MSG_CAN_SWITCH_TO_AOAP_RESPONSE = 4;
 
-    /** @hide */
+    @Hide
     public static final String KEY_DEVICE = "usb-device";
 
-    /** @hide */
+    @Hide
     public static final String KEY_RESULT = "result";
 
 

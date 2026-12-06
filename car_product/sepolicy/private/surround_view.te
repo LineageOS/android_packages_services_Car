@@ -13,8 +13,10 @@ userdebug_or_eng(`
   # but the app will not run without them.
   allow surroundview_app {
       activity_service
+      activity_task_service
       audio_service
       autofill_service
+      carservice_service
       content_capture_service
       game_service
       gpu_service

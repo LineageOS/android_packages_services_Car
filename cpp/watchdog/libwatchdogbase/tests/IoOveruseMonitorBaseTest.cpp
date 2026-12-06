@@ -29,6 +29,7 @@
 #include <utils/RefBase.h>
 
 #include <functional>
+#include <memory>
 #include <tuple>
 #include <unordered_map>
 
@@ -183,13 +184,14 @@ std::string toString(const std::vector<PackageIoOveruseStats>& ioOveruseStats) {
 
 namespace internal {
 
-class IoOveruseMonitorBasePeer final : public RefBase {
+class IoOveruseMonitorBasePeer final {
 public:
     explicit IoOveruseMonitorBasePeer(const sp<IoOveruseMonitorBase>& ioOveruseMonitor) :
           mIoOveruseMonitor(ioOveruseMonitor) {}
 
-    Result<void> init(const sp<AIBinderDeathRegistrationWrapperInterface>& deathRegistrationWrapper,
-                      const sp<IoOveruseConfigsInterface>& ioOveruseConfigs) {
+    Result<void>
+    init(const std::shared_ptr<AIBinderDeathRegistrationWrapperInterface>& deathRegistrationWrapper,
+         const std::shared_ptr<IoOveruseConfigsInterface>& ioOveruseConfigs) {
         if (const auto result = mIoOveruseMonitor->init(); !result.ok()) {
             return result;
         }
@@ -210,26 +212,27 @@ private:
 class IoOveruseMonitorBaseTest : public ::testing::Test {
 protected:
     virtual void SetUp() {
-        mMockWatchdogServiceHelperBase = sp<MockWatchdogServiceHelperBase>::make();
-        mMockDeathRegistrationWrapper = sp<MockAIBinderDeathRegistrationWrapper>::make();
-        mMockIoOveruseConfigs = sp<MockIoOveruseConfigs>::make();
+        mMockWatchdogServiceHelperBase = std::make_shared<MockWatchdogServiceHelperBase>();
+        mMockDeathRegistrationWrapper = std::make_shared<MockAIBinderDeathRegistrationWrapper>();
+        mMockIoOveruseConfigs = std::make_shared<MockIoOveruseConfigs>();
         mMockPackageInfoResolver = std::make_shared<MockPackageInfoResolver>();
         mMockUidStatsCollectorBase = sp<MockUidStatsCollectorBase>::make();
         mIoOveruseMonitor = sp<IoOveruseMonitorBase>::make(mMockWatchdogServiceHelperBase,
                                                            mMockPackageInfoResolver);
-        mIoOveruseMonitorPeer = sp<internal::IoOveruseMonitorBasePeer>::make(mIoOveruseMonitor);
+        mIoOveruseMonitorPeer =
+                std::make_shared<internal::IoOveruseMonitorBasePeer>(mIoOveruseMonitor);
         mIoOveruseMonitorPeer->init(mMockDeathRegistrationWrapper, mMockIoOveruseConfigs);
         setUpPackagesAndConfigurations();
     }
 
     virtual void TearDown() {
-        mMockWatchdogServiceHelperBase.clear();
-        mMockIoOveruseConfigs.clear();
+        mMockWatchdogServiceHelperBase.reset();
+        mMockIoOveruseConfigs.reset();
         mMockPackageInfoResolver.reset();
         mMockUidStatsCollectorBase.clear();
         mIoOveruseMonitor.clear();
-        mIoOveruseMonitorPeer.clear();
-        mMockDeathRegistrationWrapper.clear();
+        mIoOveruseMonitorPeer.reset();
+        mMockDeathRegistrationWrapper.reset();
     }
 
     void setUpPackagesAndConfigurations() {
@@ -295,13 +298,13 @@ protected:
                 .Times(0);
     }
 
-    sp<MockWatchdogServiceHelperBase> mMockWatchdogServiceHelperBase;
-    sp<MockAIBinderDeathRegistrationWrapper> mMockDeathRegistrationWrapper;
-    sp<MockIoOveruseConfigs> mMockIoOveruseConfigs;
+    std::shared_ptr<MockWatchdogServiceHelperBase> mMockWatchdogServiceHelperBase;
+    std::shared_ptr<MockAIBinderDeathRegistrationWrapper> mMockDeathRegistrationWrapper;
+    std::shared_ptr<MockIoOveruseConfigs> mMockIoOveruseConfigs;
     std::shared_ptr<MockPackageInfoResolver> mMockPackageInfoResolver;
     sp<MockUidStatsCollectorBase> mMockUidStatsCollectorBase;
     sp<IoOveruseMonitorBase> mIoOveruseMonitor;
-    sp<internal::IoOveruseMonitorBasePeer> mIoOveruseMonitorPeer;
+    std::shared_ptr<internal::IoOveruseMonitorBasePeer> mIoOveruseMonitorPeer;
 
     static const std::unordered_map<uid_t, PackageInfo> kPackageInfosByUid;
 };

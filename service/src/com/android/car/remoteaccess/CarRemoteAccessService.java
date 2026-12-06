@@ -149,7 +149,7 @@ public final class CarRemoteAccessService extends ICarRemoteAccessService.Stub
     private final Context mContext;
     private final PackageManager mPackageManager;
     private final HandlerThread mHandlerThread =
-            CarServiceUtils.getHandlerThread(HANDLER_THREAD_NAME);
+            CarServiceUtils.acquireHandlerThread(HANDLER_THREAD_NAME);
     private final RemoteTaskClientServiceHandler mHandler =
             new RemoteTaskClientServiceHandler(mHandlerThread.getLooper(), this);
     private long mAllowedTimeForRemoteTaskClientInitMs =

@@ -25,8 +25,6 @@ import com.android.internal.app.IVoiceInteractionManagerService;
 
 /**
  * Helper for VoiceInteractionManagerService related operations.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class VoiceInteractionHelper {

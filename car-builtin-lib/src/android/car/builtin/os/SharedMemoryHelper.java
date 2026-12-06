@@ -25,8 +25,6 @@ import java.io.IOException;
 
 /**
  * Helper for {@link SharedMemory}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class SharedMemoryHelper {

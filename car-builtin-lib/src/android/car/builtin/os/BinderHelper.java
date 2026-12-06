@@ -40,8 +40,6 @@ import java.io.PrintWriter;
 
 /**
  * Helper for Binder related usage
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class BinderHelper {

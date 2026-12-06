@@ -51,8 +51,6 @@ import java.util.Objects;
  * <p>
  * When the sender client creates a Payload instance via the constructor, if the instance is never
  * passed to @link CarOccupantConnectionManager#sendPayload}, the sender must call {@link #close}.
- *
- * @hide
  */
 @SystemApi
 public final class Payload extends LargeParcelableBase {

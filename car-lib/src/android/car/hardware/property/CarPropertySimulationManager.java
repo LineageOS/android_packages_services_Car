@@ -22,6 +22,7 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -52,8 +53,6 @@ import java.util.concurrent.Executor;
  * purposes. This class is only available for userdebug and eng builds.
  *
  * <p>This class is used to record and inject vehicle property data.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
@@ -92,15 +91,14 @@ public final class CarPropertySimulationManager extends CarManagerBase {
      * Get an instance of the CarPropertySimulationManager.
      *
      * <p>Should not be obtained directly by clients, use {@link Car#getCarManager(String)} instead.
-     *
-     * @hide
      */
+    @Hide
     public CarPropertySimulationManager(ICarBase car, @NonNull IBinder service) {
         super(car);
         mCarPropertyService =  ICarProperty.Stub.asInterface(service);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public Executor getCallbackExecutor() {
         synchronized (mLock) {
@@ -108,7 +106,7 @@ public final class CarPropertySimulationManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public CarRecorderListener getCarRecorderListener() {
         synchronized (mLock) {
@@ -141,8 +139,6 @@ public final class CarPropertySimulationManager extends CarManagerBase {
      *
      * @return A list of {@link CarPropertyConfig} that are being recorded, the
      *         {@link CarPropertyConfig}'s {@code propertyId} will be of hardware property Id.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
@@ -177,8 +173,6 @@ public final class CarPropertySimulationManager extends CarManagerBase {
      * @throws IllegalStateException If the build is not userdebug or eng.
      *
      * @return true if a recording is in progress, false otherwise.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
@@ -201,8 +195,6 @@ public final class CarPropertySimulationManager extends CarManagerBase {
      * @throws IllegalStateException If the recording that was started was not started by this
      *                               process.
      * @throws SecurityException If missing permission.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
@@ -247,8 +239,6 @@ public final class CarPropertySimulationManager extends CarManagerBase {
      * @throws SecurityException If missing permission.
      *
      * @return The elapsedRealtimeNanos when the injection mode has started.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
@@ -283,8 +273,6 @@ public final class CarPropertySimulationManager extends CarManagerBase {
      *
      * @throws IllegalStateException if the build is not userdebug or eng.
      * @throws SecurityException If missing permission.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
@@ -305,8 +293,6 @@ public final class CarPropertySimulationManager extends CarManagerBase {
      * @throws SecurityException If missing permission.
      *
      * @return True if propertyInjectionMode is enabled False otherwise.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
@@ -336,8 +322,6 @@ public final class CarPropertySimulationManager extends CarManagerBase {
      * @throws SecurityException If missing permission.
      *
      * @return The latest CarPropertyValue that has been injected for the given PropertyId.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
@@ -381,8 +365,6 @@ public final class CarPropertySimulationManager extends CarManagerBase {
      * @throws IllegalArgumentException If a {@link CarPropertyValue} that is being injected is out
      *                                  of range or the propertyId or areaId is invalid.
      * @throws SecurityException If missing permission.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
@@ -417,8 +399,6 @@ public final class CarPropertySimulationManager extends CarManagerBase {
      *
      * @throws SecurityException If missing permission.
      * @throws IllegalStateException If the build is not userdebug or eng.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
@@ -441,7 +421,7 @@ public final class CarPropertySimulationManager extends CarManagerBase {
                 .build();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         synchronized (mLock) {
@@ -471,20 +451,17 @@ public final class CarPropertySimulationManager extends CarManagerBase {
     /**
      * Applications registers CarRecorderListener object to receive updates on subscribed hardware
      * data.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
     public interface CarRecorderListener {
+
         /**
          * Notifies client of events that have occurred. Notifies client every 100 events or
          * delivers all remaining events if fewer than 100 remain when recording stopped.
          *
          * @param carPropertyValues A List of carPropertyValues, the carPropertyValues will be
          *                          sorted in terms of increasing timestamps.
-         *
-         * @hide
          */
         @TestApi
         @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)
@@ -493,8 +470,6 @@ public final class CarPropertySimulationManager extends CarManagerBase {
         /**
          * When stop recording has been called, this will notify client that the last event has
          * occurred.
-         *
-         * @hide
          */
         @TestApi
         @FlaggedApi(Flags.FLAG_CAR_PROPERTY_SIMULATION)

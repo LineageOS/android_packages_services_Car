@@ -299,7 +299,7 @@ public class SystemActivityMonitoringServiceUnitTest extends AbstractExtendedMoc
 
     private void waitForHandlerThreadToComplete(long delay) throws Exception {
         String threadName = mService.getClass().getSimpleName();
-        HandlerThread thread = CarServiceUtils.getHandlerThread(threadName);
+        HandlerThread thread = CarServiceUtils.acquireHandlerThread(threadName);
         CarServiceUtils.runOnLooperSyncDelayed(thread.getLooper(), () -> {}, delay);
         CarServiceUtils.releaseHandlerThread(threadName);
     }

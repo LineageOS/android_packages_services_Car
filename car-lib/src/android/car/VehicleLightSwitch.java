@@ -14,18 +14,19 @@
  * limitations under the License.
  */
 package android.car;
+import android.annotation.Hide;
+
 
 
 /**
  * Used by lights switch properties to enumerate user selected switch setting.
  * Use getProperty and setProperty in {@link android.car.hardware.property.CarPropertyManager} to
  * set and get this VHAL property.
- *
- * @hide
  * @deprecated This API is deprecated in favor of {@link
  * android.car.hardware.property.VehicleLightSwitch}. This API will be marked as {@code @removed} in
  * the next API release and then fully removed in two API releases.
  */
+@Hide
 @Deprecated
 public final class VehicleLightSwitch {
     public static final int OFF = 0;

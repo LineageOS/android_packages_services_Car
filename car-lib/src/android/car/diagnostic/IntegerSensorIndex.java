@@ -16,6 +16,7 @@
 
 package android.car.diagnostic;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 
@@ -27,8 +28,6 @@ import java.lang.annotation.RetentionPolicy;
  * running packages/services/Car/tools/update-obd2-sensors.py against types.hal.
  *
  * DO NOT EDIT MANUALLY
- *
- * @hide
  */
 @SystemApi
 public final class IntegerSensorIndex {
@@ -70,7 +69,7 @@ public final class IntegerSensorIndex {
     public static final int VENDOR_START = LAST_SYSTEM + 1;
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         IntegerSensorIndex.FUEL_SYSTEM_STATUS,

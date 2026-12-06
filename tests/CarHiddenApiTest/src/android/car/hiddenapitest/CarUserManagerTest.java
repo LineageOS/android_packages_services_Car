@@ -68,7 +68,7 @@ public final class CarUserManagerTest extends CarMultiUserTestBase {
     private static final long TEST_WAIT_MS = 50;
     private static final long TEST_TIMEOUT_MS = 10_000;
 
-    private static final int sMaxNumberUsersBefore = UserManager.getMaxSupportedUsers();
+    private static final int sMaxNumberUsersBefore = UserManager.getMaxSwitchableUsers();
     private static boolean sChangedMaxNumberUsers;
 
     @BeforeClass

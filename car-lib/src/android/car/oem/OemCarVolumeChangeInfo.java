@@ -19,6 +19,7 @@ package android.car.oem;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 import static com.android.car.internal.util.AnnotationValidations.validate;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -33,8 +34,6 @@ import java.util.Objects;
 
 /**
  * Class to encapsulate car volume group evaluation Results
- *
- * @hide
  */
 @SystemApi
 @DataClass(
@@ -66,9 +65,8 @@ public final class OemCarVolumeChangeInfo implements Parcelable {
 
     /**
      * Creates a new OemCarVolumeChangeInfo.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public OemCarVolumeChangeInfo(
             boolean volumeChanged,
@@ -161,7 +159,7 @@ public final class OemCarVolumeChangeInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ OemCarVolumeChangeInfo(@NonNull Parcel in) {

@@ -181,7 +181,9 @@ public final class VolumeGroupBuilder {
         when(carVolumeGroup.isActive()).thenReturn(mIsActive);
 
         when(carVolumeGroup.audioDevicesAdded(anyList())).thenReturn(!mIsActive);
-        when(carVolumeGroup.audioDevicesRemoved(anyList())).thenReturn(!mIsActive);
+        when(carVolumeGroup.audioDevicesRemoved(anyList()))
+                .thenReturn(!mIsActive ? List.of("test_address")
+                        : java.util.Collections.emptyList());
         when(carVolumeGroup.validateDeviceTypes(any())).thenReturn(true);
 
         for (int index = 0; index < mUsagesDeviceAddresses.size(); index++) {

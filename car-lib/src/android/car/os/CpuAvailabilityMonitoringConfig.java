@@ -18,6 +18,7 @@ package android.car.os;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.SuppressLint;
 import android.car.annotation.ExperimentalFeature;
 import android.os.Parcelable;
@@ -27,9 +28,8 @@ import com.android.car.internal.util.DataClass;
 
 /**
  * CPU availability monitoring config.
- *
- * @hide
  */
+@Hide
 @ExperimentalFeature
 @DataClass(genToString = true, genBuilder = true, genHiddenConstDefs = true)
 @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
@@ -132,7 +132,7 @@ public final class CpuAvailabilityMonitoringConfig implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(prefix = "CPUSET_", value = {
         CPUSET_ALL,
         CPUSET_BACKGROUND
@@ -141,7 +141,7 @@ public final class CpuAvailabilityMonitoringConfig implements Parcelable {
     @DataClass.Generated.Member
     public @interface Cpuset {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String cpusetToString(@Cpuset int value) {
         switch (value) {
@@ -153,7 +153,7 @@ public final class CpuAvailabilityMonitoringConfig implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(prefix = "IGNORE_PERCENT_", value = {
         IGNORE_PERCENT_LOWER_BOUND,
         IGNORE_PERCENT_UPPER_BOUND
@@ -162,7 +162,7 @@ public final class CpuAvailabilityMonitoringConfig implements Parcelable {
     @DataClass.Generated.Member
     public @interface IgnorePercent {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String ignorePercentToString(@IgnorePercent int value) {
         switch (value) {
@@ -174,7 +174,7 @@ public final class CpuAvailabilityMonitoringConfig implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(prefix = "TIMEOUT_ACTION_", value = {
         TIMEOUT_ACTION_NOTIFICATION,
         TIMEOUT_ACTION_REMOVE
@@ -183,7 +183,7 @@ public final class CpuAvailabilityMonitoringConfig implements Parcelable {
     @DataClass.Generated.Member
     public @interface TimeoutAction {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String timeoutActionToString(@TimeoutAction int value) {
         switch (value) {
@@ -326,7 +326,7 @@ public final class CpuAvailabilityMonitoringConfig implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ CpuAvailabilityMonitoringConfig(@android.annotation.NonNull android.os.Parcel in) {

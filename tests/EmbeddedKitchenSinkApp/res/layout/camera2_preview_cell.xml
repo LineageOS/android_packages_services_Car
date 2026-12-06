@@ -19,22 +19,40 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:layout_weight="1">
-    <SurfaceView
-        android:id="@+id/preview_surface"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_weight="1"/>
+        android:layout_height="0dp"
+        android:layout_weight="4">
+        <SurfaceView
+            android:id="@+id/preview_surface"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"/>
+        <TextView
+            android:id="@+id/frame_info_text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="8dp"
+            android:padding="6dp"
+            android:background="#80000000"
+            android:textColor="@android:color/white"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:elevation="2dp"
+            android:visibility="gone"/>
+    </FrameLayout>
     <LinearLayout
         android:orientation="horizontal"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_weight="4">
+        android:layout_height="0dp"
+        android:layout_weight="1">
         <CheckBox
             android:id="@+id/selection_checkbox"
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:text="@string/camera2_selection_checkbox"/>
+            android:text="@string/camera2_selection_checkbox"
+            android:textSize="32sp" />
         <Space
             android:layout_width="80dp"
             android:layout_height="match_parent"

@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 package android.car;
+import android.annotation.Hide;
+
 
 
 /**
@@ -22,8 +24,8 @@ package android.car;
  *
  * @deprecated use {@link android.car.hardware.CarHvacFanDirection} instead. This API will be marked
  * as {@code @removed} in the next API release and then fully removed in two API releases.
- * @hide
  */
+@Hide
 @Deprecated
 public final class VehicleHvacFanDirection {
     public static final int FACE = 0x1;

@@ -33,6 +33,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.hardware.automotive.vehicle.VehiclePropertyStatus;
 import android.os.ServiceSpecificException;
+import android.os.SystemClock;
 
 import com.android.car.CarLog;
 import com.android.car.R;
@@ -68,7 +69,7 @@ public final class TimeHalService extends HalServiceBase {
 
             synchronized (mLock) {
                 if (mAndroidTimeSupported) {
-                    updateAndroidEpochTimePropertyLocked(System.currentTimeMillis());
+                    updateAndroidEpochTimePropertyLocked();
                 }
             }
         }
@@ -106,7 +107,7 @@ public final class TimeHalService extends HalServiceBase {
     public void init() {
         synchronized (mLock) {
             if (mAndroidTimeSupported) {
-                updateAndroidEpochTimePropertyLocked(System.currentTimeMillis());
+                updateAndroidEpochTimePropertyLocked();
 
                 IntentFilter filter = new IntentFilter(Intent.ACTION_TIME_CHANGED);
                 mContext.registerReceiver(mReceiver, filter);
@@ -204,9 +205,11 @@ public final class TimeHalService extends HalServiceBase {
     }
 
     @GuardedBy("mLock")
-    private void updateAndroidEpochTimePropertyLocked(long timeMillis) {
+    private void updateAndroidEpochTimePropertyLocked() {
+        long timeMillis = System.currentTimeMillis();
+        long elapsedNanos = SystemClock.elapsedRealtimeNanos();
         HalPropValue propValue = mPropValueBuilder.build(ANDROID_EPOCH_TIME, /* areaId= */ 0,
-                /*timestamp=*/timeMillis, VehiclePropertyStatus.AVAILABLE,
+                /*timestamp=*/elapsedNanos, VehiclePropertyStatus.AVAILABLE,
                 /*value=*/timeMillis);
 
         Slogf.d(CarLog.TAG_TIME, "Writing value %d to property ANDROID_EPOCH_TIME", timeMillis);

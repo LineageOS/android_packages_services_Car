@@ -386,7 +386,7 @@ public final class BluetoothConnectionRetryManager {
             }
         }
         mHandlerRef.set(new Handler(
-                CarServiceUtils.getHandlerThread(HANDLER_THREAD_NAME).getLooper()));
+                CarServiceUtils.acquireHandlerThread(HANDLER_THREAD_NAME).getLooper()));
 
         IntentFilter filter = new IntentFilter();
         filter.addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED);

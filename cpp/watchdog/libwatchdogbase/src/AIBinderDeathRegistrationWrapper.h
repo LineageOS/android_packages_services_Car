@@ -17,14 +17,14 @@
 #pragma once
 
 #include <android/binder_auto_utils.h>
-#include <utils/RefBase.h>
 
 namespace android {
 namespace automotive {
 namespace watchdog {
 
-class AIBinderDeathRegistrationWrapperInterface : public virtual android::RefBase {
+class AIBinderDeathRegistrationWrapperInterface {
 public:
+    virtual ~AIBinderDeathRegistrationWrapperInterface() = default;
     /**
      * Links the recipient to the binder's death. The cookie is passed to the recipient in case
      * the binder dies.

@@ -49,7 +49,6 @@ import java.util.Objects;
     }
 
     public void reset() {
-        // TODO (b/224885748): handle specific logic on IAudioControl service died event
     }
 
     /**

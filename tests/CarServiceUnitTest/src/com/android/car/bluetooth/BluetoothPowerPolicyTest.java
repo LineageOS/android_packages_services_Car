@@ -19,6 +19,8 @@ package com.android.car.bluetooth;
 import static android.car.hardware.power.PowerComponentUtil.FIRST_POWER_COMPONENT;
 import static android.car.hardware.power.PowerComponentUtil.LAST_POWER_COMPONENT;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.clearInvocations;
@@ -40,7 +42,6 @@ import com.android.car.CarLocalServices;
 import com.android.car.power.CarPowerManagementService;
 
 import org.junit.After;
-import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.Mock;
@@ -108,7 +109,7 @@ public class BluetoothPowerPolicyTest extends AbstractExtendedMockitoBluetoothTe
         turnAdapterOn();
 
         mPolicy = BluetoothPowerPolicy.create(mMockContext, USER_ID);
-        Assert.assertTrue(mPolicy != null);
+        assertThat(mPolicy).isNotNull();
 
         CarLocalServices.addService(CarPowerManagementService.class,
                 mMockCarPowerManagementService);
@@ -247,7 +248,7 @@ public class BluetoothPowerPolicyTest extends AbstractExtendedMockitoBluetoothTe
 
         sendPowerPolicyBluetoothOnOff(false);
         verify(mMockBluetoothAdapter, times(1)).disable(false);
-        Assert.assertTrue(isBluetoothPersistedOn());
+        assertThat(isBluetoothPersistedOn()).isTrue();
     }
 
     /**
@@ -268,7 +269,7 @@ public class BluetoothPowerPolicyTest extends AbstractExtendedMockitoBluetoothTe
 
         sendPowerPolicyBluetoothOnOff(false);
         verify(mMockBluetoothAdapter, times(1)).disable(false);
-        Assert.assertFalse(isBluetoothPersistedOn());
+        assertThat(isBluetoothPersistedOn()).isFalse();
     }
 
     /**

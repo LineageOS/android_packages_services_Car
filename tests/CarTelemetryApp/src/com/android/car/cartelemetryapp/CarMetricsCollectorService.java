@@ -28,6 +28,7 @@ import android.os.IBinder;
 import android.os.Parcel;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
+import android.util.Log;
 
 import com.google.protobuf.InvalidProtocolBufferException;
 
@@ -45,6 +46,7 @@ import java.util.concurrent.Executors;
  * Service to interface with CarTelemetryManager.
  */
 public class CarMetricsCollectorService extends Service {
+    private static final String TAG = "CarMetricsCollector";
     private static final int HISTORY_SIZE = 10;
     private final Executor mExecutor = Executors.newSingleThreadExecutor();
     private final ReportListener mReportListener = new ReportListener();
@@ -63,6 +65,7 @@ public class CarMetricsCollectorService extends Service {
         if (ready) {
             mCarTelemetryManager =
                     (CarTelemetryManager) car.getCarManager(Car.CAR_TELEMETRY_SERVICE);
+            addActiveConfigs();
         }
     };
 
@@ -123,15 +126,14 @@ public class CarMetricsCollectorService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        mConfigParser = new ConfigParser(this.getApplicationContext());
+        mConfigs = mConfigParser.getConfigs();
+        updateConfigData();
         mCar = Car.createCar(
                 getApplicationContext(),
                 /* handler= */ null,
                 Car.CAR_WAIT_TIMEOUT_WAIT_FOREVER,
                 mCarLifecycleListener);
-        mConfigParser = new ConfigParser(this.getApplicationContext());
-        mConfigs = mConfigParser.getConfigs();
-        updateConfigData();
-        addActiveConfigs();
     }
 
     @Override
@@ -153,8 +155,17 @@ public class CarMetricsCollectorService extends Service {
             throw new IllegalArgumentException(
                     "Failed to add metrics config, name does not exist! " + configName);
         }
-        mCarTelemetryManager.addMetricsConfig(
-                configName, mConfigs.get(configName).toByteArray(), mExecutor, mAddConfigCallback);
+        try {
+            mCarTelemetryManager.addMetricsConfig(
+                    configName,
+                    mConfigs.get(configName).toByteArray(),
+                    mExecutor,
+                    mAddConfigCallback);
+        } catch (SecurityException e) {
+            Log.e(TAG, "Missing required permission to add metrics config: "
+                    + configName, e);
+            mConfigData.get(configName).selected = false;
+        }
     }
 
     private void removeMetricsConfig(String configName) {

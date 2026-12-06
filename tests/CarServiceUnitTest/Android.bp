@@ -532,6 +532,21 @@ android_test {
     test_config: "AndroidTest_AdminTest.xml",
 }
 
+android_test {
+    name: "CarServiceNotificationUnitTest",
+    team: "trendy_team_aaos_framework",
+
+    srcs: [
+        "src/com/android/car/notification/**/*.java",
+    ],
+
+    defaults: [
+        "CarServiceUnitTestDefaults",
+    ],
+
+    test_config: "AndroidTest_NotificationTest.xml",
+}
+
 android_ravenwood_test {
     name: "CarServiceHostUnitTest",
     team: "trendy_team_aaos_framework",

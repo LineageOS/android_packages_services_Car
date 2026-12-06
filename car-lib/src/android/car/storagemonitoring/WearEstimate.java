@@ -17,7 +17,9 @@ package android.car.storagemonitoring;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
+import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -40,14 +42,12 @@ import java.util.Objects;
  * Current technology offers wear data in increments of 10% (i.e. from 0 == new device up to
  * 100 == worn-out device). It is possible for a storage device to only support one type of memory
  * cell, in which case it is expected that the storage type not supported will have UNKNOWN wear.
- *
- * @hide
  */
 @SystemApi
 public final class WearEstimate implements Parcelable {
     public static final int UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     public static final WearEstimate UNKNOWN_ESTIMATE = new WearEstimate(UNKNOWN, UNKNOWN);
 
     public static final Parcelable.Creator<WearEstimate> CREATOR =
@@ -88,9 +88,7 @@ public final class WearEstimate implements Parcelable {
         typeB = validateWearValue(in.readInt());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public WearEstimate(JsonReader in) throws IOException {
         int typeA = UNKNOWN;
         int typeB = UNKNOWN;
@@ -112,7 +110,7 @@ public final class WearEstimate implements Parcelable {
         this.typeB = typeB;
     }
 
-    /** @hide */
+    @Hide
     public WearEstimate(JSONObject in) throws JSONException {
         typeA = in.getInt("wearEstimateTypeA");
         typeB = in.getInt("wearEstimateTypeB");
@@ -125,14 +123,12 @@ public final class WearEstimate implements Parcelable {
     }
 
     @Override
-    public void writeToParcel(Parcel dest, int flags) {
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(typeA);
         dest.writeInt(typeB);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeToJson(JsonWriter jsonWriter) throws IOException {
         jsonWriter.beginObject();
         jsonWriter.name("wearEstimateTypeA").value(typeA);

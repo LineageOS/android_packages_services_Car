@@ -64,7 +64,8 @@ public:
 
 protected:
     virtual android::base::Result<void> initWatchdogServiceHelperBase(
-            const android::sp<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase) = 0;
+            const std::shared_ptr<WatchdogServiceHelperBaseInterface>&
+                    watchdogServiceHelperBase) = 0;
     virtual void setPackageConfigurations(
             const std::unordered_set<std::string>& vendorPackagePrefixes,
             const std::unordered_map<
@@ -91,7 +92,7 @@ class PackageInfoResolver final : public PackageInfoResolverInterface {
 public:
     ~PackageInfoResolver() {
         std::unique_lock writeLock(mRWMutex);
-        mWatchdogServiceHelperBase.clear();
+        mWatchdogServiceHelperBase.reset();
         mUidToPackageInfoMapping.clear();
     }
 
@@ -102,7 +103,7 @@ public:
     static std::shared_ptr<PackageInfoResolverInterface> getInstance();
 
     android::base::Result<void> initWatchdogServiceHelperBase(
-            const android::sp<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase);
+            const std::shared_ptr<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase);
 
     static void terminate();
 
@@ -170,7 +171,8 @@ private:
      * condition between |initWatchdogServiceHelperBase| and |getPackage*ForUids| calls,
      * mWatchdogServiceHelperBase is guarded by a read-write lock.
      */
-    android::sp<WatchdogServiceHelperBaseInterface> mWatchdogServiceHelperBase GUARDED_BY(mRWMutex);
+    std::shared_ptr<WatchdogServiceHelperBaseInterface> mWatchdogServiceHelperBase
+            GUARDED_BY(mRWMutex);
     std::unordered_map<uid_t, aidl::android::automotive::watchdog::internal::PackageInfo>
             mUidToPackageInfoMapping GUARDED_BY(mRWMutex);
     std::vector<std::string> mVendorPackagePrefixes GUARDED_BY(mRWMutex);

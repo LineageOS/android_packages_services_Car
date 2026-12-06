@@ -21,6 +21,8 @@
 
     <uses-sdk android:minSdkVersion="33"/>
 
+    <uses-permission android:name="android.permission.ACQUIRE_SLEEP_LOCK" />
+
     <!-- NOTE: when you're adding a new permission, you should edit
      cts/tests/tests/permission2/res/raw/automotive_android_manifest.xml accordingly and run
      the test with 'atest android.permissionpolicy.cts.PermissionPolicyTest' to verify it.
@@ -32,7 +34,8 @@
     <permission android:name="android.car.permission.READ_DRIVER_MONITORING_SETTINGS"
                 android:protectionLevel="signature|privileged"
                 android:label="@string/car_permission_label_read_driver_monitoring_settings"
-                android:description="@string/car_permission_desc_read_driver_monitoring_settings"/>
+                android:description="@string/car_permission_desc_read_driver_monitoring_settings"
+                android:permissionFlags="allowedInPrivateComputeCore"/>
     <!-- Allows an application to control the driver monitoring settings information.
          <p>Protection level: signature|privileged
     -->
@@ -46,7 +49,8 @@
     <permission android:name="android.car.permission.READ_DRIVER_MONITORING_STATES"
                 android:protectionLevel="signature|privileged"
                 android:label="@string/car_permission_label_read_driver_monitoring_states"
-                android:description="@string/car_permission_desc_read_driver_monitoring_states"/>
+                android:description="@string/car_permission_desc_read_driver_monitoring_states"
+                android:permissionFlags="allowedInPrivateComputeCore"/>
     <!-- Used for runtime permissions related to monitoring vehicle information. -->
     <permission-group android:name="android.car.permission-group.CAR_MONITORING"
          android:icon="@drawable/perm_group_car"
@@ -60,7 +64,8 @@
          android:permissionGroup="android.car.permission-group.CAR_MONITORING"
          android:protectionLevel="dangerous"
          android:label="@string/car_permission_label_energy"
-         android:description="@string/car_permission_desc_energy"/>
+         android:description="@string/car_permission_desc_energy"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control the vehicle EV energy information.
          <p>Protection level: signature|privileged
@@ -93,7 +98,8 @@
     <permission android:name="android.car.permission.CAR_IDENTIFICATION"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_car_identification"
-         android:description="@string/car_permission_desc_car_identification"/>
+         android:description="@string/car_permission_desc_car_identification"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control the vehicle HVAC.
          <p>Protection level: signature|privileged
@@ -151,7 +157,8 @@
          android:protectionLevel="dangerous"
          android:label="@string/car_permission_label_read_car_seats"
          android:description="@string/car_permission_desc_read_car_seats"
-         android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"/>
+         android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read state of seat belts.
          <p>Protection level: signature|privileged
@@ -159,7 +166,8 @@
     <permission android:name="android.car.permission.READ_CAR_SEAT_BELTS"
         android:protectionLevel="signature|privileged"
         android:label="@string/car_permission_label_read_car_seat_belts"
-        android:description="@string/car_permission_desc_read_car_seat_belts"/>
+        android:description="@string/car_permission_desc_read_car_seat_belts"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read read impact sensors information.
          <p>Protection level: signature|privileged
@@ -167,7 +175,8 @@
     <permission android:name="android.car.permission.READ_IMPACT_SENSORS"
         android:protectionLevel="signature|privileged"
         android:label="@string/car_permission_label_read_impact_sensors"
-        android:description="@string/car_permission_desc_read_impact_sensors"/>
+        android:description="@string/car_permission_desc_read_impact_sensors"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read valet mode.
          <p>Protection level: signature|privileged
@@ -175,7 +184,8 @@
     <permission android:name="android.car.permission.READ_VALET_MODE"
         android:protectionLevel="signature|privileged"
         android:label="@string/car_permission_label_read_valet_mode"
-        android:description="@string/car_permission_desc_read_valet_mode"/>
+        android:description="@string/car_permission_desc_read_valet_mode"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control valet mode.
          <p>Protection level: signature|privileged
@@ -192,7 +202,8 @@
     <permission android:name="android.car.permission.READ_HEAD_UP_DISPLAY_STATUS"
         android:protectionLevel="signature|privileged"
         android:label="@string/car_permission_label_read_head_up_display_status"
-        android:description="@string/car_permission_desc_read_head_up_display_status"/>
+        android:description="@string/car_permission_desc_read_head_up_display_status"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control head up display.
          <p>Protection level: signature|privileged
@@ -208,7 +219,8 @@
     <permission android:name="android.car.permission.READ_CAR_AIRBAGS"
         android:protectionLevel="signature|privileged"
         android:label="@string/car_permission_label_read_car_airbags"
-        android:description="@string/car_permission_desc_read_car_airbags"/>
+        android:description="@string/car_permission_desc_read_car_airbags"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to enable/disable a seat's ability to deploy airbag(s) when triggered
          (e.g. by a crash).
@@ -225,7 +237,8 @@
     <permission android:name="android.car.permission.CAR_MILEAGE"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_mileage"
-         android:description="@string/car_permission_desc_mileage"/>
+         android:description="@string/car_permission_desc_mileage"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle mileage information.
          <p>Protection level: dangerous
@@ -235,7 +248,8 @@
          android:protectionLevel="dangerous"
          android:label="@string/car_permission_label_mileage_3p"
          android:description="@string/car_permission_desc_mileage_3p"
-         android:featureFlag="android.car.feature.android_b_vehicle_properties"/>
+         android:featureFlag="android.car.feature.android_b_vehicle_properties"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read vehicle horn.
          <p>Protection level: dangerous
@@ -245,7 +259,8 @@
         android:protectionLevel="dangerous"
         android:label="@string/car_permission_label_read_car_horn"
         android:description="@string/car_permission_desc_read_car_horn"
-        android:featureFlag="android.car.feature.android_b_vehicle_properties"/>
+        android:featureFlag="android.car.feature.android_b_vehicle_properties"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vehicle horn.
          <p>Protection level: signature|privileged
@@ -264,7 +279,8 @@
         android:protectionLevel="dangerous"
         android:label="@string/car_permission_label_read_car_pedals"
         android:description="@string/car_permission_desc_read_car_pedals"
-        android:featureFlag="android.car.feature.android_b_vehicle_properties"/>
+        android:featureFlag="android.car.feature.android_b_vehicle_properties"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read brake information.
          <p>Protection level: dangerous
@@ -274,7 +290,8 @@
         android:protectionLevel="dangerous"
         android:label="@string/car_permission_label_read_brake_info"
         android:description="@string/car_permission_desc_read_brake_info"
-        android:featureFlag="android.car.feature.android_b_vehicle_properties"/>
+        android:featureFlag="android.car.feature.android_b_vehicle_properties"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle tire pressure information.
          <p>Protection level: signature|privileged
@@ -282,7 +299,8 @@
     <permission android:name="android.car.permission.CAR_TIRES"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_car_tires"
-         android:description="@string/car_permission_desc_car_tires"/>
+         android:description="@string/car_permission_desc_car_tires"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle tire pressure information.
          <p>Protection level: dangerous
@@ -292,7 +310,8 @@
          android:protectionLevel="dangerous"
          android:label="@string/car_permission_label_car_tires_3p"
          android:description="@string/car_permission_desc_car_tires_3p"
-         android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"/>
+         android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle steering angle information.
          <p>Protection level: signature|privileged
@@ -300,7 +319,8 @@
     <permission android:name="android.car.permission.READ_CAR_STEERING"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_car_steering"
-         android:description="@string/car_permission_desc_car_steering"/>
+         android:description="@string/car_permission_desc_car_steering"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle steering angle information.
     <p>Protection level: dangerous
@@ -310,7 +330,8 @@
          android:protectionLevel="dangerous"
          android:label="@string/car_permission_label_read_car_steering_3p"
          android:description="@string/car_permission_desc_read_car_steering_3p"
-         android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"/>
+         android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the display units for distance, fuel, tire pressure,
          EV battery and fuel consumption.
@@ -319,7 +340,8 @@
     <permission android:name="android.car.permission.READ_CAR_DISPLAY_UNITS"
          android:protectionLevel="normal"
          android:label="@string/car_permission_label_read_car_display_units"
-         android:description="@string/car_permission_desc_read_car_display_units"/>
+         android:description="@string/car_permission_desc_read_car_display_units"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control the display units for distance, fuel, tire pressure,
          EV battery and fuel consumption.
@@ -337,7 +359,8 @@
          android:permissionGroup="android.permission-group.LOCATION"
          android:protectionLevel="dangerous"
          android:label="@string/car_permission_label_speed"
-         android:description="@string/car_permission_desc_speed"/>
+         android:description="@string/car_permission_desc_speed"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle fuel and charge port status.
          <p>Protection level: normal
@@ -345,7 +368,8 @@
     <permission android:name="android.car.permission.CAR_ENERGY_PORTS"
          android:protectionLevel="normal"
          android:label="@string/car_permission_label_car_energy_ports"
-         android:description="@string/car_permission_desc_car_energy_ports"/>
+         android:description="@string/car_permission_desc_car_energy_ports"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control the vehicle fuel and charge port status.
          <p>Protection level: signature|privileged
@@ -372,7 +396,8 @@
          android:protectionLevel="dangerous"
          android:label="@string/car_permission_label_car_engine_detailed_3p"
          android:description="@string/car_permission_desc_car_engine_detailed_3p"
-         android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"/>
+         android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle dynamic state information. For example, it
          allows an application to read the ABS and traction control status.
@@ -381,7 +406,8 @@
     <permission android:name="android.car.permission.CAR_DYNAMICS_STATE"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_vehicle_dynamics_state"
-         android:description="@string/car_permission_desc_vehicle_dynamics_state"/>
+         android:description="@string/car_permission_desc_vehicle_dynamics_state"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control the vehicle dynamic state information. For example, it
          allows an application to enable/disable ESC.
@@ -434,7 +460,8 @@
     <permission android:name="android.car.permission.CAR_INFO"
          android:protectionLevel="normal"
          android:label="@string/car_permission_label_car_info"
-         android:description="@string/car_permission_desc_car_info"/>
+         android:description="@string/car_permission_desc_car_info"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle privileged car information. For example, it
          allows an application to read the vehicle's curb weight, trailer presence, etc.
@@ -443,7 +470,8 @@
     <permission android:name="android.car.permission.PRIVILEGED_CAR_INFO"
                 android:protectionLevel="signature|privileged"
                 android:label="@string/car_permission_label_privileged_car_info"
-                android:description="@string/car_permission_desc_privileged_car_info"/>
+                android:description="@string/car_permission_desc_privileged_car_info"
+                android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read information of car's vendor permission.
          <p>Protection level: signature|privileged
@@ -451,7 +479,8 @@
     <permission android:name="android.car.permission.READ_CAR_VENDOR_PERMISSION_INFO"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_vendor_permission_info"
-         android:description="@string/car_permission_desc_vendor_permission_info"/>
+         android:description="@string/car_permission_desc_vendor_permission_info"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle exterior environment information. For example,
          it allows an application to read the vehicle exterior temperature and night mode status.
@@ -460,7 +489,8 @@
     <permission android:name="android.car.permission.CAR_EXTERIOR_ENVIRONMENT"
          android:protectionLevel="normal"
          android:label="@string/car_permission_label_car_exterior_environment"
-         android:description="@string/car_permission_desc_car_exterior_environment"/>
+         android:description="@string/car_permission_desc_car_exterior_environment"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read and write car's epoch time.
          <p>Protection level: signature|privileged
@@ -476,7 +506,8 @@
     <permission android:name="android.car.permission.CAR_EXTERIOR_LIGHTS"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_car_exterior_lights"
-         android:description="@string/car_permission_desc_car_exterior_lights"/>
+         android:description="@string/car_permission_desc_car_exterior_lights"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows a 3P application to read the vehicle exterior lights state.
          <p>Protection level: dangerous
@@ -486,7 +517,8 @@
         android:protectionLevel="dangerous"
         android:label="@string/car_permission_label_read_car_exterior_lights"
         android:description="@string/car_permission_desc_read_car_exterior_lights"
-        android:featureFlag="android.car.feature.android_b_vehicle_properties"/>
+        android:featureFlag="android.car.feature.android_b_vehicle_properties"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control the vehicle exterior lights.
          <p>Protection level: signature|privileged
@@ -502,7 +534,8 @@
     <permission android:name="android.car.permission.READ_CAR_INTERIOR_LIGHTS"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_car_interior_lights"
-         android:description="@string/car_permission_desc_car_interior_lights"/>
+         android:description="@string/car_permission_desc_car_interior_lights"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control the vehicle interior lights state.
          <p>Protection level: signature|privileged
@@ -527,7 +560,8 @@
     <permission android:name="android.car.permission.CAR_POWERTRAIN"
          android:protectionLevel="normal"
          android:label="@string/car_permission_label_car_powertrain"
-         android:description="@string/car_permission_desc_car_powertrain"/>
+         android:description="@string/car_permission_desc_car_powertrain"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control the vehicle's powertrain information.
          <p>Protection level: signature|privileged
@@ -554,7 +588,8 @@
     <permission android:name="android.car.permission.CAR_DIAGNOSTICS"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_diag_read"
-         android:description="@string/car_permission_desc_diag_read"/>
+         android:description="@string/car_permission_desc_diag_read"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to clear diagnostic information from the vehicle.
          <p>Protection level: signature|privileged
@@ -586,7 +621,8 @@
     <permission android:name="android.car.permission.READ_ULTRASONICS_SENSOR_DATA"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_read_ultrasonics_sensor_data"
-         android:description="@string/car_permission_desc_read_ultrasonics_sensor_data"/>
+         android:description="@string/car_permission_desc_read_ultrasonics_sensor_data"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle driving state.
          <p>Protection level: signature|privileged
@@ -594,7 +630,8 @@
     <permission android:name="android.car.permission.CAR_DRIVING_STATE"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_driving_state"
-         android:description="@string/car_permission_desc_driving_state"/>
+         android:description="@string/car_permission_desc_driving_state"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle driving state.
          <p>Protection level: dangerous
@@ -604,7 +641,8 @@
          android:protectionLevel="dangerous"
          android:label="@string/car_permission_label_driving_state_3p"
          android:description="@string/car_permission_desc_driving_state_3p"
-         android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"/>
+         android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to use car's telemetry service.
          <p>Protection level: signature|privileged
@@ -644,7 +682,8 @@
     <permission android:name="android.car.permission.MONITOR_CAR_EVS_STATUS"
                 android:protectionLevel="signature|privileged"
                 android:label="@string/car_permission_label_monitor_evs_status"
-                android:description="@string/car_permission_desc_monitor_evs_status"/>
+                android:description="@string/car_permission_desc_monitor_evs_status"
+                android:permissionFlags="allowedInPrivateComputeCore"/>
     <!--  may replace this with system permission if proper one is defined. -->
     <eat-comment/>
     <!-- Allows an application to block other applications for driver distraction purposes.
@@ -699,7 +738,8 @@
     <permission android:name="android.car.permission.CAR_MONITOR_CLUSTER_NAVIGATION_STATE"
         android:protectionLevel="signature|privileged"
         android:label="@string/car_permission_car_monitor_cluster_navigation_state"
-        android:description="@string/car_permission_desc_car_monitor_cluster_navigation_state"/>
+        android:description="@string/car_permission_desc_car_monitor_cluster_navigation_state"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to communicate with a device in AOAP mode.
          <p>Protection level: signature|privileged
@@ -723,7 +763,8 @@
     <permission android:name="android.car.permission.READ_CAR_OCCUPANT_AWARENESS_STATE"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_read_car_occupant_awareness_state"
-         android:description="@string/car_permission_desc_read_car_occupant_awareness_state"/>
+         android:description="@string/car_permission_desc_read_car_occupant_awareness_state"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to access private display id.
          <p>Protection level: signature|privileged
@@ -804,7 +845,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_WINDOW"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_window"
-         android:description="@string/car_permission_desc_get_car_vendor_category_window"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_window"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties related with windows.
          <p>Protection level: signature|privileged
@@ -820,7 +862,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_DOOR"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_door"
-         android:description="@string/car_permission_desc_get_car_vendor_category_door"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_door"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties related with doors.
          <p>Protection level: signature|privileged
@@ -836,7 +879,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_SEAT"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_seat"
-         android:description="@string/car_permission_desc_get_car_vendor_category_seat"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_seat"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties related with seats.
          <p>Protection level: signature|privileged
@@ -852,7 +896,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_MIRROR"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_mirror"
-         android:description="@string/car_permission_desc_get_car_vendor_category_mirror"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_mirror"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties related with mirrors.
          <p>Protection level: signature|privileged
@@ -868,7 +913,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_INFO"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_info"
-         android:description="@string/car_permission_desc_get_car_vendor_category_info"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_info"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties related with car information.
          <p>Protection level: signature|privileged
@@ -884,7 +930,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_ENGINE"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_engine"
-         android:description="@string/car_permission_desc_get_car_vendor_category_engine"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_engine"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties related with engine.
          <p>Protection level: signature|privileged
@@ -900,7 +947,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_HVAC"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_hvac"
-         android:description="@string/car_permission_desc_get_car_vendor_category_hvac"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_hvac"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties related with hvac.
          <p>Protection level: signature|privileged
@@ -916,7 +964,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_LIGHT"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_light"
-         android:description="@string/car_permission_desc_get_car_vendor_category_light"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_light"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties related with light.
          <p>Protection level: signature|privileged
@@ -932,7 +981,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_1"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_1"
-         android:description="@string/car_permission_desc_get_car_vendor_category_1"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_1"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties in category 1.
          <p>Protection level: signature|privileged
@@ -948,7 +998,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_2"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_2"
-         android:description="@string/car_permission_desc_get_car_vendor_category_2"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_2"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties in category 2.
          <p>Protection level: signature|privileged
@@ -964,7 +1015,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_3"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_3"
-         android:description="@string/car_permission_desc_get_car_vendor_category_3"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_3"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties in category 3.
          <p>Protection level: signature|privileged
@@ -980,7 +1032,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_4"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_4"
-         android:description="@string/car_permission_desc_get_car_vendor_category_4"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_4"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties in category 4.
          <p>Protection level: signature|privileged
@@ -996,7 +1049,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_5"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_5"
-         android:description="@string/car_permission_desc_get_car_vendor_category_5"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_5"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties in category 5.
          <p>Protection level: signature|privileged
@@ -1012,7 +1066,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_6"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_6"
-         android:description="@string/car_permission_desc_get_car_vendor_category_6"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_6"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties in category 6.
          <p>Protection level: signature|privileged
@@ -1028,7 +1083,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_7"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_7"
-         android:description="@string/car_permission_desc_get_car_vendor_category_7"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_7"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties in category 7.
          <p>Protection level: signature|privileged
@@ -1044,7 +1100,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_8"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_8"
-         android:description="@string/car_permission_desc_get_car_vendor_category_8"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_8"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties in category 8.
          <p>Protection level: signature|privileged
@@ -1060,7 +1117,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_9"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_9"
-         android:description="@string/car_permission_desc_get_car_vendor_category_9"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_9"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties in category 9.
          <p>Protection level: signature|privileged
@@ -1076,7 +1134,8 @@
     <permission android:name="android.car.permission.GET_CAR_VENDOR_CATEGORY_10"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_get_car_vendor_category_10"
-         android:description="@string/car_permission_desc_get_car_vendor_category_10"/>
+         android:description="@string/car_permission_desc_get_car_vendor_category_10"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control vendor properties in category 10.
          <p>Protection level: signature|privileged
@@ -1092,7 +1151,8 @@
     <permission android:name="android.car.permission.CAR_MONITOR_INPUT"
                 android:protectionLevel="signature|privileged"
                 android:label="@string/car_permission_label_monitor_input"
-                android:description="@string/car_permission_desc_monitor_input"/>
+                android:description="@string/car_permission_desc_monitor_input"
+                android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to get the current power policy or to be notified of power policy
          change.
@@ -1101,7 +1161,8 @@
     <permission android:name="android.car.permission.READ_CAR_POWER_POLICY"
                 android:protectionLevel="normal"
                 android:label="@string/car_permission_label_read_car_power_policy"
-                android:description="@string/car_permission_desc_read_car_power_policy"/>
+                android:description="@string/car_permission_desc_read_car_power_policy"
+                android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to apply a new power policy.
          <p>Protection level: signature|privileged
@@ -1181,7 +1242,8 @@
     <permission android:name="android.car.permission.READ_ADAS_SETTINGS"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_read_adas_settings"
-         android:description="@string/car_permission_desc_read_adas_settings"/>
+         android:description="@string/car_permission_desc_read_adas_settings"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control the vehicle ADAS settings information.
          <p>Protection level: signature|privileged
@@ -1197,7 +1259,8 @@
     <permission android:name="android.car.permission.READ_ADAS_STATES"
          android:protectionLevel="signature|privileged"
          android:label="@string/car_permission_label_read_adas_states"
-         android:description="@string/car_permission_desc_read_adas_states"/>
+         android:description="@string/car_permission_desc_read_adas_states"
+         android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to control the vehicle ADAS states information.
          <p>Protection level: signature|privileged
@@ -1266,7 +1329,8 @@
      <permission android:name="android.car.permission.READ_WINDSHIELD_WIPERS"
         android:protectionLevel="signature|privileged"
         android:label="@string/car_permission_label_read_windshield_wipers"
-        android:description="@string/car_permission_desc_read_windshield_wipers"/>
+        android:description="@string/car_permission_desc_read_windshield_wipers"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the vehicle's windshield wipers.
         <p>Protection level: dangerous
@@ -1276,7 +1340,8 @@
         android:protectionLevel="dangerous"
         android:label="@string/car_permission_label_read_windshield_wipers_3p"
         android:description="@string/car_permission_desc_read_windshield_wipers_3p"
-        android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"/>
+        android:featureFlag="android.car.feature.vehicle_property_25q2_3p_permissions"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
      <!-- Allows an application to control the vehicle's windshield wipers.
          <p>Protection level: signature|privileged
@@ -1301,7 +1366,8 @@
         android:name="android.car.permission.READ_PERSIST_TETHERING_SETTINGS"
         android:protectionLevel="signature|privileged"
         android:label="@string/car_permission_label_read_persist_tethering_settings"
-        android:description="@string/car_permission_desc_read_persist_tethering_settings" />
+        android:description="@string/car_permission_desc_read_persist_tethering_settings"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows the holder of this permission to bind with app card providers.
          <p>Protection level: signature|privileged
@@ -1343,7 +1409,8 @@
         android:protectionLevel="signature|privileged"
         android:label="@string/car_permission_label_read_property_vendor_status"
         android:description="@string/car_permission_desc_read_property_vendor_status"
-        android:featureFlag="android.car.feature.car_property_status_detailed_not_available" />
+        android:featureFlag="android.car.feature.car_property_status_detailed_not_available"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- Allows an application to read the property vendor error code.
          <p>Protection level: signature|privileged
@@ -1353,7 +1420,8 @@
         android:protectionLevel="signature|privileged"
         android:label="@string/car_permission_label_read_property_vendor_error_code"
         android:description="@string/car_permission_desc_read_property_vendor_error_code"
-        android:featureFlag="android.car.feature.car_property_vendor_error_code_permission" />
+        android:featureFlag="android.car.feature.car_property_vendor_error_code_permission"
+        android:permissionFlags="allowedInPrivateComputeCore"/>
 
     <!-- NOTE: when you're adding a new permission, you should edit
          packages/modules/Permission/tests/cts/permissionpolicy/res/raw/automotive_android_manifest.xml

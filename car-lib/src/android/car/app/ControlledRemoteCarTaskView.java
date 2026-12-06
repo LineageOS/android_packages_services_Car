@@ -17,6 +17,7 @@
 package android.car.app;
 
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -57,8 +58,9 @@ import java.util.concurrent.Executor;
  * {@link #replaceActivityIntent(Intent)}. When the activity is replaced, the existing task
  * in the task view will be removed and a new task will be started.
  *
- * @hide
+ * @deprecated Use <a href="https://source.android.com/docs/automotive/scalableui">Scalable UI</a> instead.
  */
+@Deprecated
 @SystemApi
 public final class ControlledRemoteCarTaskView extends RemoteCarTaskView {
     private static final String TAG = ControlledRemoteCarTaskView.class.getSimpleName();
@@ -315,9 +317,7 @@ public final class ControlledRemoteCarTaskView extends RemoteCarTaskView {
         return mTaskInfo;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(Car.PERMISSION_REGISTER_CAR_SYSTEM_UI_PROXY)
     @MainThread
     public void replaceActivityIntent(@NonNull Intent intent) {

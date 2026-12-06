@@ -25,8 +25,8 @@
 #include <aidl/android/automotive/watchdog/internal/ResourceOveruseConfiguration.h>
 #include <android-base/result.h>
 #include <android-base/stringprintf.h>
-#include <utils/RefBase.h>
 
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -71,8 +71,9 @@ class IoOveruseConfigsPeer;
 /**
  * Defines the methods that the I/O overuse configs module should implement.
  */
-class IoOveruseConfigsInterface : virtual public android::RefBase {
+class IoOveruseConfigsInterface {
 public:
+    virtual ~IoOveruseConfigsInterface() = default;
     // Overwrites the existing configurations.
     virtual android::base::Result<void> update(
             const std::vector<

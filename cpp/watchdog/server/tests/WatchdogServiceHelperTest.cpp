@@ -23,7 +23,8 @@
 #include <binder/IBinder.h>
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
-#include <utils/RefBase.h>
+
+#include <memory>
 
 namespace android {
 namespace automotive {
@@ -32,7 +33,6 @@ namespace watchdog {
 namespace {
 
 using ::aidl::android::automotive::watchdog::TimeoutLength;
-using ::android::RefBase;
 using ::android::sp;
 using ::android::base::Result;
 using ::ndk::ScopedAStatus;
@@ -53,14 +53,15 @@ constexpr const char kFailOnCarWatchdogServiceErrMessage[] =
 
 namespace internal {
 
-class WatchdogServiceHelperPeer : public RefBase {
+class WatchdogServiceHelperPeer {
 public:
-    explicit WatchdogServiceHelperPeer(const sp<WatchdogServiceHelper>& helper) : mHelper(helper) {}
-    ~WatchdogServiceHelperPeer() { mHelper.clear(); }
+    explicit WatchdogServiceHelperPeer(const std::shared_ptr<WatchdogServiceHelper>& helper) :
+          mHelper(helper) {}
+    ~WatchdogServiceHelperPeer() { mHelper.reset(); }
 
-    Result<void> init(
-            const sp<WatchdogProcessServiceInterface>& watchdogProcessService,
-            const sp<AIBinderDeathRegistrationWrapperInterface>& deathRegistrationWrapper) {
+    Result<void> init(const sp<WatchdogProcessServiceInterface>& watchdogProcessService,
+                      const std::shared_ptr<AIBinderDeathRegistrationWrapperInterface>&
+                              deathRegistrationWrapper) {
         mHelper->mDeathRegistrationWrapper = deathRegistrationWrapper;
         return mHelper->init(watchdogProcessService);
     }
@@ -68,7 +69,7 @@ public:
     void terminate() { mHelper->terminate(); }
 
 private:
-    sp<WatchdogServiceHelper> mHelper;
+    std::shared_ptr<WatchdogServiceHelper> mHelper;
 };
 
 }  // namespace internal
@@ -77,10 +78,10 @@ class WatchdogServiceHelperTest : public ::testing::Test {
 protected:
     virtual void SetUp() {
         mMockWatchdogProcessService = sp<MockWatchdogProcessService>::make();
-        mMockDeathRegistrationWrapper = sp<MockAIBinderDeathRegistrationWrapper>::make();
-        mWatchdogServiceHelper = sp<WatchdogServiceHelper>::make();
+        mMockDeathRegistrationWrapper = std::make_shared<MockAIBinderDeathRegistrationWrapper>();
+        mWatchdogServiceHelper = std::make_shared<WatchdogServiceHelper>();
         mWatchdogServiceHelperPeer =
-                sp<internal::WatchdogServiceHelperPeer>::make(mWatchdogServiceHelper);
+                std::make_shared<internal::WatchdogServiceHelperPeer>(mWatchdogServiceHelper);
         mMockCarWatchdogServiceForSystem = SharedRefBase::make<MockCarWatchdogServiceForSystem>();
 
         auto result = mWatchdogServiceHelperPeer->init(mMockWatchdogProcessService,
@@ -95,13 +96,13 @@ protected:
             EXPECT_CALL(*mMockWatchdogProcessService, unregisterCarWatchdogService(_)).Times(1);
         }
         mWatchdogServiceHelperPeer->terminate();
-        mWatchdogServiceHelperPeer.clear();
-        mWatchdogServiceHelper.clear();
+        mWatchdogServiceHelperPeer.reset();
+        mWatchdogServiceHelper.reset();
 
         mMockWatchdogProcessService.clear();
-        mMockDeathRegistrationWrapper.clear();
+        mMockDeathRegistrationWrapper.reset();
         mMockCarWatchdogServiceForSystem.reset();
-        mWatchdogServiceHelperPeer.clear();
+        mWatchdogServiceHelperPeer.reset();
     }
 
     void registerCarWatchdogService() {
@@ -139,15 +140,15 @@ protected:
                 .Times(0);
     }
 
-    sp<WatchdogServiceHelper> mWatchdogServiceHelper;
+    std::shared_ptr<WatchdogServiceHelper> mWatchdogServiceHelper;
     sp<MockWatchdogProcessService> mMockWatchdogProcessService;
-    sp<MockAIBinderDeathRegistrationWrapper> mMockDeathRegistrationWrapper;
+    std::shared_ptr<MockAIBinderDeathRegistrationWrapper> mMockDeathRegistrationWrapper;
     std::shared_ptr<MockCarWatchdogServiceForSystem> mMockCarWatchdogServiceForSystem;
-    sp<internal::WatchdogServiceHelperPeer> mWatchdogServiceHelperPeer;
+    std::shared_ptr<internal::WatchdogServiceHelperPeer> mWatchdogServiceHelperPeer;
 };
 
 TEST_F(WatchdogServiceHelperTest, TestInit) {
-    sp<WatchdogServiceHelper> helper = sp<WatchdogServiceHelper>::make();
+    std::shared_ptr<WatchdogServiceHelper> helper = std::make_shared<WatchdogServiceHelper>();
     sp<MockWatchdogProcessService> mockWatchdogProcessService =
             sp<MockWatchdogProcessService>::make();
 
@@ -155,7 +156,7 @@ TEST_F(WatchdogServiceHelperTest, TestInit) {
 }
 
 TEST_F(WatchdogServiceHelperTest, TestErrorOnInitWithNullWatchdogProcessServiceInstance) {
-    sp<WatchdogServiceHelper> helper = sp<WatchdogServiceHelper>::make();
+    std::shared_ptr<WatchdogServiceHelper> helper = std::make_shared<WatchdogServiceHelper>();
 
     auto result = helper->init(nullptr);
 
@@ -174,7 +175,8 @@ TEST_F(WatchdogServiceHelperTest, TestTerminate) {
 
 TEST_F(WatchdogServiceHelperTest, TestRegisterService) {
     auto binder = mMockCarWatchdogServiceForSystem->asBinder();
-    auto serviceHelperInterface = sp<WatchdogServiceHelperInterface>(mWatchdogServiceHelper);
+    auto serviceHelperInterface =
+            std::shared_ptr<WatchdogServiceHelperInterface>(mWatchdogServiceHelper);
 
     expectLinkToDeath(binder.get(), ScopedAStatus::ok());
     EXPECT_CALL(*mMockWatchdogProcessService,
@@ -195,7 +197,8 @@ TEST_F(WatchdogServiceHelperTest, TestRegisterService) {
 
 TEST_F(WatchdogServiceHelperTest, TestErrorOnRegisterServiceWithWatchdogProcessServiceError) {
     auto binder = mMockCarWatchdogServiceForSystem->asBinder();
-    auto serviceHelperInterface = sp<WatchdogServiceHelperInterface>(mWatchdogServiceHelper);
+    auto serviceHelperInterface =
+            std::shared_ptr<WatchdogServiceHelperInterface>(mWatchdogServiceHelper);
     expectNoLinkToDeath(binder.get());
     expectNoUnlinkToDeath(binder.get());
     EXPECT_CALL(*mMockWatchdogProcessService,
@@ -209,7 +212,8 @@ TEST_F(WatchdogServiceHelperTest, TestErrorOnRegisterServiceWithWatchdogProcessS
 
 TEST_F(WatchdogServiceHelperTest, TestErrorOnRegisterServiceWithDeadBinder) {
     auto binder = mMockCarWatchdogServiceForSystem->asBinder();
-    auto serviceHelperInterface = sp<WatchdogServiceHelperInterface>(mWatchdogServiceHelper);
+    auto serviceHelperInterface =
+            std::shared_ptr<WatchdogServiceHelperInterface>(mWatchdogServiceHelper);
     expectLinkToDeath(binder.get(), ScopedAStatus::fromExceptionCode(EX_TRANSACTION_FAILED));
     EXPECT_CALL(*mMockWatchdogProcessService,
                 registerCarWatchdogService(binder, serviceHelperInterface))

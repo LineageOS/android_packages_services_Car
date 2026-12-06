@@ -22,7 +22,6 @@ import android.os.UserHandle;
 import com.android.systemui.dagger.GlobalRootComponent;
 import com.android.systemui.dagger.SysUIComponent;
 import com.android.systemui.wmshell.CarDistantDisplayWMComponent;
-import com.android.wm.shell.dagger.WMComponent;
 
 import java.util.Optional;
 
@@ -41,8 +40,8 @@ public class CarDistantDisplaySystemUIInitializer extends CarSystemUIInitializer
 
     @Override
     protected SysUIComponent.Builder prepareSysUIComponentBuilder(
-            SysUIComponent.Builder sysUIBuilder, WMComponent wm) {
-        CarDistantDisplayWMComponent carWm = (CarDistantDisplayWMComponent) wm;
+            SysUIComponent.Builder sysUIBuilder) {
+        CarDistantDisplayWMComponent carWm = (CarDistantDisplayWMComponent) getBaseWMComponent();
         boolean isSystemUser = UserHandle.myUserId() == UserHandle.USER_SYSTEM;
         carWm.getDisplaySystemBarsController();
         if (isSystemUser) {

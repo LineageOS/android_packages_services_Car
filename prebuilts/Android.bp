@@ -22,6 +22,5 @@ prebuilt_apis {
     api_dirs: [
         "1",
         "2",
-        "3",
     ],
 }

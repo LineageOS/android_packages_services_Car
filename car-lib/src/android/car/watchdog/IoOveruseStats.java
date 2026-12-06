@@ -18,6 +18,7 @@ package android.car.watchdog;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcelable;
 
@@ -213,7 +214,7 @@ public final class IoOveruseStats implements Parcelable {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ IoOveruseStats(@NonNull android.os.Parcel in) {
@@ -258,8 +259,8 @@ public final class IoOveruseStats implements Parcelable {
 
     /**
      * A builder for {@link IoOveruseStats}
-     * @hide
      */
+    @Hide
     @SuppressWarnings("WeakerAccess")
     @DataClass.Generated.Member
     public static final class Builder {

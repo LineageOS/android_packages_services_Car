@@ -30,9 +30,7 @@
 #include <gui/Flags.h> // Remove with WB_AAOS TODO(b/487968885)
 
 using ::android::frameworks::automotive::display::V1_0::IAutomotiveDisplayProxyService;
-#if !COM_ANDROID_GRAPHICS_LIBGUI_FLAGS(WB_AAOS)
 using ::android::hardware::graphics::bufferqueue::V2_0::IGraphicBufferProducer;
-#endif
 
 using BufferDesc_1_0 = ::android::hardware::automotive::evs::V1_0::BufferDesc;
 using BufferDesc_1_1 = ::android::hardware::automotive::evs::V1_1::BufferDesc;

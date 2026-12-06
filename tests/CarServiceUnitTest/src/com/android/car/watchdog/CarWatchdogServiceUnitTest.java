@@ -127,8 +127,8 @@ import com.android.car.CarLocalServices;
 import com.android.car.CarServiceHelperWrapper;
 import com.android.car.CarServiceUtils;
 import com.android.car.CarUxRestrictionsManagerService;
-import com.android.car.admin.NotificationHelper;
 import com.android.car.internal.ICarServiceHelper;
+import com.android.car.notification.NotificationHelper;
 import com.android.car.power.CarPowerManagementService;
 import com.android.car.stats.CarStatsLogWrapper;
 import com.android.car.systeminterface.SystemInterface;
@@ -324,7 +324,7 @@ public final class CarWatchdogServiceUnitTest extends AbstractExtendedMockitoTes
         mockBuildStatsEventCalls();
 
         mTimeSource.updateNow(/* numDaysAgo= */ 0);
-        mServiceHandler = new Handler(CarServiceUtils.getHandlerThread(TAG).getLooper());
+        mServiceHandler = new Handler(CarServiceUtils.acquireHandlerThread(TAG).getLooper());
         mCarWatchdogService = new CarWatchdogService(mMockContext, mMockBuiltinPackageContext,
                 mSpiedWatchdogStorage, mTimeSource, mServiceHandler, mMockWatchdogProcessHandler,
                 mMockWatchdogPerfHandler, mCarStatsLogWrapper);
@@ -744,7 +744,7 @@ public final class CarWatchdogServiceUnitTest extends AbstractExtendedMockitoTes
     public void testRequestTodayIoUsageStats() throws Exception {
         mWatchdogServiceForSystemImpl.requestTodayIoUsageStats();
 
-        verify(mMockWatchdogPerfHandler).asyncFetchTodayIoUsageStats();
+        verify(mMockWatchdogPerfHandler).asyncSendTodayIoUsageStatsToDaemon();
     }
 
     @Test

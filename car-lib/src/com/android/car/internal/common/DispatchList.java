@@ -21,6 +21,7 @@ import android.util.ArrayMap;
 import android.util.Log;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -43,6 +44,12 @@ public abstract class DispatchList<ClientType, EventType> {
      * Dispatch events to one client.
      *
      * Must be implemented by subclass.
+     *
+     * @param client The client to receive events.
+     * @param events An unmodifiable view of events for the client. The caller relinquishes
+     *               ownership of the underlying list upon dispatch and guarantees it will not
+     *               be mutated or reused after {@link #dispatchToClients()} returns, making it
+     *               safe for asynchronous consumption.
      */
     protected abstract void dispatchToClient(ClientType client, List<EventType> events);
 
@@ -77,18 +84,20 @@ public abstract class DispatchList<ClientType, EventType> {
     }
 
     /**
-     * Dispatches all the added events to clients.
+     * Dispatches all the added events to clients as unmodifiable lists.
      *
-     * This clears all the added events after dispatching.
+     * This clears the internal map of added events after dispatching.
      */
     public void dispatchToClients() {
         for (int i = 0; i < mEventsByClient.size(); i++) {
             if (DBG) {
                 Slogf.d(TAG, "dispatch to client: %s, events: %s",
-                        mEventsByClient.valueAt(i), mEventsByClient.valueAt(i));
+                        mEventsByClient.keyAt(i), mEventsByClient.valueAt(i));
             }
 
-            dispatchToClient(mEventsByClient.keyAt(i), mEventsByClient.valueAt(i));
+            List<EventType> unmodifiableEvents =
+                    Collections.unmodifiableList(mEventsByClient.valueAt(i));
+            dispatchToClient(mEventsByClient.keyAt(i), unmodifiableEvents);
         }
         mEventsByClient.clear();
     }

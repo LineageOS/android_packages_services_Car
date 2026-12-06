@@ -33,7 +33,6 @@
         android:layout_height="@dimen/car_ui_dialog_icon_size"
         android:layout_marginBottom="24dp"
         android:scaleType="fitCenter"
-        android:tint="?android:attr/colorForeground"
         android:visibility="gone"
         android:layout_gravity="center_horizontal"/>
 

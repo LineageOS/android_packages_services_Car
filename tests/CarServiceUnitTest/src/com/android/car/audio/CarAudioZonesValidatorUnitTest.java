@@ -23,7 +23,6 @@ import static android.media.AudioDeviceInfo.TYPE_FM_TUNER;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-
 import android.car.test.AbstractExpectableTestCase;
 import android.media.AudioDeviceAttributes;
 import android.util.SparseArray;
@@ -234,7 +233,8 @@ public class CarAudioZonesValidatorUnitTest extends AbstractExpectableTestCase {
             when(zoneMock.getId()).thenReturn(mZoneId);
             when(zoneMock.validateZoneConfigs(/* useCoreAudioRouting= */ false))
                     .thenReturn(mHasValidZoneConfigs);
-            when(zoneMock.validateCanUseDynamicMixRouting(/* useCoreAudioRouting= */ false))
+            when(zoneMock.ensureValidAudioRouting(
+                    /* useCoreAudioRouting= */ false, CarAudioZone.ZONE_CONFIG_CURRENT))
                     .thenReturn(mHasValidZoneConfigs);
             when(zoneMock.getAllCarAudioZoneConfigs()).thenReturn(mZoneConfigs);
             when(zoneMock.getInputAudioDevices()).thenReturn(mInputDevices);

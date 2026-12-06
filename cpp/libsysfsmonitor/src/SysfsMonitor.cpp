@@ -19,16 +19,15 @@
 
 #include "SysfsMonitor.h"
 
-#include <android-base/stringprintf.h>
 #include <log/log.h>
 
 #include <sys/epoll.h>
 
 namespace {
 
+using ::android::base::ErrnoError;
 using ::android::base::Error;
 using ::android::base::Result;
-using ::android::base::StringPrintf;
 
 // The maximum number of sysfs files to monitor.
 constexpr int32_t EPOLL_MAX_EVENTS = 10;
@@ -43,7 +42,7 @@ Result<void> SysfsMonitor::init(CallbackFunc callback) {
         return Error() << "Epoll instance was already created";
     }
     if (mEpollFd.reset(epoll_create1(EPOLL_CLOEXEC)); mEpollFd < 0) {
-        return Error() << "Cannot create epoll instance: errno = " << errno;
+        return ErrnoError() << "Cannot create epoll instance";
     }
     mCallback = callback;
 
@@ -51,7 +50,7 @@ Result<void> SysfsMonitor::init(CallbackFunc callback) {
     struct epoll_event eventItem = {};
     eventItem.events = EPOLLIN;
     eventItem.data.fd = mPipefd[0];
-    epoll_ctl(mEpollFd, EPOLL_CTL_ADD, mPipefd[0], &eventItem);
+    epoll_ctl(mEpollFd.get(), EPOLL_CTL_ADD, mPipefd[0], &eventItem);
 
     return {};
 }
@@ -76,10 +75,10 @@ Result<void> SysfsMonitor::release() {
 
 Result<void> SysfsMonitor::registerFd(int32_t fd) {
     if (fd < 0) {
-        return Error() << StringPrintf("fd(%d) is invalid", fd);
+        return Error() << "fd(" << fd << ") is invalid";
     }
     if (mMonitoringFds.count(fd) > 0) {
-        return Error() << StringPrintf("fd(%d) is already being monitored", fd);
+        return Error() << "fd(" << fd << ") is already being monitored";
     }
     if (mMonitoringFds.size() == EPOLL_MAX_EVENTS) {
         return Error() << "Cannot monitor more than " << EPOLL_MAX_EVENTS << " sysfs files";
@@ -87,9 +86,8 @@ Result<void> SysfsMonitor::registerFd(int32_t fd) {
     struct epoll_event eventItem = {};
     eventItem.events = EPOLLIN | EPOLLPRI | EPOLLET;
     eventItem.data.fd = fd;
-    if (int result = epoll_ctl(mEpollFd, EPOLL_CTL_ADD, fd, &eventItem); result != 0) {
-        return Error() << StringPrintf("Failed to add fd(%d) to epoll instance: errno = %d", fd,
-                                       errno);
+    if (int result = epoll_ctl(mEpollFd.get(), EPOLL_CTL_ADD, fd, &eventItem); result != 0) {
+        return ErrnoError() << "Failed to add fd(" << fd << ") to epoll instance";
     }
     mMonitoringFds.insert(fd);
     return {};
@@ -97,13 +95,13 @@ Result<void> SysfsMonitor::registerFd(int32_t fd) {
 
 Result<void> SysfsMonitor::unregisterFd(int32_t fd) {
     if (fd < 0) {
-        return Error() << StringPrintf("fd(%d) is invalid", fd);
+        return Error() << "fd(" << fd << ") is invalid";
     }
     if (mMonitoringFds.count(fd) == 0) {
-        return Error() << StringPrintf("fd(%d) is not being monitored", fd);
+        return Error() << "fd(" << fd << ") is not being monitored";
     }
     // Even when epoll_ctl() fails, we proceed to handle the request.
-    if (epoll_ctl(mEpollFd, EPOLL_CTL_DEL, fd, /*event=*/nullptr)) {
+    if (epoll_ctl(mEpollFd.get(), EPOLL_CTL_DEL, fd, /*event=*/nullptr)) {
         ALOGW("Failed to deregister fd(%d) from epoll instance: errno = %d", fd, errno);
     }
     mMonitoringFds.erase(fd);
@@ -118,7 +116,8 @@ Result<void> SysfsMonitor::observe() {
     mMonitoringThread = std::thread([this]() {
         struct epoll_event events[EPOLL_MAX_EVENTS + 1];  // +1 for the pipe fd to quit this loop
         while (true) {
-            int pollResult = epoll_wait(mEpollFd, events, EPOLL_MAX_EVENTS + 1, /*timeout=*/-1);
+            int pollResult = epoll_wait(mEpollFd.get(), events, EPOLL_MAX_EVENTS + 1,
+                                        /*timeout=*/-1);
             if (pollResult < 0) {
                 ALOGW("Polling sysfs failed, but continue polling: errno = %d", errno);
                 continue;

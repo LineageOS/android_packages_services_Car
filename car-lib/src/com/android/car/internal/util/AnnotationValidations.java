@@ -42,28 +42,58 @@ public final class AnnotationValidations {
     private AnnotationValidations() {
     }
 
-    /** Check class javadoc. */
+    /**
+     * Validates that the given value is a valid User ID.
+     *
+     * @param annotation the annotation class
+     * @param ignored ignored parameter for overload resolution
+     * @param value the value to validate
+     */
     public static void validate(Class<UserIdInt> annotation, UserIdInt ignored, int value) {
         if (!ValidationHelper.isUserIdValid(value)) {
             invalid(annotation, value);
         }
     }
 
-    /** Check class javadoc. */
+    /**
+     * Validates that the given value is a valid App ID.
+     *
+     * @param annotation the annotation class
+     * @param ignored ignored parameter for overload resolution
+     * @param value the value to validate
+     */
     public static void validate(Class<AppIdInt> annotation, AppIdInt ignored, int value) {
         if (!ValidationHelper.isAppIdValid(value)) {
             invalid(annotation, value);
         }
     }
 
-    /** Check class javadoc. */
+    /**
+     * Validates that the given integer value is within the specified range.
+     *
+     * @param annotation the annotation class
+     * @param ignored ignored parameter for overload resolution
+     * @param value the value to validate
+     * @param paramName1 the name of the first range parameter (e.g., "from", "to")
+     * @param param1 the value of the first range parameter
+     * @param paramName2 the name of the second range parameter
+     * @param param2 the value of the second range parameter
+     */
     public static void validate(Class<IntRange> annotation, IntRange ignored, int value,
             String paramName1, long param1, String paramName2, long param2) {
         validate(annotation, ignored, value, paramName1, param1);
         validate(annotation, ignored, value, paramName2, param2);
     }
 
-    /** Check class javadoc. */
+    /**
+     * Validates that the given integer value is within the specified range.
+     *
+     * @param annotation the annotation class
+     * @param ignored ignored parameter for overload resolution
+     * @param value the value to validate
+     * @param paramName the name of the range parameter (e.g., "from", "to")
+     * @param param the value of the range parameter
+     */
     public static void validate(Class<IntRange> annotation, IntRange ignored, int value,
             String paramName, long param) {
         switch (paramName) {
@@ -112,14 +142,32 @@ public final class AnnotationValidations {
         }
     }
 
-    /** Check class javadoc. */
+    /**
+     * Validates that the given float value is within the specified range.
+     *
+     * @param annotation the annotation class
+     * @param ignored ignored parameter for overload resolution
+     * @param value the value to validate
+     * @param paramName1 the name of the first range parameter (e.g., "from", "to")
+     * @param param1 the value of the first range parameter
+     * @param paramName2 the name of the second range parameter
+     * @param param2 the value of the second range parameter
+     */
     public static void validate(Class<FloatRange> annotation, FloatRange ignored, float value,
             String paramName1, float param1, String paramName2, float param2) {
         validate(annotation, ignored, value, paramName1, param1);
         validate(annotation, ignored, value, paramName2, param2);
     }
 
-    /** Check class javadoc. */
+    /**
+     * Validates that the given float value is within the specified range.
+     *
+     * @param annotation the annotation class
+     * @param ignored ignored parameter for overload resolution
+     * @param value the value to validate
+     * @param paramName the name of the range parameter (e.g., "from", "to")
+     * @param param the value of the range parameter
+     */
     public static void validate(Class<FloatRange> annotation, FloatRange ignored, float value,
             String paramName, float param) {
         switch (paramName) {
@@ -134,21 +182,47 @@ public final class AnnotationValidations {
         }
     }
 
-    /** Check class javadoc. */
+    /**
+     * Validates that the given value is not {@code null}.
+     *
+     * @param annotation the annotation class
+     * @param ignored ignored parameter for overload resolution
+     * @param value the value to validate
+     * @throws NullPointerException if the value is null
+     */
     public static void validate(Class<NonNull> annotation, NonNull ignored, Object value) {
         if (value == null) {
             throw new NullPointerException();
         }
     }
 
-    /** Check class javadoc. */
+    /**
+     * Validates that the size is within the specified constraints.
+     *
+     * @param annotation the annotation class
+     * @param ignored ignored parameter for overload resolution
+     * @param value the size value to validate
+     * @param paramName1 the name of the first constraint parameter (e.g., "min", "max", "multiple")
+     * @param param1 the value of the first constraint parameter
+     * @param paramName2 the name of the second constraint parameter
+     * @param param2 the value of the second constraint parameter
+     */
     public static void validate(Class<Size> annotation, Size ignored, int value,
             String paramName1, int param1, String paramName2, int param2) {
         validate(annotation, ignored, value, paramName1, param1);
         validate(annotation, ignored, value, paramName2, param2);
     }
 
-    /** Check class javadoc. */
+    /**
+     * Validates that the size is within the specified constraints.
+     *
+     * @param annotation the annotation class
+     * @param ignored ignored parameter for overload resolution
+     * @param value the size value to validate
+     * @param paramName the name of the constraint parameter (e.g., "min", "max", "multiple",
+     *                  "value")
+     * @param param the value of the constraint parameter
+     */
     public static void validate(Class<Size> annotation, Size ignored, int value,
             String paramName, int param) {
         switch (paramName) {
@@ -191,7 +265,14 @@ public final class AnnotationValidations {
             Annotation ignored, int value, Object... params) {
     }
 
-    /** Check class javadoc. */
+    /**
+     * Validates that the integer value is valid for the specified annotation (e.g.,
+     * non-negative for resource IDs or color ints).
+     *
+     * @param annotation the annotation class
+     * @param ignored ignored parameter for overload resolution
+     * @param value the value to validate
+     */
     public static void validate(Class<? extends Annotation> annotation,
             Annotation ignored, int value) {
         if (("android.annotation".equals(annotation.getPackageName())
@@ -203,7 +284,14 @@ public final class AnnotationValidations {
         }
     }
 
-    /** Check class javadoc. */
+    /**
+     * Validates that the long value is valid for the specified annotation (e.g.,
+     * non-negative for long resource IDs).
+     *
+     * @param annotation the annotation class
+     * @param ignored ignored parameter for overload resolution
+     * @param value the value to validate
+     */
     public static void validate(Class<? extends Annotation> annotation,
             Annotation ignored, long value) {
         if ("android.annotation".equals(annotation.getPackageName())

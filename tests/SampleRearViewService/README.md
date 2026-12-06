@@ -9,7 +9,7 @@ It monitors the vehicle gear state and displays a camera feed overlay when the v
 ## Project Structure
 
 *   `src/.../SampleRearViewService.java`: The background service that monitors the `GEAR_SELECTION` property using `CarPropertyManager`. It launches the rear-view activity when the gear is shifted to reverse and stops it when shifted out of reverse.
-*   `src/.../SampleRearViewActivity.java`: The activity responsible for displaying the camera preview. It is configured as a system overlay (`TYPE_VOLUME_OVERLAY`) to ensure it appears on top of other applications, including the lock screen.
+*   `src/.../SampleRearViewActivity.java`: The activity responsible for displaying the camera preview. It is configured with `TYPE_POINTER` to ensure it appears on top of other applications, including the lock screen.
 *   `AndroidManifest.xml`: Declares the application components and necessary permissions, such as `INTERNAL_SYSTEM_WINDOW` for the overlay and `CAMERA` for camera access.
 
 ## Prerequisites
@@ -81,11 +81,10 @@ To ensure the camera feed appears reliably on top of all other applications, inc
 the lock screen, the Activity should be added directly to the `WindowManager`
 instead of using `setContentView()`.
 
-- **Window Type**: Use a high-level window type like `WindowManager.LayoutParams.TYPE_VOLUME_OVERLAY`.
+- **Window Type**: Use a high-level window type like `WindowManager.LayoutParams.TYPE_POINTER`.
   This ensures the view is displayed above most other UI elements. This requires the
   `INTERNAL_SYSTEM_WINDOW` permission.
 - **Window Flags**:
-    - `FLAG_DIM_BEHIND`: Dims the background behind this window.
     - `FLAG_NOT_TOUCH_MODAL`: Allows touches outside the window to be sent to the windows behind it.
 - **Activity Flag**: Use `setShowWhenLocked(true)` in `onCreate()` to allow the
   activity to be displayed on top of the lockscreen.

@@ -38,7 +38,7 @@ import java.util.Set;
  */
 final class CarVolumeEventHandler extends RemoteCallbackList<ICarVolumeEventCallback> {
 
-    private final HandlerThread mHandlerThread = CarServiceUtils.getHandlerThread(
+    private final HandlerThread mHandlerThread = CarServiceUtils.acquireHandlerThread(
             CarAudioService.REQUEST_HANDLER_THREAD_NAME);
     private final Handler mHandler = new Handler(mHandlerThread.getLooper());
 

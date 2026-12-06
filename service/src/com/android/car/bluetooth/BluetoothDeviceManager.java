@@ -288,7 +288,7 @@ public final class BluetoothDeviceManager {
         }
 
         mHandlerRef.set(new Handler(
-                CarServiceUtils.getHandlerThread(HANDLER_THREAD_NAME).getLooper()));
+                CarServiceUtils.acquireHandlerThread(HANDLER_THREAD_NAME).getLooper()));
 
         synchronized (mAutoConnectLock) {
             mConnecting = false;

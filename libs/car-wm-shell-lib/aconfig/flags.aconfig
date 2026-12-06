@@ -11,8 +11,8 @@ flag {
 }
 
 flag {
-    name: "enable_auto_visibility_barrier"
+    name: "enable_root_task_visibility_barrier"
     namespace: "car_framework"
-    description: "Enables the dedicated auto visibility barrier controller on all displays"
-    bug: "471280938"
+    description: "Guards creation of per-root-task visibility barriers in AutoVisibilityBarrierController"
+    bug: "408458240"
 }

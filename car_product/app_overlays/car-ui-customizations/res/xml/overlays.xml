@@ -63,6 +63,7 @@
     <item target="drawable/car_ui_list_item_avatar_icon_outline" value="@drawable/car_ui_list_item_avatar_icon_outline"/>
     <item target="drawable/car_ui_toolbar_background" value="@drawable/car_ui_toolbar_background" />
     <item target="drawable/car_ui_toolbar_menu_item_icon_background" value="@drawable/car_ui_toolbar_menu_item_icon_background"/>
+    <item target="drawable/car_ui_app_styled_view_background" value="@drawable/car_ui_app_styled_view_background" />
 
     <item target="id/car_ui_base_layout_content_container" value="@id/car_ui_base_layout_content_container" />
     <item target="id/car_ui_first_action_container" value="@id/car_ui_first_action_container" />

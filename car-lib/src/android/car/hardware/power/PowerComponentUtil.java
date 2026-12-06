@@ -16,6 +16,7 @@
 
 package android.car.hardware.power;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,9 +30,8 @@ import java.util.List;
 
 /**
  * Utility class used when dealing with PowerComponent.
- *
- * @hide
  */
+@Hide
 public final class PowerComponentUtil {
     /**
      * The component is marked as enabled in the power policy.

@@ -3547,6 +3547,8 @@ UnflaggedApi: android.car.media.CarVolumeGroupInfo#isBlocked():
     New API must be flagged with @FlaggedApi: method android.car.media.CarVolumeGroupInfo.isBlocked()
 UnflaggedApi: android.car.media.CarVolumeGroupInfo#isMuted():
     New API must be flagged with @FlaggedApi: method android.car.media.CarVolumeGroupInfo.isMuted()
+UnflaggedApi: android.car.media.CarVolumeGroupInfo#isMutedBySystem():
+    New API must be flagged with @FlaggedApi: method android.car.media.CarVolumeGroupInfo.isMutedBySystem()
 UnflaggedApi: android.car.media.CarVolumeGroupInfo#isSameVolumeGroup(android.car.media.CarVolumeGroupInfo):
     New API must be flagged with @FlaggedApi: method android.car.media.CarVolumeGroupInfo.isSameVolumeGroup(android.car.media.CarVolumeGroupInfo)
 UnflaggedApi: android.car.media.CarVolumeGroupInfo#writeToParcel(android.os.Parcel, int):

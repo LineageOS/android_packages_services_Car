@@ -16,8 +16,7 @@
 
 package com.android.car;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static com.google.common.truth.Truth.assertThat;
 
 import android.car.Car;
 import android.car.hardware.CarPropertyConfig;
@@ -52,11 +51,9 @@ import com.android.car.hal.test.AidlVehiclePropConfigBuilder;
 import com.android.car.internal.LargeParcelable;
 import com.android.internal.annotations.GuardedBy;
 
-import org.junit.Assert;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -127,13 +124,13 @@ public class CarVendorExtensionManagerTest extends MockedCarTestBase {
         super.setUp();
 
         mManager = (CarVendorExtensionManager) getCar().getCarManager(Car.VENDOR_EXTENSION_SERVICE);
-        assertNotNull(mManager);
+        assertThat(mManager).isNotNull();
     }
 
     @Test
     public void testPropertyList() throws Exception {
         List<CarPropertyConfig> configs = mManager.getProperties();
-        assertEquals(mConfigs.length, configs.size());
+        assertThat(configs).hasSize(mConfigs.length);
 
         SparseArray<CarPropertyConfig> configById = new SparseArray<>(configs.size());
         for (CarPropertyConfig config : configs) {
@@ -141,10 +138,10 @@ public class CarVendorExtensionManagerTest extends MockedCarTestBase {
         }
 
         CarPropertyConfig prop1 = configById.get(CUSTOM_GLOBAL_INT_PROP_ID);
-        assertNotNull(prop1);
-        assertEquals(Integer.class, prop1.getPropertyType());
-        assertEquals(MIN_PROP_INT32, prop1.getMinValue());
-        assertEquals(MAX_PROP_INT32, prop1.getMaxValue());
+        assertThat(prop1).isNotNull();
+        assertThat(prop1.getPropertyType()).isEqualTo(Integer.class);
+        assertThat(prop1.getMinValue()).isEqualTo(MIN_PROP_INT32);
+        assertThat(prop1.getMaxValue()).isEqualTo(MAX_PROP_INT32);
     }
 
     @Test
@@ -152,7 +149,7 @@ public class CarVendorExtensionManagerTest extends MockedCarTestBase {
         final int value = 0xbeef;
         mManager.setGlobalProperty(Integer.class, CUSTOM_GLOBAL_INT_PROP_ID, value);
         int actualValue = mManager.getGlobalProperty(Integer.class, CUSTOM_GLOBAL_INT_PROP_ID);
-        assertEquals(value, actualValue);
+        assertThat(actualValue).isEqualTo(value);
     }
 
     @Test
@@ -166,7 +163,7 @@ public class CarVendorExtensionManagerTest extends MockedCarTestBase {
 
         float actualValue = mManager.getProperty(
                 Float.class, CUSTOM_ZONED_FLOAT_PROP_ID, VehicleAreaSeat.ROW_2_RIGHT);
-        assertEquals(value, actualValue, EPS);
+        assertThat(actualValue).isEqualTo(value);
     }
 
     @Test
@@ -184,7 +181,7 @@ public class CarVendorExtensionManagerTest extends MockedCarTestBase {
                 byte[].class,
                 CUSTOM_BYTES_PROP_ID_2);
 
-        assertEquals(Arrays.toString(expectedData), Arrays.toString(actualData));
+        assertThat(actualData).isEqualTo(expectedData);
     }
 
     @Test
@@ -206,7 +203,7 @@ public class CarVendorExtensionManagerTest extends MockedCarTestBase {
                 byte[].class,
                 CUSTOM_BYTES_PROP_ID_2);
 
-        Assert.assertArrayEquals(expectedData, actualData);
+        assertThat(actualData).isEqualTo(expectedData);
     }
 
     @Test
@@ -224,7 +221,7 @@ public class CarVendorExtensionManagerTest extends MockedCarTestBase {
                 String.class,
                 CUSTOM_STRING_PROP_ID);
 
-        assertEquals(expectedString, actualString);
+        assertThat(actualString).isEqualTo(expectedString);
     }
 
     @Test
@@ -240,7 +237,7 @@ public class CarVendorExtensionManagerTest extends MockedCarTestBase {
                 String.class,
                 CUSTOM_STRING_PROP_ID);
 
-        assertEquals(expectedString, actualString);
+        assertThat(actualString).isEqualTo(expectedString);
     }
 
     @Test
@@ -255,7 +252,7 @@ public class CarVendorExtensionManagerTest extends MockedCarTestBase {
                 Long.class,
                 CUSTOM_GLOBAL_LONG_PROP_ID);
 
-        assertEquals(expectedValue, actualValue);
+        assertThat(actualValue).isEqualTo(expectedValue);
     }
 
     @Test
@@ -269,7 +266,7 @@ public class CarVendorExtensionManagerTest extends MockedCarTestBase {
         Integer[] actualIntArray = mManager.getGlobalProperty(
                 Integer[].class,
                 CUSTOM_INT_ARRAY_PROP_ID);
-        Assert.assertArrayEquals(expectedIntArray, actualIntArray);
+        assertThat(actualIntArray).isEqualTo(expectedIntArray);
     }
 
     @Test
@@ -283,7 +280,7 @@ public class CarVendorExtensionManagerTest extends MockedCarTestBase {
         Long[] actualLongArray = mManager.getGlobalProperty(
                 Long[].class,
                 CUSTOM_LONG_ARRAY_PROP_ID);
-        Assert.assertArrayEquals(expectedLongArray, actualLongArray);
+        assertThat(actualLongArray).isEqualTo(expectedLongArray);
     }
 
     private static String generateRandomString(int length, String allowedSymbols) {

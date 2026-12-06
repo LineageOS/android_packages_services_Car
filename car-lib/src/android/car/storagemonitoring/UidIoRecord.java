@@ -15,12 +15,11 @@
  */
 package android.car.storagemonitoring;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 
 /**
  * Record of data as extracted from /proc/uid_io/stats
- *
- * @hide
  */
 @SystemApi
 public final class UidIoRecord {
@@ -65,7 +64,7 @@ public final class UidIoRecord {
         this.background_fsync = background_fsync;
     }
 
-    /** @hide */
+    @Hide
     public UidIoRecord delta(IoStatsEntry other) {
         if (uid != other.uid) {
             throw new IllegalArgumentException("cannot calculate delta between different user IDs");
@@ -84,7 +83,7 @@ public final class UidIoRecord {
             background_fsync - other.background.fsyncCalls);
     }
 
-    /** @hide */
+    @Hide
     public UidIoRecord delta(UidIoRecord other) {
         if (uid != other.uid) {
             throw new IllegalArgumentException("cannot calculate delta between different user IDs");

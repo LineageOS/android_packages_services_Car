@@ -18,6 +18,7 @@ package android.car.occupantawareness;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.car.occupantawareness.OccupantAwarenessDetection.ConfidenceLevel;
 import android.os.Parcel;
@@ -27,9 +28,8 @@ import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
 
 /**
  * Detection state data for monitoring driver attention.
- *
- * @hide
  */
+@Hide
 public final class DriverMonitoringDetection implements Parcelable {
 
     /** {@link OccupantAwarenessDetection.ConfidenceLevel} for the driver monitoring detection. */

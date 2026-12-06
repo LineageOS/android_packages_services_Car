@@ -19,6 +19,8 @@ package com.android.wm.shell.automotive;
 import android.graphics.Rect;
 import android.os.Build;
 import android.util.ArraySet;
+import android.util.Slog;
+import android.view.Display;
 import android.view.InsetsFrameProvider;
 
 import com.android.wm.shell.dagger.WMSingleton;
@@ -47,12 +49,16 @@ public final class AutoWmShellCommandHandler implements
     private static final String COMMAND_GET_INSETS = "get-insets";
     private static final String COMMAND_UPDATE_INSET = "update-inset";
     private static final String COMMAND_REMOVE_INSET = "remove-inset";
+    private static final String COMMAND_CREATE_ROOT_TASK = "create-root-task";
+    private static final String COMMAND_DELETE_ROOT_TASK = "delete-root-task";
+    private static final String COMMAND_UPDATE_ROOT_TASK = "update-root-task";
 
     private final AutoLayoutManager mAutoLayoutManager;
     private final AutoCaptionController mAutoCaptionController;
     private final Lazy<AutoTaskStackController> mAutoTaskStackController;
     private final AutoDecorManager mAutoDecorManager;
     private final AutoTaskRepository mTaskRepository;
+    private final ArraySet<Integer> mShellCreatedDebugRootTaskIds = new ArraySet<>();
 
     @Inject
     AutoWmShellCommandHandler(ShellCommandHandler shellCommandHandler,
@@ -131,6 +137,27 @@ public final class AutoWmShellCommandHandler implements
             case COMMAND_REMOVE_INSET:
                 removeInset(args, pw);
                 return true;
+            case COMMAND_CREATE_ROOT_TASK: {
+                TaskArgs parsed = parseTaskArgs(args, pw, /* isUpdate= */ false);
+                if (parsed != null) {
+                    createRootTask(parsed, pw);
+                }
+                return true;
+            }
+            case COMMAND_DELETE_ROOT_TASK: {
+                TaskArgs parsed = parseTaskArgs(args, pw, /* isUpdate= */ true);
+                if (parsed != null) {
+                    deleteRootTask(parsed, pw);
+                }
+                return true;
+            }
+            case COMMAND_UPDATE_ROOT_TASK: {
+                TaskArgs parsed = parseTaskArgs(args, pw, /* isUpdate= */ true);
+                if (parsed != null) {
+                    updateRootTask(parsed, pw);
+                }
+                return true;
+            }
             default:
                 pw.println("Invalid command: " + args[0]);
                 return false;
@@ -216,6 +243,299 @@ public final class AutoWmShellCommandHandler implements
         mAutoCaptionController.dump(pw, prefix);
     }
 
+    private static class TaskArgs {
+        Integer mId = null;
+        String mName = null;
+        Integer mDisplayId = null;
+        Rect mBounds = null;
+        Boolean mIsAboveBarrier = null;
+        Integer mLayer = null;
+    }
+
+    private TaskArgs parseTaskArgs(String[] args, PrintWriter pw, boolean isUpdate) {
+        TaskArgs parsed = new TaskArgs();
+        for (int i = 1; i < args.length; i++) {
+            String arg = args[i];
+            switch (arg) {
+                case "--id":
+                    if (isUpdate) {
+                        if (i + 1 < args.length) {
+                            try {
+                                parsed.mId = Integer.parseInt(args[++i]);
+                            } catch (NumberFormatException e) {
+                                pw.println("Error: Invalid task ID: " + args[i]);
+                                return null;
+                            }
+                        } else {
+                            pw.println("Error: Missing value for --id");
+                            return null;
+                        }
+                    } else {
+                        pw.println("Error: Unknown argument: " + arg);
+                        return null;
+                    }
+                    break;
+                case "--name":
+                    if (i + 1 < args.length) {
+                        parsed.mName = args[++i];
+                        if (parsed.mName.trim().isEmpty()) {
+                            pw.println("Error: --name cannot be empty.");
+                            return null;
+                        }
+                    } else {
+                        pw.println("Error: Missing value for --name");
+                        return null;
+                    }
+                    break;
+                case "-d":
+                case "--display":
+                    if (!isUpdate) {
+                        if (i + 1 < args.length) {
+                            try {
+                                parsed.mDisplayId = Integer.parseInt(args[++i]);
+                            } catch (NumberFormatException e) {
+                                pw.println("Error: Invalid display ID: " + args[i]);
+                                return null;
+                            }
+                        } else {
+                            pw.println("Error: Missing value for --display");
+                            return null;
+                        }
+                    } else {
+                        pw.println("Error: Unknown argument: " + arg);
+                        return null;
+                    }
+                    break;
+                case "-b":
+                case "--bounds":
+                    if (i + 1 < args.length) {
+                        String boundsStr = args[++i];
+                        String[] coords = boundsStr.split(",");
+                        if (coords.length == 4) {
+                            try {
+                                int left = Integer.parseInt(coords[0]);
+                                int top = Integer.parseInt(coords[1]);
+                                int right = Integer.parseInt(coords[2]);
+                                int bottom = Integer.parseInt(coords[3]);
+                                parsed.mBounds = new Rect(left, top, right, bottom);
+                            } catch (NumberFormatException e) {
+                                pw.println("Error: Invalid bounds format: " + boundsStr);
+                                return null;
+                            }
+                        } else {
+                            pw.println("Error: Bounds must be left,top,right,bottom");
+                            return null;
+                        }
+                    } else {
+                        pw.println("Error: Missing value for --bounds");
+                        return null;
+                    }
+                    break;
+                case "-a":
+                case "--above-barrier":
+                    if (i + 1 < args.length) {
+                        parsed.mIsAboveBarrier = Boolean.parseBoolean(args[++i]);
+                    } else {
+                        pw.println("Error: Missing value for --above-barrier");
+                        return null;
+                    }
+                    break;
+                case "-l":
+                case "--layer":
+                    if (i + 1 < args.length) {
+                        try {
+                            parsed.mLayer = Integer.parseInt(args[++i]);
+                        } catch (NumberFormatException e) {
+                            pw.println("Error: Invalid layer: " + args[i]);
+                            return null;
+                        }
+                    } else {
+                        pw.println("Error: Missing value for --layer");
+                        return null;
+                    }
+                    break;
+                default:
+                    pw.println("Error: Unknown argument: " + arg);
+                    return null;
+            }
+        }
+
+        if (isUpdate) {
+            if (parsed.mId == null && parsed.mName == null) {
+                pw.println("Error: Either --id or --name must be specified.");
+                return null;
+            }
+            if (parsed.mId != null && parsed.mName != null) {
+                pw.println("Error: Specify either --id or --name, not both.");
+                return null;
+            }
+        } else {
+            if (parsed.mName == null) {
+                pw.println("Error: --name is mandatory.");
+                return null;
+            }
+        }
+
+        return parsed;
+    }
+
+    /**
+     * Spawns a new root task stack.
+     *
+     * <p>Example:
+     * {@code adb shell wm shell car-wm-shell create-root-task --name left-task -b 0,0,300,800}
+     */
+    private void createRootTask(TaskArgs parsed, PrintWriter pw) {
+        AutoTaskStackControllerImpl impl =
+                (AutoTaskStackControllerImpl) mAutoTaskStackController.get();
+
+        RootTaskStackListener debugListener = new RootTaskStackListener() {
+            @Override
+            public void onRootTaskStackAppeared(RootTaskStack stack) {
+                Slog.d("AutoWmShellCommandHandler", "onRootTaskStackAppeared ID: "
+                        + stack.getId() + " Name: " + stack.getName());
+            }
+
+            @Override
+            public void onRootTaskStackInfoChanged(RootTaskStack stack) {
+                Slog.d("AutoWmShellCommandHandler", "onRootTaskStackInfoChanged ID: "
+                        + stack.getId() + " Name: " + stack.getName());
+            }
+
+            @Override
+            public void onRootTaskStackDestroyed(RootTaskStack stack) {
+                Slog.d("AutoWmShellCommandHandler", "onRootTaskStackDestroyed ID: "
+                        + stack.getId() + " Name: " + stack.getName());
+                mShellCreatedDebugRootTaskIds.remove(stack.getId());
+            }
+        };
+
+        int displayId = parsed.mDisplayId != null ? parsed.mDisplayId : Display.DEFAULT_DISPLAY;
+        String name = parsed.mName;
+        if (!name.startsWith("debug-")) {
+            name = "debug-" + name;
+        }
+        RootTaskStack rootTaskStack;
+        try {
+            rootTaskStack = impl.createRootTaskStack(displayId, name, debugListener);
+        } catch (IllegalArgumentException e) {
+            pw.println("Error: " + e.getMessage());
+            return;
+        }
+
+        if (rootTaskStack == null) {
+            pw.println("Error: Failed to create root task stack.");
+            return;
+        }
+
+        int taskId = rootTaskStack.getId();
+        mShellCreatedDebugRootTaskIds.add(taskId);
+
+        boolean isAboveBarrier = parsed.mIsAboveBarrier != null ? parsed.mIsAboveBarrier : true;
+        int layer = parsed.mLayer != null ? parsed.mLayer : 0;
+
+        if (parsed.mBounds != null || !isAboveBarrier || layer != 0) {
+            AutoTaskStackState state = new AutoTaskStackState(
+                    parsed.mBounds != null ? parsed.mBounds : new Rect(),
+                    isAboveBarrier,
+                    layer
+            );
+            AutoTaskStackTransaction transaction = new AutoTaskStackTransaction()
+                    .setTaskStackState(taskId, state);
+            impl.startTransition(transaction);
+        }
+
+        pw.println("Created root task with ID: " + taskId);
+    }
+
+    private AutoTaskStack findRootTask(Integer id, String name, List<AutoTaskStack> tasks) {
+        if (id != null) {
+            for (AutoTaskStack task : tasks) {
+                if (task.getId() == id) {
+                    return task;
+                }
+            }
+        } else if (name != null) {
+            String targetName = name.startsWith("debug-") ? name : "debug-" + name;
+            for (AutoTaskStack task : tasks) {
+                if (targetName.equals(task.getName())) {
+                    return task;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Deletes a shell-created root task stack.
+     *
+     * <p>Example:
+     * {@code adb shell wm shell car-wm-shell delete-root-task --name left-task}
+     */
+    private void deleteRootTask(TaskArgs parsed, PrintWriter pw) {
+        AutoTaskStackControllerImpl impl =
+                (AutoTaskStackControllerImpl) mAutoTaskStackController.get();
+        List<AutoTaskStack> tasks = impl.getRootTasks();
+        AutoTaskStack targetTask = findRootTask(parsed.mId, parsed.mName, tasks);
+
+        if (targetTask == null) {
+            pw.println("Error: Root task not found.");
+            return;
+        }
+
+        int taskId = targetTask.getId();
+        if (!mShellCreatedDebugRootTaskIds.contains(taskId)) {
+            pw.println("Error: Cannot delete task: Root task " + taskId
+                    + " was not created via ADB.");
+            return;
+        }
+
+        impl.destroyTaskStack(taskId);
+        mShellCreatedDebugRootTaskIds.remove(taskId);
+        pw.println("Deleted root task " + taskId);
+    }
+
+    /**
+     * Updates an existing shell-created root task stack's state (bounds, barrier, z-layer).
+     *
+     * <p>Example:
+     * {@code adb shell wm shell car-wm-shell update-root-task \
+     *     --name left-task -b 0,0,500,800 -l 3}
+     */
+    private void updateRootTask(TaskArgs parsed, PrintWriter pw) {
+        AutoTaskStackControllerImpl impl =
+                (AutoTaskStackControllerImpl) mAutoTaskStackController.get();
+        List<AutoTaskStack> tasks = impl.getRootTasks();
+        AutoTaskStack targetTask = findRootTask(parsed.mId, parsed.mName, tasks);
+
+        if (targetTask == null) {
+            pw.println("Error: Root task not found.");
+            return;
+        }
+
+        int taskId = targetTask.getId();
+        if (!mShellCreatedDebugRootTaskIds.contains(taskId)) {
+            pw.println("Error: Cannot update task: Root task " + taskId
+                    + " was not created via ADB.");
+            return;
+        }
+
+        AutoTaskStackState currentState = impl.getTaskStackStateMap().get(taskId);
+        Rect bounds = parsed.mBounds != null ? parsed.mBounds
+                : (currentState != null ? currentState.getBounds() : new Rect());
+        boolean aboveBarrier = parsed.mIsAboveBarrier != null ? parsed.mIsAboveBarrier
+                : (currentState != null ? currentState.isAboveBarrier() : true);
+        int layer = parsed.mLayer != null ? parsed.mLayer
+                : (currentState != null ? currentState.getLayer() : 0);
+
+        AutoTaskStackState newState = new AutoTaskStackState(bounds, aboveBarrier, layer);
+        AutoTaskStackTransaction transaction = new AutoTaskStackTransaction()
+                .setTaskStackState(taskId, newState);
+        impl.startTransition(transaction);
+
+        pw.println("Updated root task " + taskId);
+    }
+
     @Override
     public void printShellCommandHelp(PrintWriter pw, String prefix) {
         pw.printf(prefix + "%s\n", COMMAND_HELP);
@@ -243,5 +563,27 @@ public final class AutoWmShellCommandHandler implements
         pw.println(prefix + "\tremove inset to the given root task. inset-id and inset-type");
         pw.println(prefix + "\tshould be integers. Inset matching with the inset-type and index");
         pw.println(prefix + "\twill be removed");
+        pw.printf(prefix + "%s --name <name> [-d <display-id>] [-b <left,top,right,bottom>] "
+                + "[-a <is-above-barrier>] [-l <layer>]\n", COMMAND_CREATE_ROOT_TASK);
+        pw.println(prefix + "\tCreates a new root task stack. Options:");
+        pw.println(prefix + "\t\t--name <name>: (Mandatory) Unique name for the root task.");
+        pw.println(prefix + "\t\t-d, --display <display-id>: "
+                + "Display to host the task (default: 0).");
+        pw.println(prefix + "\t\t-b, --bounds <l,t,r,b>: Rect bounds "
+                + "(default: fullscreen/parent).");
+        pw.println(prefix + "\t\t-a, --above-barrier <bool>: Positioning above barrier "
+                + "(default: true).");
+        pw.println(prefix + "\t\t-l, --layer <layer>: Z-layer order above 0 (default: 0).");
+        pw.printf(prefix + "%s [--id <root-task-id> | --name <name>]\n", COMMAND_DELETE_ROOT_TASK);
+        pw.println(prefix + "\tDeletes an ADB-created root task stack by ID or unique name.");
+        pw.printf(prefix + "%s [--id <root-task-id> | --name <name>] "
+                + "[-b <left,top,right,bottom>] [-a <is-above-barrier>] [-l <layer>]\n",
+                COMMAND_UPDATE_ROOT_TASK);
+        pw.println(prefix + "\tUpdates an ADB-created root task stack. Options:");
+        pw.println(prefix + "\t\t--id <root-task-id> or --name <name>: "
+                + "(Mandatory) Target debug task.");
+        pw.println(prefix + "\t\t-b, --bounds <l,t,r,b>: Rect bounds.");
+        pw.println(prefix + "\t\t-a, --above-barrier <bool>: Positioning relative to barrier.");
+        pw.println(prefix + "\t\t-l, --layer <layer>: Z-layer order.");
     }
 }

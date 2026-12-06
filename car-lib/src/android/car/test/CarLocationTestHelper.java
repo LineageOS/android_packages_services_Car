@@ -15,6 +15,7 @@
  */
 package android.car.test;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.location.Location;
 import android.location.LocationManager;
@@ -22,16 +23,14 @@ import android.location.LocationManager;
 /**
  * Provides a helper method for use in ATS tests which calls {@link LocationManager#injectLocation}
  * without reflection.
- *
- * @hide
  */
+@Hide
 public class CarLocationTestHelper {
 
     /**
      * Calls the {@link LocationManager#injectLocation} API without reflection.
-     *
-     * @hide
      */
+    @Hide
     public static boolean injectLocation(Location location, Context context) {
         LocationManager locationManager =
                 (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);

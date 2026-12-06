@@ -20,8 +20,6 @@
 #include <aidl/android/automotive/telemetry/internal/CarDataInternal.h>
 #include <aidl/android/automotive/telemetry/internal/ICarDataListener.h>
 #include <android-base/logging.h>
-#include <android-base/stringprintf.h>
-#include <android-base/strings.h>
 
 namespace android {
 namespace automotive {
@@ -30,7 +28,6 @@ namespace telemetry {
 using ::aidl::android::automotive::telemetry::internal::BnCarDataListener;
 using ::aidl::android::automotive::telemetry::internal::CarDataInternal;
 using ::aidl::android::automotive::telemetry::internal::ICarDataListener;
-using ::android::base::StringPrintf;
 
 CarTelemetryInternalImpl::CarTelemetryInternalImpl(TelemetryServer* server) :
       mTelemetryServer(server),

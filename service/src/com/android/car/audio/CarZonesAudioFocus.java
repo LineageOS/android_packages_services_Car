@@ -27,6 +27,7 @@ import static java.util.Collections.EMPTY_LIST;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
+import android.car.Car;
 import android.car.builtin.util.Slogf;
 import android.car.oem.CarAudioFeaturesInfo;
 import android.content.pm.PackageManager;
@@ -284,13 +285,26 @@ final class CarZonesAudioFocus extends AudioPolicy.AudioPolicyFocusListener {
             int requestId = bundle.getInt(AUDIOFOCUS_EXTRA_REQUEST_ZONE_ID, /* defaultValue= */-1);
             // check if the zone id is within current zones bounds
             if (service.isAudioZoneIdValid(requestId)) {
-                Slogf.d(TAG, "getFocusForAudioFocusInfo valid zoneId %d with bundle request for"
-                        + " client %s", requestId, afi.getClientId());
-                zoneId = requestId;
+                if (requestId == zoneId) {
+                    return zoneId;
+                }
+                if (service.hasPermissionForUid(afi.getClientUid(),
+                        Car.PERMISSION_CAR_CONTROL_AUDIO_SETTINGS)) {
+                    Slogf.d(TAG, "getFocusForAudioFocusInfo valid zoneId %d with bundle request for"
+                            + " client %s", requestId, afi.getClientId());
+                    zoneId = requestId;
+                } else {
+                    Slogf.w(TAG, "getFocusForAudioFocusInfo restricted zoneId %d "
+                                    + "requested by client %s without "
+                                    + "PERMISSION_CAR_CONTROL_AUDIO_SETTINGS, "
+                                    + "dispatching focus request to zoneId %d",
+                            requestId, afi.getClientId(), zoneId);
+                }
             } else {
-                Slogf.w(TAG, "getFocusForAudioFocusInfo invalid zoneId %d with bundle request for "
-                                + "client %s, dispatching focus request to zoneId %d", requestId,
-                        afi.getClientId(), zoneId);
+                Slogf.w(TAG, "getFocusForAudioFocusInfo invalid zoneId %d "
+                                + "with bundle request for client %s, "
+                                + "dispatching focus request to zoneId %d",
+                        requestId, afi.getClientId(), zoneId);
             }
         }
 

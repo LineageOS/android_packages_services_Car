@@ -22,7 +22,6 @@ import android.view.KeyEvent;
 
 /**
  * Provides access to {@code android.view.KeyEvent} calls.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class KeyEventHelper {

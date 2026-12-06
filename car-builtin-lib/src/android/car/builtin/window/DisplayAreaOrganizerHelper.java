@@ -21,8 +21,6 @@ import android.window.DisplayAreaOrganizer;
 
 /**
  * Helper for {@link android.window.DisplayAreaOrganizer}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class DisplayAreaOrganizerHelper {

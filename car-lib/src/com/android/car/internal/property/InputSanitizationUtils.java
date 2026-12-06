@@ -57,6 +57,8 @@ public final class InputSanitizationUtils {
         if (carPropertyConfig.getChangeMode()
                 != CarPropertyConfig.VEHICLE_PROPERTY_CHANGE_MODE_CONTINUOUS) {
             sanitizedUpdateRateHz = CarPropertyManager.SENSOR_RATE_ONCHANGE;
+        } else if (!Float.isFinite(sanitizedUpdateRateHz)) {
+            sanitizedUpdateRateHz = carPropertyConfig.getMinSampleRate();
         } else if (sanitizedUpdateRateHz > carPropertyConfig.getMaxSampleRate()) {
             sanitizedUpdateRateHz = carPropertyConfig.getMaxSampleRate();
         } else if (sanitizedUpdateRateHz < carPropertyConfig.getMinSampleRate()) {
@@ -88,6 +90,11 @@ public final class InputSanitizationUtils {
         if (resolution == 0.0f) {
             return;
         }
+        Preconditions.checkArgument(Float.isFinite(resolution),
+                "resolution must be finite. Instead, got: " + resolution);
+        // Reject tiny resolutions to prevent float overflow in VHAL sanitization.
+        Preconditions.checkArgument(resolution >= 1e-7f,
+                "resolution must be at least 1e-7. Instead, got: " + resolution);
         double log = Math.log10(resolution);
         Preconditions.checkArgument(Math.abs(log - Math.round(log)) < 0.0000001f,
                 "resolution must be an integer power of 10. Instead, got resolution: " + resolution

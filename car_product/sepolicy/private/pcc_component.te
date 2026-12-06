@@ -1,0 +1,1 @@
+allow pcc_component carservice_service:service_manager find;

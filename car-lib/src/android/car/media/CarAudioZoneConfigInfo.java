@@ -21,6 +21,7 @@ import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BO
 import static java.util.Collections.EMPTY_LIST;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.car.feature.Flags;
@@ -39,8 +40,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Class to encapsulate car audio zone configuration information.
- *
- * @hide
  */
 @SystemApi
 public final class CarAudioZoneConfigInfo implements Parcelable {
@@ -59,9 +58,8 @@ public final class CarAudioZoneConfigInfo implements Parcelable {
      * @param name Name for car audio zone configuration info
      * @param zoneId Id of car audio zone
      * @param configId Id of car audio zone configuration info
-     *
-     * @hide
      */
+    @Hide
     public CarAudioZoneConfigInfo(String name, int zoneId, int configId) {
         this(name, EMPTY_LIST, zoneId, configId, /* isActive= */ true, /* isSelected= */ false,
                 /* isDefault= */ false);
@@ -77,9 +75,8 @@ public final class CarAudioZoneConfigInfo implements Parcelable {
      * @param isActive   Active status of the audio configuration
      * @param isSelected Selected status of the audio configuration
      * @param isDefault  Determines if the audio configuration is default
-     *
-     * @hide
      */
+    @Hide
     public CarAudioZoneConfigInfo(String name, List<CarVolumeGroupInfo> groups, int zoneId,
             int configId, boolean isActive, boolean isSelected, boolean isDefault) {
         mName = Objects.requireNonNull(name, "Zone configuration name can not be null");
@@ -94,9 +91,8 @@ public final class CarAudioZoneConfigInfo implements Parcelable {
 
     /**
      * Creates zone configuration info from parcel
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public CarAudioZoneConfigInfo(Parcel in) {
         mName = in.readString();
@@ -299,9 +295,8 @@ public final class CarAudioZoneConfigInfo implements Parcelable {
 
     /**
      * A builder for {@link CarAudioZoneConfigInfo}
-     *
-     * @hide
      */
+    @Hide
     @SuppressWarnings("WeakerAccess")
     public static final class Builder {
 

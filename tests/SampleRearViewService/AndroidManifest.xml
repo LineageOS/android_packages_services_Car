@@ -55,7 +55,6 @@
             android:theme="@style/Theme.Transparent"
             android:exported="true"
             android:showForAllUsers="true"
-            android:featureFlag="android.car.feature.camera2_sample_rear_view_service"
             android:turnScreenOn="true"
             android:resizeableActivity="false">
 
@@ -71,8 +70,6 @@
         <service
             android:name="com.google.android.car.samplerearviewservice.SampleRearViewService"
             android:exported="true"
-            android:directBootAware="true"
-            android:featureFlag="android.car.feature.camera2_sample_rear_view_service" />
-
+            android:directBootAware="true" />
     </application>
 </manifest>

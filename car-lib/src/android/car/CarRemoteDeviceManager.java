@@ -18,6 +18,7 @@ package android.car;
 
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -48,8 +49,6 @@ import java.util.concurrent.Executor;
  * foreground user in an occupant zone, while a peer client means an app that has the same package
  * name as the caller app and runs as another foreground user (in another occupant zone or even
  * another Android system).
- *
- * @hide
  */
 @SystemApi
 public final class CarRemoteDeviceManager extends CarManagerBase {
@@ -117,9 +116,8 @@ public final class CarRemoteDeviceManager extends CarManagerBase {
 
     /**
      * Flags for the state of the occupant zone.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = {"FLAG_OCCUPANT_ZONE_"}, value = {
             FLAG_OCCUPANT_ZONE_POWER_ON,
             FLAG_OCCUPANT_ZONE_SCREEN_UNLOCKED,
@@ -131,9 +129,8 @@ public final class CarRemoteDeviceManager extends CarManagerBase {
 
     /**
      * Flags for the state of client app in the occupant zone.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = {"FLAG_CLIENT_"}, value = {
             FLAG_CLIENT_INSTALLED,
             FLAG_CLIENT_SAME_LONG_VERSION,
@@ -194,7 +191,7 @@ public final class CarRemoteDeviceManager extends CarManagerBase {
 
     private final IStateCallback mBinderCallback = new IStateCallback.Stub() {
         @Override
-        public void onOccupantZoneStateChanged(OccupantZoneInfo occupantZone,
+        public void onOccupantZoneStateChanged(@NonNull OccupantZoneInfo occupantZone,
                 int occupantZoneStates) {
             StateCallback callback;
             Executor callbackExecutor;
@@ -219,7 +216,7 @@ public final class CarRemoteDeviceManager extends CarManagerBase {
         }
 
         @Override
-        public void onAppStateChanged(OccupantZoneInfo occupantZone, int appStates) {
+        public void onAppStateChanged(@NonNull OccupantZoneInfo occupantZone, int appStates) {
             StateCallback callback;
             Executor callbackExecutor;
             synchronized (CarRemoteDeviceManager.this.mLock) {
@@ -243,14 +240,14 @@ public final class CarRemoteDeviceManager extends CarManagerBase {
         }
     };
 
-    /** @hide */
+    @Hide
     public CarRemoteDeviceManager(Car car, IBinder service) {
         super(car);
         mService = ICarRemoteDevice.Stub.asInterface(service);
         mPackageName = mCar.getContext().getPackageName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         synchronized (mLock) {

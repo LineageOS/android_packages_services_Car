@@ -41,6 +41,7 @@ android_test {
         "vehicle-hal-support-lib",
         "com.android.car.obd2",
         "androidx.test.rules",
+        "truth",
     ],
 
     libs: [

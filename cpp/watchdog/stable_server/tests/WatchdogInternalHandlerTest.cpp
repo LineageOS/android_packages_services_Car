@@ -140,7 +140,7 @@ protected:
     virtual void SetUp() {
         mMockWatchdogProcessService = sp<MockWatchdogProcessService>::make();
         mMockWatchdogPerfService = sp<MockWatchdogPerfService>::make();
-        mMockWatchdogServiceHelper = sp<MockWatchdogServiceHelper>::make();
+        mMockWatchdogServiceHelper = std::make_shared<MockWatchdogServiceHelper>();
         mMockIoOveruseMonitor = sp<MockIoOveruseMonitor>::make();
         mWatchdogInternalHandler =
                 SharedRefBase::make<WatchdogInternalHandler>(mMockWatchdogServiceHelper,
@@ -154,7 +154,7 @@ protected:
         peer.setThreadPriorityController(std::move(threadPriorityController));
     }
     virtual void TearDown() {
-        mMockWatchdogServiceHelper.clear();
+        mMockWatchdogServiceHelper.reset();
         mMockWatchdogProcessService.clear();
         mMockWatchdogPerfService.clear();
         mMockIoOveruseMonitor.clear();
@@ -167,7 +167,7 @@ protected:
         mScopedChangeCallingUid = sp<ScopedChangeCallingUid>::make(AID_SYSTEM);
     }
 
-    sp<MockWatchdogServiceHelper> mMockWatchdogServiceHelper;
+    std::shared_ptr<MockWatchdogServiceHelper> mMockWatchdogServiceHelper;
     sp<MockWatchdogProcessService> mMockWatchdogProcessService;
     sp<MockWatchdogPerfService> mMockWatchdogPerfService;
     sp<MockIoOveruseMonitor> mMockIoOveruseMonitor;
@@ -177,11 +177,11 @@ protected:
 };
 
 TEST_F(WatchdogInternalHandlerTest, TestInit) {
-    std::shared_ptr<WatchdogInternalHandler> internalHandler =
-            SharedRefBase::make<WatchdogInternalHandler>(sp<MockWatchdogServiceHelper>::make(),
-                                                         sp<MockWatchdogProcessService>::make(),
-                                                         sp<MockWatchdogPerfService>::make(),
-                                                         sp<MockIoOveruseMonitor>::make());
+    std::shared_ptr<WatchdogInternalHandler> internalHandler = SharedRefBase::make<
+            WatchdogInternalHandler>(std::make_shared<MockWatchdogServiceHelper>(),
+                                     sp<MockWatchdogProcessService>::make(),
+                                     sp<MockWatchdogPerfService>::make(),
+                                     sp<MockIoOveruseMonitor>::make());
 
     ASSERT_RESULT_OK(internalHandler->init());
 
@@ -194,7 +194,7 @@ TEST_F(WatchdogInternalHandlerTest, TestInit) {
 TEST_F(WatchdogInternalHandlerTest, TestErrorOnInitWithNullServiceInstances) {
     auto mockWatchdogProcessService = sp<MockWatchdogProcessService>::make();
     auto mockWatchdogPerfservice = sp<MockWatchdogPerfService>::make();
-    auto mockWatchdogServiceHelper = sp<MockWatchdogServiceHelper>::make();
+    auto mockWatchdogServiceHelper = std::make_shared<MockWatchdogServiceHelper>();
     auto mockIoOveruseMonitor = sp<MockIoOveruseMonitor>::make();
     std::shared_ptr<WatchdogInternalHandler> internalHandler =
             SharedRefBase::make<WatchdogInternalHandler>(nullptr, mockWatchdogProcessService,

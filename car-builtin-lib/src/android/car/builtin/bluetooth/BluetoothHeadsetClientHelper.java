@@ -27,7 +27,6 @@ import java.util.List;
 
 /**
  * Provides access to {@code android.bluetooth.BluetoothHeadsetClient} calls.
- * @hide
  * @deprecated Moving towards a framework solution that better integrates voice recognition.
  */
 @Deprecated

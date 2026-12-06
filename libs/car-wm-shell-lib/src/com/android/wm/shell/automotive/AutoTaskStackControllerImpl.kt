@@ -33,33 +33,38 @@ import android.view.SurfaceControl
 import android.view.SurfaceControl.Transaction
 import android.view.WindowManager
 import android.view.WindowManager.TRANSIT_CHANGE
+import android.window.DisplayAreaInfo
 import android.window.TaskCreationParams
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
+import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.Flags.enableAutoTaskStackController
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.automotive.CarWmShellProtoLogGroups.CAR_WM_SHELL_TASK_STACK_CONTROLLER
+import com.android.wm.shell.automotive.mumd.common.AutoWmShellUtils.isMUMDScalableUIEnabled
+import com.android.wm.shell.automotive.mumd.common.AutoWmShellUtils.isSecondaryMUMDScalableUIEnabled
+import com.android.wm.shell.automotive.mumd.host.AutoTransitionHandlerMediator
 import com.android.wm.shell.common.ShellExecutor
-import com.android.wm.shell.dagger.WMSingleton
 import com.android.wm.shell.shared.TransitionUtil
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TransitionFinishCallback
 import java.io.PrintWriter
 import java.util.concurrent.ConcurrentHashMap
-import javax.inject.Inject
 
-@WMSingleton
-class AutoTaskStackControllerImpl @Inject constructor(
+private const val MOVE_TASK_TO_DISPLAY_MILLIS = 2000L
+
+open class AutoTaskStackControllerImpl constructor(
     val taskOrganizer: ShellTaskOrganizer,
     @ShellMainThread private val shellMainThread: ShellExecutor,
     val transitions: Transitions,
     val rootTdaOrganizer: RootTaskDisplayAreaOrganizer,
     val context: Context,
     val autoTaskRepository: AutoTaskRepository,
+    val autoTransitionHandlerMediator: AutoTransitionHandlerMediator,
     val unused: AutoWmShellCommandHandler
 ) : AutoTaskStackController, Transitions.TransitionHandler, AutoShellInitializable {
     override var autoTransitionHandlerDelegate: AutoTaskStackTransitionHandlerDelegate? = null
@@ -79,9 +84,18 @@ class AutoTaskStackControllerImpl @Inject constructor(
     private val appTasksMap = mutableMapOf<Int, ActivityManager.RunningTaskInfo>()
     private val defaultRootTaskPerDisplay = mutableMapOf<Int, Int>()
 
+    private val rootTdaVisibilityTracker = RootTdaVisibilityTracker()
+
     override fun initialize() {
         AutoTaskStackNameRegistry.setRepository(autoTaskRepository)
-        transitions.addHandler(this)
+        if (!isMUMDScalableUIEnabled() || isSecondaryMUMDScalableUIEnabled()) {
+            transitions.addHandler(this)
+            return
+        }
+        autoTransitionHandlerMediator.addTransitionHandlerForUser(
+            this,
+                ActivityManager.getCurrentUser()
+        )
     }
 
     /** Translates the [AutoTaskStackState] to relevant WM and surface transactions. */
@@ -138,7 +152,7 @@ class AutoTaskStackControllerImpl @Inject constructor(
             transaction.setLayer(taskStack.leash, state.layer)
         }
 
-        fun restoreLeash(taskStack: AutoTaskStack, transaction: Transaction) {
+        fun restoreLeashParent(taskStack: AutoTaskStack, transaction: Transaction) {
             if (taskStack !is RootTaskStack) {
                 ProtoLog.e(
                     CAR_WM_SHELL_TASK_STACK_CONTROLLER,
@@ -164,6 +178,38 @@ class AutoTaskStackControllerImpl @Inject constructor(
             )
         }
 
+        fun reapplyCornerRadius(
+            taskStack: AutoTaskStack,
+            transaction: Transaction
+        ) {
+            if (taskStack !is RootTaskStack) {
+                return
+            }
+            autoTaskRepository.getTaskCornerRadii(taskStack.id)?.let { radii ->
+                if (radii.size == 4) {
+                    val isUniform = radii[0] == radii[1] &&
+                            radii[1] == radii[2] &&
+                            radii[2] == radii[3]
+                    if (!isUniform) {
+                        // Restore per-corner if they are not uniform
+                        transaction.setCornerRadius(
+                            taskStack.leash,
+                            radii[0],
+                            radii[1],
+                            radii[2],
+                            radii[3]
+                        )
+                    } else {
+                        // Fallback to uniform (or if they are all equal)
+                        transaction.setCornerRadius(taskStack.leash, radii[0])
+                    }
+                } else if (radii.isNotEmpty()) {
+                    // Fallback for unexpected size
+                    transaction.setCornerRadius(taskStack.leash, radii[0])
+                }
+            }
+        }
+
         fun setSafeRegionBounds(
             wct: WindowContainerTransaction,
             taskStack: AutoTaskStack,
@@ -177,6 +223,64 @@ class AutoTaskStackControllerImpl @Inject constructor(
                 return
             }
             wct.setSafeRegionBounds(taskStack.rootTaskInfo.token, safeRegionBounds)
+        }
+    }
+
+    inner class RootTdaVisibilityTracker {
+        // Maps displayId -> last known visibility of its root TDA
+        private val tdaVisibilityMap = mutableMapOf<Int, Boolean>()
+
+        fun onTransition(
+            info: TransitionInfo,
+            startTransaction: SurfaceControl.Transaction,
+            finishTransaction: SurfaceControl.Transaction
+        ) {
+            val displayIds = rootTdaOrganizer.displayIds
+
+            // First pass: update visibility map based on TDA changes
+            for (chg in info.changes) {
+                if (chg.taskInfo != null) continue
+
+                // Check if this change is for a root TDA on some display
+                var matchedDisplayId = -1
+                for (displayId in displayIds) {
+                    val rootTdaInfo = rootTdaOrganizer.getDisplayAreaInfo(displayId)
+                    if (rootTdaInfo != null && rootTdaInfo.token == chg.container) {
+                        matchedDisplayId = displayId
+                        break
+                    }
+                }
+
+                if (matchedDisplayId != -1) {
+                    if (TransitionUtil.isOpeningMode(chg.mode)) {
+                        tdaVisibilityMap[matchedDisplayId] = true
+                    } else if (TransitionUtil.isClosingMode(chg.mode)) {
+                        tdaVisibilityMap[matchedDisplayId] = false
+                    }
+                }
+            }
+
+            // Second pass: apply workaround for opening tasks on invisible TDAs
+            for (chg in info.changes) {
+                val taskInfo = chg.taskInfo ?: continue
+                if (TransitionUtil.isOpeningMode(chg.mode)) {
+                    val displayId = taskInfo.displayId
+                    if (tdaVisibilityMap[displayId] == false) {
+                        tdaVisibilityMap[displayId] = true
+                        val leash = rootTdaOrganizer.getDisplayAreaLeash(displayId)
+                        if (leash != null) {
+                            ProtoLog.wtf(
+                                CAR_WM_SHELL_TASK_STACK_CONTROLLER,
+                                "b/504667229: Workaround applied. Forcing visibility for " +
+                                    "invisible root TDA on display %d due to task opening",
+                                displayId
+                            )
+                            startTransaction.show(leash)
+                            finishTransaction.show(leash)
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -550,6 +654,10 @@ class AutoTaskStackControllerImpl @Inject constructor(
         }
     }
 
+    override fun getRootTaskBarrierToken(rootTaskId: Int): WindowContainerToken? {
+        return autoTaskRepository.getRootTaskBarrierToken(rootTaskId)
+    }
+
     override fun setDefaultRootTaskStackOnDisplay(displayId: Int, rootTaskStackId: Int?) {
         shellMainThread.execute {
             run(outer@{
@@ -611,6 +719,103 @@ class AutoTaskStackControllerImpl @Inject constructor(
 
                 taskOrganizer.applyTransaction(wct)
             })
+        }
+    }
+
+    override fun moveTaskToDisplay(taskId: Int, displayId: Int) {
+        shellMainThread.execute {
+            val taskInfo = taskOrganizer.getRunningTaskInfo(taskId) ?: run {
+                ProtoLog.e(
+                    CAR_WM_SHELL_TASK_STACK_CONTROLLER,
+                    "moveTaskToDisplay: Task not found: %d",
+                    taskId
+                )
+                return@execute
+            }
+
+            val displayAreaInfo = rootTdaOrganizer.getDisplayAreaInfo(displayId)
+            if (displayAreaInfo != null) {
+                ProtoLog.i(
+                    CAR_WM_SHELL_TASK_STACK_CONTROLLER,
+                    "moveTaskToDisplay: TDA already exists for display: %d, task: %d",
+                    displayId,
+                    taskId
+                )
+                reparentTaskToDisplayArea(taskInfo, displayAreaInfo)
+                return@execute
+            }
+
+            val listener = MoveTaskToDisplayTdaListener(taskId, displayId)
+            val timeoutRunnable = Runnable {
+                listener.cleanUp()
+                ProtoLog.w(
+                    CAR_WM_SHELL_TASK_STACK_CONTROLLER,
+                    "moveTaskToDisplay: Timeout waiting for TDA for display: %d, " +
+                        "task: %d. Canceling move.",
+                    displayId,
+                    taskId
+                )
+            }
+            listener.timeoutRunnable = timeoutRunnable
+            shellMainThread.executeDelayed(timeoutRunnable, MOVE_TASK_TO_DISPLAY_MILLIS)
+            rootTdaOrganizer.registerListener(displayId, listener)
+        }
+    }
+
+    private fun reparentTaskToDisplayArea(
+        taskInfo: ActivityManager.RunningTaskInfo,
+        displayAreaInfo: DisplayAreaInfo
+    ) {
+        // We move tasks directly to the target display TDA as FULLSCREEN and let
+        // createRecoveryReparentingTransaction handle reparenting the task into the correct
+        // app_panel for the target process/user. This allows us to trigger task movement from any
+        // process, and allow cross-user movement for FLAG_SHOW_FOR_ALL_USERS tasks
+        val wct = WindowContainerTransaction()
+        wct.reparent(taskInfo.token, displayAreaInfo.token, true)
+        val pending = PendingTransition(
+            TRANSIT_CHANGE,
+            wct,
+            AutoTaskStackTransaction()
+        )
+        startTransitionNow(pending)
+    }
+
+    /**
+     * When moving a task to a virtual display, the target TDA on the display may not be
+     * instantiated immediately if the virtual display is newly created. This listener lets the task
+     * move wait for the TDA to appear in this case.
+     */
+    // TODO(b/554172043): Remove this listener and let the app wait for the TDA to appear
+    private inner class MoveTaskToDisplayTdaListener(
+        private val taskId: Int,
+        private val displayId: Int
+    ) : RootTaskDisplayAreaOrganizer.RootTaskDisplayAreaListener {
+        var timeoutRunnable: Runnable? = null
+
+        override fun onDisplayAreaAppeared(displayAreaInfo: DisplayAreaInfo) {
+            val currentTaskInfo = taskOrganizer.getRunningTaskInfo(taskId) ?: run {
+                ProtoLog.w(
+                    CAR_WM_SHELL_TASK_STACK_CONTROLLER,
+                    "moveTaskToDisplay: Task %d vanished before TDA appeared on display %d",
+                    taskId,
+                    displayId
+                )
+                cleanUp()
+                return
+            }
+            ProtoLog.i(
+                CAR_WM_SHELL_TASK_STACK_CONTROLLER,
+                "moveTaskToDisplay: TDA appeared for display: %d, reparenting task: %d",
+                displayId,
+                taskId
+            )
+            reparentTaskToDisplayArea(currentTaskInfo, displayAreaInfo)
+            cleanUp()
+        }
+
+        fun cleanUp() {
+            rootTdaOrganizer.unregisterListener(displayId, this)
+            timeoutRunnable?.let { shellMainThread.removeCallbacks(it) }
         }
     }
 
@@ -800,6 +1005,15 @@ class AutoTaskStackControllerImpl @Inject constructor(
             return null
         }
 
+        for ((key, value) in taskStackStateMap.entries) {
+            if (!modifiedRootTaskIds.contains(key)) {
+                ast.setTaskStackStateIfNotSet(
+                    key,
+                    AutoTaskStackState(value.bounds, value.isAboveBarrier, value.layer)
+                )
+            }
+        }
+
         for (launchRootTaskId in modifiedRootTaskIds) {
             val currentState = taskStackStateMap[launchRootTaskId]
             if (currentState == null) {
@@ -813,15 +1027,6 @@ class AutoTaskStackControllerImpl @Inject constructor(
 
             val newState = currentState.copy(isAboveBarrier = true)
             ast.setTaskStackState(launchRootTaskId, newState)
-        }
-
-        for ((key, value) in taskStackStateMap.entries) {
-            if (!modifiedRootTaskIds.contains(key)) {
-                ast.setTaskStackStateIfNotSet(
-                    key,
-                    AutoTaskStackState(value.bounds, value.isAboveBarrier, value.layer)
-                )
-            }
         }
 
         return ast
@@ -852,88 +1057,6 @@ class AutoTaskStackControllerImpl @Inject constructor(
      *                                or `null` if not explicitly requested.
      * @return A new [TaskStackStateChange] reflecting the reconciled state.
      */
-    private fun createReconciledTaskStackChange(
-        taskStackId: Int,
-        newVisibility: Boolean,
-        requestedTaskStackState: AutoTaskStackState?
-    ): TaskStackStateChange {
-        // Prioritize the explicitly requested state if available
-        val baseState = requestedTaskStackState
-            // If not explicitly requested, try to get the current actual state
-            ?: _taskStackStateMap[taskStackId]
-
-        val bounds = baseState?.bounds ?: Rect()
-        val layer = baseState?.layer ?: AutoTaskStackController.UNKNOWN_Z_LAYER
-
-        ProtoLog.v(
-            CAR_WM_SHELL_TASK_STACK_CONTROLLER,
-            "Creating reconciled task stack change for %d (%s), newVisibility: %b, " +
-                    "layer %d, bounds %s" +
-                    "fromRequestedState: %b, fromCurrentState: %b",
-            taskStackId,
-            taskStackMap[taskStackId]?.name ?: "",
-            newVisibility,
-            layer,
-            bounds,
-            requestedTaskStackState != null,
-            baseState == _taskStackStateMap[taskStackId] && requestedTaskStackState == null
-        )
-
-        return TaskStackStateChange(
-            taskId = taskStackId,
-            state = AutoTaskStackState(bounds, newVisibility, layer)
-        )
-    }
-
-    /**
-     * Returns a [TaskStackStateChange] for a requested change that was not found in the change list
-     * from the TransitionInfo or null if no additional change is required.
-     */
-    private fun getTaskStackChangeForMissingRequest(
-        taskStackId: Int,
-        requestedState: AutoTaskStackState,
-    ): TaskStackStateChange? {
-        ProtoLog.d(
-            CAR_WM_SHELL_TASK_STACK_CONTROLLER,
-            "requested change not found in change list $requestedState"
-        )
-
-        val taskStack = taskStackMap[taskStackId] as? RootTaskStack
-        if (taskStack == null) {
-            ProtoLog.w(
-                CAR_WM_SHELL_TASK_STACK_CONTROLLER,
-                "Requested change not in task stack map $taskStackId"
-            )
-            return null
-        }
-
-        if (requestedState.isAboveBarrier == taskStack.rootTaskInfo.isVisible) {
-            // Visibility state aligns - assume requested state should be applied
-            ProtoLog.d(
-                CAR_WM_SHELL_TASK_STACK_CONTROLLER,
-                "Manually applying requested change state for $taskStackId"
-            )
-            return TaskStackStateChange(taskStackId, requestedState)
-        }
-
-        val currentState = taskStackStateMap[taskStackId]
-        if (currentState?.isAboveBarrier == taskStack.rootTaskInfo.isVisible) {
-            ProtoLog.i(
-                CAR_WM_SHELL_TASK_STACK_CONTROLLER,
-                "Current visibility of $taskStackId same as before"
-            )
-            return null
-        }
-        ProtoLog.e(
-            CAR_WM_SHELL_TASK_STACK_CONTROLLER,
-            "Current visibility of $taskStackId is not correct or what was requested"
-        )
-        return createReconciledTaskStackChange(
-            taskStackId,
-            newVisibility = taskStack.rootTaskInfo.isVisible,
-            requestedTaskStackState = requestedState
-        )
-    }
 
     /**
      * Calculates task stack changes based on what actually changed in window manager.
@@ -961,99 +1084,12 @@ class AutoTaskStackControllerImpl @Inject constructor(
         requestedTaskStackChanges: Map<Int, AutoTaskStackState>,
         changes: List<TransitionInfo.Change>
     ): List<TaskStackStateChange> {
-        val taskStackChanges = mutableListOf<TaskStackStateChange>()
-        val processedTaskStacks = mutableSetOf<Int>()
-
-        // TODO: The reconciliation below won't be required once b/388067743 is fixed.
-        for (chg in changes) {
-            val taskInfo = chg.taskInfo ?: continue
-
-            // Determine the relevant taskStackId and whether this is a direct change to the
-            // task stack.
-            val (taskStackId, isTaskStackChange) = when {
-                taskStackMap.containsKey(taskInfo.taskId) -> taskInfo.taskId to true
-                taskInfo.parentTaskId != INVALID_TASK_ID &&
-                        taskStackMap.containsKey(taskInfo.parentTaskId)
-                    -> taskInfo.parentTaskId to false
-                else -> {
-                    // This change is not for a known root task stack or its immediate child.
-                    continue
-                }
-            }
-
-            if (processedTaskStacks.contains(taskStackId)) {
-                continue
-            }
-
-            val requestedTaskStackState = requestedTaskStackChanges[taskStackId]
-
-            if (TransitionUtil.isOpeningMode(chg.mode)) {
-                // When a task is opening, regardless of a task stack itself or an app (child) task
-                // inside the task stack, its given that the underlying task stack is
-                // becoming visible. Since the visibilities are inherited in WM, a child task
-                // cannot become visible without its parent task being visible.
-                if (requestedTaskStackState == null ||
-                    !requestedTaskStackState.isAboveBarrier) {
-                    ProtoLog.v(
-                        CAR_WM_SHELL_TASK_STACK_CONTROLLER,
-                        "Task stack %d is becoming visible due to child task %d, but was not " +
-                                "requested to be visible. Reconciling.",
-                        taskStackId,
-                        taskInfo.taskId
-                    )
-                }
-                taskStackChanges.add(createReconciledTaskStackChange(
-                    taskStackId,
-                    newVisibility = true,
-                    requestedTaskStackState = requestedTaskStackState
-                ))
-                processedTaskStacks.add(taskStackId)
-            } else if (isTaskStackChange && TransitionUtil.isClosingMode(chg.mode)) {
-                // A 'close' transition on a task stack change means that this task stack is
-                // changing visibility on the core side to false.
-                if (requestedTaskStackState == null ||
-                    requestedTaskStackState.isAboveBarrier) {
-                    ProtoLog.v(
-                        CAR_WM_SHELL_TASK_STACK_CONTROLLER,
-                        "Task stack %d is becoming invisible but was not explicitly requested " +
-                                "to be invisible. Reconciling.",
-                        taskStackId
-                    )
-                }
-                taskStackChanges.add(createReconciledTaskStackChange(
-                    taskStackId,
-                    newVisibility = false,
-                    requestedTaskStackState = requestedTaskStackState
-                ))
-                processedTaskStacks.add(taskStackId)
-            } else if (isTaskStackChange && requestedTaskStackState != null) {
-                // This handles other cases, like bounds changes, where there was an explicit
-                // request from the client, but it wasn't a simple open/close.
-                taskStackChanges.add(
-                    TaskStackStateChange(
-                        taskId = taskStackId,
-                        state = requestedTaskStackState
-                    )
-                )
-                processedTaskStacks.add(taskStackId)
-            }
-        }
-
-        for (requestedChange in requestedTaskStackChanges) {
-            val taskStackId = requestedChange.key
-            if (processedTaskStacks.contains(taskStackId)) {
-                continue
-            }
-
-            getTaskStackChangeForMissingRequest(
-                taskStackId,
-                requestedChange.value
-            )?.let { stateChange ->
-                taskStackChanges.add(stateChange)
-                processedTaskStacks.add(taskStackId)
-            }
-        }
-        return taskStackChanges
+        return TaskStackStateChangeCalculator.calculate(
+            taskStackMap,
+            _taskStackStateMap,
+            changes,
+            requestedTaskStackChanges
+        )
     }
 
     override fun startAnimation(
@@ -1072,6 +1108,7 @@ class AutoTaskStackControllerImpl @Inject constructor(
 
         checkAndScheduleRecoveryReparenting(info)
 
+        rootTdaVisibilityTracker.onTransition(info, startTransaction, finishTransaction)
         val pending: PendingTransition? = findPending(transition)
         var changedTaskStacks: List<TaskStackStateChange> = emptyList()
         if (pending != null) {
@@ -1081,10 +1118,31 @@ class AutoTaskStackControllerImpl @Inject constructor(
                 info.changes
             )
             updateTaskStackStates(changedTaskStacks.associate { it.taskId to it.state })
+        } else if (isMUMDScalableUIEnabled()) {
+            // There are changes for this display, but no transitions case.
+            // This can occur when a transition includes Changes from different displays.
+            // In this case, we need to do the reconciliation for the animation by passing the empty
+            // task stack states, and it will cause startTransition().
+            ProtoLog.d(
+                CAR_WM_SHELL_TASK_STACK_CONTROLLER,
+                "try to reconcile with empty states, id=%d",
+                info.debugId
+            )
+            changedTaskStacks = calculateTaskStackStateChangesFromTransition(
+                mutableMapOf<Int, AutoTaskStackState>(),
+                info.changes
+            )
+            updateTaskStackStates(changedTaskStacks.associate { it.taskId to it.state })
+        } else {
+            changedTaskStacks = calculateTaskStackStateChangesFromTransition(
+                emptyMap(),
+                info.changes
+            )
+            updateTaskStackStates(changedTaskStacks.associate { it.taskId to it.state })
         }
 
-        reorderLeashes(startTransaction)
-        reorderLeashes(finishTransaction)
+        restoreTaskStackLeashProperties(startTransaction)
+        restoreTaskStackLeashProperties(finishTransaction)
 
         moveLeashesAwayFromTransitionRoot(info, startTransaction)
 
@@ -1299,6 +1357,9 @@ class AutoTaskStackControllerImpl @Inject constructor(
             "onTransitionConsumed, aborted=%b",
             aborted
         )
+
+        // TODO: In MUMD, How can we check whether this callback is for this handler?
+
         val pending: PendingTransition? = findPending(transition)
         val changedTaskStacks = mutableListOf<TaskStackStateChange>()
         if (pending != null) {
@@ -1313,7 +1374,7 @@ class AutoTaskStackControllerImpl @Inject constructor(
 
             // Still update the surface order because this means wm didn't lead to any change
             if (finishTransaction != null) {
-                reorderLeashes(finishTransaction)
+                restoreTaskStackLeashProperties(finishTransaction)
             }
 
             if (!pending.delegateToClient) {
@@ -1329,10 +1390,11 @@ class AutoTaskStackControllerImpl @Inject constructor(
         )
     }
 
-    private fun reorderLeashes(transaction: SurfaceControl.Transaction) {
+    private fun restoreTaskStackLeashProperties(transaction: SurfaceControl.Transaction) {
         _taskStackStateMap.forEach { (taskId, taskStackState) ->
             taskStackMap[taskId]?.let { taskStack ->
                 mTaskStackStateTranslator.reorderLeash(taskStack, taskStackState, transaction)
+                mTaskStackStateTranslator.reapplyCornerRadius(taskStack, transaction)
             } ?: ProtoLog.w(CAR_WM_SHELL_TASK_STACK_CONTROLLER,
                 "Warning: AutoTaskStack with id %d not found.", taskId)
         }
@@ -1340,21 +1402,29 @@ class AutoTaskStackControllerImpl @Inject constructor(
 
     private fun moveLeashesAwayFromTransitionRoot(info: TransitionInfo, transaction: Transaction) {
         for (chg in info.changes) {
-            val taskInfo = chg.taskInfo ?: continue
+            val taskId = chg.taskInfo?.taskId
+                ?: chg.activityTransitionInfo?.taskId
+                ?: INVALID_TASK_ID
+
+            if (taskId == INVALID_TASK_ID) {
+                continue
+            }
 
             // 1. Restore Root Task leashes to Root TDA
-            if (taskStackMap.containsKey(taskInfo.taskId)) {
-                val taskStack = taskStackMap[taskInfo.taskId]!!
-                mTaskStackStateTranslator.restoreLeash(taskStack, transaction)
+            if (taskStackMap.containsKey(taskId)) {
+                val taskStack = taskStackMap[taskId]!!
+                mTaskStackStateTranslator.restoreLeashParent(taskStack, transaction)
                 if (TransitionUtil.isOpeningMode(chg.mode)) {
                     transaction.setAlpha(chg.leash, 1f)
                 }
                 continue // continue to next change
             }
 
+            val taskInfo = chg.taskInfo ?: appTasksMap[taskId]
+            val parentTaskId = taskInfo?.parentTaskId ?: INVALID_TASK_ID
             // 2. Restore App Task leashes to their parent Root Task
-            if (taskInfo.parentTaskId != INVALID_TASK_ID) {
-                taskStackMap[taskInfo.parentTaskId]?.let { parentStack ->
+            if (parentTaskId != INVALID_TASK_ID) {
+                taskStackMap[parentTaskId]?.let { parentStack ->
                     transaction.reparent(chg.leash, parentStack.leash)
                         .setPosition(chg.leash, 0f, 0f)
                     if (TransitionUtil.isOpeningMode(chg.mode)) {

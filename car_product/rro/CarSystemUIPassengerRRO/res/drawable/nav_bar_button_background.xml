@@ -17,15 +17,15 @@
     <item android:state_selected="true" android:state_focused="true" android:state_pressed="true">
         <layer-list>
             <item>
-                <ripple android:color="@color/car_ui_ripple_color">
+                <ripple android:color="?android:attr/colorControlHighlight">
                     <item android:drawable="@drawable/nav_bar_button_background_selected" />
                 </ripple>
             </item>
             <item>
                 <shape android:shape="rectangle">
-                    <solid android:color="@color/car_ui_rotary_focus_pressed_fill_color"/>
-                    <stroke android:width="@dimen/car_ui_rotary_focus_pressed_stroke_width"
-                        android:color="@color/car_ui_rotary_focus_pressed_stroke_color"/>
+                    <solid android:color="@color/car_rotary_focus_pressed_fill_color"/>
+                    <stroke android:width="@dimen/car_rotary_focus_pressed_stroke_width"
+                        android:color="@color/car_rotary_focus_stroke_color"/>
                     <corners android:radius="24dp"/>
                 </shape>
             </item>
@@ -34,15 +34,15 @@
     <item android:state_selected="true" android:state_focused="true">
         <layer-list>
             <item>
-                <ripple android:color="@color/car_ui_ripple_color">
+                <ripple android:color="?android:attr/colorControlHighlight">
                     <item android:drawable="@drawable/nav_bar_button_background_selected" />
                 </ripple>
             </item>
             <item>
                 <shape android:shape="rectangle">
-                    <solid android:color="@color/car_ui_rotary_focus_fill_color"/>
-                    <stroke android:width="@dimen/car_ui_rotary_focus_stroke_width"
-                        android:color="@color/car_ui_rotary_focus_stroke_color"/>
+                    <solid android:color="@color/car_rotary_focus_fill_color"/>
+                    <stroke android:width="@dimen/car_rotary_focus_stroke_width"
+                        android:color="@color/car_rotary_focus_stroke_color"/>
                     <corners android:radius="24dp"/>
                 </shape>
             </item>
@@ -51,15 +51,15 @@
     <item android:state_focused="true" android:state_pressed="true">
         <layer-list>
             <item>
-                <ripple android:color="@color/car_ui_ripple_color">
+                <ripple android:color="?android:attr/colorControlHighlight">
                     <item android:drawable="@drawable/nav_bar_button_background_unselected" />
                 </ripple>
             </item>
             <item>
                 <shape android:shape="oval">
-                    <solid android:color="@color/car_ui_rotary_focus_pressed_fill_color"/>
-                    <stroke android:width="@dimen/car_ui_rotary_focus_pressed_stroke_width"
-                        android:color="@color/car_ui_rotary_focus_pressed_stroke_color"/>
+                    <solid android:color="@color/car_rotary_focus_pressed_fill_color"/>
+                    <stroke android:width="@dimen/car_rotary_focus_pressed_stroke_width"
+                        android:color="@color/car_rotary_focus_stroke_color"/>
                 </shape>
             </item>
         </layer-list>
@@ -67,21 +67,21 @@
     <item android:state_focused="true">
         <layer-list>
             <item>
-                <ripple android:color="@color/car_ui_ripple_color">
+                <ripple android:color="?android:attr/colorControlHighlight">
                     <item android:drawable="@drawable/nav_bar_button_background_unselected" />
                 </ripple>
             </item>
             <item>
                 <shape android:shape="oval">
-                    <solid android:color="@color/car_ui_rotary_focus_fill_color"/>
-                    <stroke android:width="@dimen/car_ui_rotary_focus_stroke_width"
-                        android:color="@color/car_ui_rotary_focus_stroke_color"/>
+                    <solid android:color="@color/car_rotary_focus_fill_color"/>
+                    <stroke android:width="@dimen/car_rotary_focus_stroke_width"
+                        android:color="@color/car_rotary_focus_stroke_color"/>
                 </shape>
             </item>
         </layer-list>
     </item>
     <item android:state_selected="true">
-        <ripple android:color="@color/car_ui_ripple_color">
+        <ripple android:color="?android:attr/colorControlHighlight">
             <item android:drawable="@drawable/nav_bar_button_background_selected" />
         </ripple>
     </item>

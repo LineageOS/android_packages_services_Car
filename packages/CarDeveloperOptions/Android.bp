@@ -31,6 +31,7 @@ android_app {
     static_libs: [
         "Settings-core",
         "car-ui-lib",
+        "kotlin-stdlib",
     ],
     srcs: ["src/**/*.java"],
     resource_dirs: ["res"],

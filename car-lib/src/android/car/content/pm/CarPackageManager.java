@@ -23,6 +23,7 @@ import static android.car.CarLibLog.TAG_CAR;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -68,35 +69,31 @@ public final class CarPackageManager extends CarManagerBase {
      * Flag for {@link #setAppBlockingPolicy(String, CarAppBlockingPolicy, int)}. When this
      * flag is set, the call will be blocked until policy is set to system. This can take time
      * and the flag cannot be used in main thread.
-     *
-     * @hide
      * @deprecated see the {@link #setAppBlockingPolicy(String, CarAppBlockingPolicy, int)}
      * documentation for alternative mechanism.
      */
     @SystemApi
     @Deprecated
     public static final int FLAG_SET_POLICY_WAIT_FOR_CHANGE = 0x1;
+
     /**
      * Flag for {@link #setAppBlockingPolicy(String, CarAppBlockingPolicy, int)}. When this
      * flag is set, passed policy is added to existing policy set from the current package.
      * If none of {@link #FLAG_SET_POLICY_ADD} or {@link #FLAG_SET_POLICY_REMOVE} is set, existing
      * policy is replaced. Note that policy per each package is always replaced and will not be
      * added.
-     *
-     * @hide
      * @deprecated see the {@link #setAppBlockingPolicy(String, CarAppBlockingPolicy, int)}
      * documentation for alternative mechanism.
      */
     @SystemApi
     @Deprecated
     public static final int FLAG_SET_POLICY_ADD = 0x2;
+
     /**
      * Flag for {@link #setAppBlockingPolicy(String, CarAppBlockingPolicy, int)}. When this
      * flag is set, passed policy is removed from existing policy set from the current package.
      * If none of {@link #FLAG_SET_POLICY_ADD} or {@link #FLAG_SET_POLICY_REMOVE} is set, existing
      * policy is replaced.
-     *
-     * @hide
      * @deprecated see the {@link #setAppBlockingPolicy(String, CarAppBlockingPolicy, int)}
      * documentation for alternative mechanism.
      */
@@ -106,42 +103,39 @@ public final class CarPackageManager extends CarManagerBase {
 
     /**
      * Name of blocked activity.
-     *
-     * @hide
      */
+    @Hide
     public static final String BLOCKING_INTENT_EXTRA_BLOCKED_ACTIVITY_NAME = "blocked_activity";
+
     /**
      * int task id of the blocked task.
-     *
-     * @hide
      */
+    @Hide
     public static final String BLOCKING_INTENT_EXTRA_BLOCKED_TASK_ID = "blocked_task_id";
+
     /**
      * Name of root activity of blocked task.
-     *
-     * @hide
      */
+    @Hide
     public static final String BLOCKING_INTENT_EXTRA_ROOT_ACTIVITY_NAME = "root_activity_name";
+
     /**
      * Boolean indicating whether the root activity is distraction-optimized (DO).
      * Blocking screen should show a button to restart the task if {@code true}.
-     *
-     * @hide
      */
+    @Hide
     public static final String BLOCKING_INTENT_EXTRA_IS_ROOT_ACTIVITY_DO = "is_root_activity_do";
 
     /**
      * int display id of the blocked task.
-     *
-     * @hide
      */
+    @Hide
     public static final String BLOCKING_INTENT_EXTRA_DISPLAY_ID = "display_id";
 
     /**
      * Represents support of all regions for driving safety.
-     *
-     * @hide
      */
+    @Hide
     public static final String DRIVING_SAFETY_REGION_ALL = "android.car.drivingsafetyregion.all";
 
     /**
@@ -154,17 +148,15 @@ public final class CarPackageManager extends CarManagerBase {
      * <p>Some examples are:
      *   <meta-data android:name="android.car.drivingsafetyregions"
      *   android:value="com.android.drivingsafetyregion.1,com.android.drivingsafetyregion.2"/>
-     *
-     * @hide
      */
+    @Hide
     public static final String DRIVING_SAFETY_ACTIVITY_METADATA_REGIONS =
             "android.car.drivingsafetyregions";
 
     /**
      * Internal error code for throwing {@code NameNotFoundException} from service.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_CODE_NO_PACKAGE = -100;
 
     /**
@@ -198,12 +190,11 @@ public final class CarPackageManager extends CarManagerBase {
 
     /**
      * Default density scale factor for display compatibility, which is 1.0f.
-     *
-     * @hide
      */
+    @Hide
     public static final float DENSITY_SCALE_FACTOR_DEFAULT_SCALE = 1f;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true,
             value = {FLAG_SET_POLICY_WAIT_FOR_CHANGE, FLAG_SET_POLICY_ADD, FLAG_SET_POLICY_REMOVE})
     @Retention(RetentionPolicy.SOURCE)
@@ -221,19 +212,19 @@ public final class CarPackageManager extends CarManagerBase {
     private final Map<BlockingUiCommandListener, ICarBlockingUiCommandListener>
             mICarBlockingUiCommandListener = new ArrayMap<>(2);
 
-    /** @hide */
+    @Hide
     public CarPackageManager(ICarBase car, IBinder service) {
         this(car, ICarPackageManager.Stub.asInterface(service));
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public CarPackageManager(ICarBase car, ICarPackageManager service) {
         super(car);
         mService = service;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         // nothing to do
@@ -257,7 +248,6 @@ public final class CarPackageManager extends CarManagerBase {
      * @throws IllegalArgumentException For wrong or invalid arguments.
      * @throws IllegalStateException If {@link #FLAG_SET_POLICY_WAIT_FOR_CHANGE} is set while
      *         called from main thread.
-     * @hide
      * @deprecated It is no longer possible to change the app blocking policy at runtime. The first
      * choice to mark an activity as safe for driving should always be to to include
      * {@code <meta-data android:name="distractionOptimized" android:value="true"/>} in its
@@ -288,9 +278,8 @@ public final class CarPackageManager extends CarManagerBase {
      * Restarts the requested task. If task with {@code taskId} does not exist, do nothing.
      *
      * <p>This requires {@code android.permission.REAL_GET_TASKS} permission.
-     *
-     * @hide
      */
+    @Hide
     public void restartTask(int taskId) {
         try {
             mService.restartTask(taskId);
@@ -310,11 +299,9 @@ public final class CarPackageManager extends CarManagerBase {
      *         so that finishing the Activity will not trigger another Activity blocking. If
      *         the given Activity is not in foreground, then it will return true as well as
      *         finishing the Activity will not make any difference.
-     *
-     * @hide
      */
     @SystemApi
-    public boolean isActivityBackedBySafeActivity(ComponentName activityName) {
+    public boolean isActivityBackedBySafeActivity(@NonNull ComponentName activityName) {
         try {
             return mService.isActivityBackedBySafeActivity(activityName);
         } catch (RemoteException e) {
@@ -325,7 +312,6 @@ public final class CarPackageManager extends CarManagerBase {
     /**
      * Enable/Disable Activity Blocking.  This is to provide an option for toggling app blocking
      * behavior for development purposes.
-     * @hide
      */
     @TestApi
     public void setEnableActivityBlocking(boolean enable) {
@@ -345,7 +331,8 @@ public final class CarPackageManager extends CarManagerBase {
      * @return true if the activity is distraction optimized, false if it isn't or if the value
      *         could not be determined.
      */
-    public boolean isActivityDistractionOptimized(String packageName, String className) {
+    public boolean isActivityDistractionOptimized(@NonNull String packageName,
+            @NonNull String className) {
         try {
             return mService.isActivityDistractionOptimized(packageName, className);
         } catch (RemoteException e) {
@@ -377,7 +364,8 @@ public final class CarPackageManager extends CarManagerBase {
      * @param className
      * @return
      */
-    public boolean isServiceDistractionOptimized(String packageName, String className) {
+    public boolean isServiceDistractionOptimized(@NonNull String packageName,
+            @NonNull String className) {
         try {
             return mService.isServiceDistractionOptimized(packageName, className);
         } catch (RemoteException e) {
@@ -390,9 +378,8 @@ public final class CarPackageManager extends CarManagerBase {
      * or {@link #DRIVING_SAFETY_REGION_ALL} when all regions are supported.
      *
      * <p> System's driving safety region is static and does not change until system restarts.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {PERMISSION_CONTROL_APP_BLOCKING,
             Car.PERMISSION_CAR_DRIVING_STATE})
     @NonNull
@@ -422,9 +409,8 @@ public final class CarPackageManager extends CarManagerBase {
      *
      * @throws NameNotFoundException If the given package / Activity class does not exist for the
      *         user.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {PERMISSION_CONTROL_APP_BLOCKING,
             android.Manifest.permission.QUERY_ALL_PACKAGES})
     public void controlTemporaryActivityBlockingBypassingAsUser(String packageName,
@@ -458,9 +444,8 @@ public final class CarPackageManager extends CarManagerBase {
      *
      * @throws NameNotFoundException If the given package / Activity class does not exist for the
      *         user.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {PERMISSION_CONTROL_APP_BLOCKING,
             android.Manifest.permission.QUERY_ALL_PACKAGES})
     @NonNull
@@ -492,8 +477,6 @@ public final class CarPackageManager extends CarManagerBase {
      * @return Car API version targeted by the given package (as described above).
      *
      * @throws NameNotFoundException If the given package does not exist for the user.
-     *
-     * @hide
      * @deprecated CarVersion is no longer supported by the CarService.
      */
     @SystemApi
@@ -542,8 +525,6 @@ public final class CarPackageManager extends CarManagerBase {
     /**
      * @return true if a package requires launching in automotive display compatibility mode.
      * false otherwise.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_DISPLAY_COMPATIBILITY)
     @SystemApi
@@ -579,9 +560,8 @@ public final class CarPackageManager extends CarManagerBase {
      * given user id, false otherwise.
      *
      * todo(b/382308774): change this API to SystemApi
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_DISPLAY_COMPATIBILITY)
     @RequiresPermission(allOf = {PERMISSION_MANAGE_DISPLAY_COMPATIBILITY,
             android.Manifest.permission.QUERY_ALL_PACKAGES})
@@ -618,19 +598,14 @@ public final class CarPackageManager extends CarManagerBase {
      * @param displayId The display ID.
      * @return The density scale factor, or {@code DENSITY_SCALE_FACTOR_DEFAULT_SCALE} if unset.
      * @throws IllegalArgumentException for invalid userId, displayId or packageName
-     *
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_DISPLAY_COMPATIBILITY_V2)
+    @Hide
     @RequiresPermission(allOf = {PERMISSION_MANAGE_DISPLAY_COMPATIBILITY,
             android.Manifest.permission.QUERY_ALL_PACKAGES})
     public float getDensityScaleFactor(
             @NonNull String packageName,
             @UserIdInt int userId,
             int displayId) {
-        if (!Flags.displayCompatibilityV2()) {
-            return DENSITY_SCALE_FACTOR_DEFAULT_SCALE;
-        }
         try {
             return mService.getDensityScaleFactor(packageName, userId, displayId);
         } catch (RemoteException e) {
@@ -653,10 +628,8 @@ public final class CarPackageManager extends CarManagerBase {
      * @param densityScaleFactor The density scale factor. Must be a non-zero positive float.
      * @throws IllegalArgumentException for invalid userId, displayId, packageName or
      * densityScaleFactor
-     *
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_DISPLAY_COMPATIBILITY_V2)
+    @Hide
     @RequiresPermission(allOf = {PERMISSION_MANAGE_DISPLAY_COMPATIBILITY,
             android.Manifest.permission.QUERY_ALL_PACKAGES})
     public void setDensityScaleFactor(
@@ -664,9 +637,6 @@ public final class CarPackageManager extends CarManagerBase {
             @UserIdInt int userId,
             int displayId,
             float densityScaleFactor) {
-        if (!Flags.displayCompatibilityV2()) {
-            return;
-        }
         try {
             mService.setDensityScaleFactor(packageName, userId,
                     displayId, densityScaleFactor);
@@ -701,9 +671,8 @@ public final class CarPackageManager extends CarManagerBase {
 
     /**
      * Callback interface to finish the blocking ui.
-     *
-     * @hide
      */
+    @Hide
     public interface BlockingUiCommandListener {
         /**
          * Called when the blocking ui needs to be finished
@@ -722,8 +691,8 @@ public final class CarPackageManager extends CarManagerBase {
      * @param callbackExecutor the executor to execute the callback with.
      * @param listener         {@link BlockingUiCommandListener} listener.
      * @throws IllegalStateException if the listener is already registered.
-     * @hide
      */
+    @Hide
     public void registerBlockingUiCommandListener(int displayId,
             @NonNull @CallbackExecutor Executor callbackExecutor,
             @NonNull BlockingUiCommandListener listener) {
@@ -744,9 +713,8 @@ public final class CarPackageManager extends CarManagerBase {
 
     /**
      * Unregisters the {@link BlockingUiCommandListener}.
-     *
-     * @hide
      */
+    @Hide
     public void unregisterBlockingUiCommandListener(@NonNull BlockingUiCommandListener listener) {
         synchronized (mLock) {
             try {

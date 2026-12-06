@@ -111,7 +111,6 @@ public class ResultStore {
                 mInterimResultCache.put(file.getName(), new InterimResult(interimResultBundle));
             } catch (IOException e) {
                 Slogf.w(CarLog.TAG_TELEMETRY, "Failed to read from disk.", e);
-                // TODO(b/197153560): record failure
             }
         }
     }
@@ -217,7 +216,6 @@ public class ResultStore {
             return result;
         } catch (IOException e) {
             Slogf.w(CarLog.TAG_TELEMETRY, "Failed to get error result from disk.", e);
-            // TODO(b/197153560): record failure
         }
         return null;
     }
@@ -242,7 +240,6 @@ public class ResultStore {
                 errors.put(file.getName(), error);
             } catch (IOException e) {
                 Slogf.w(CarLog.TAG_TELEMETRY, "Failed to read errors from disk.", e);
-                // TODO(b/197153560): record failure
             }
         }
         return errors;
@@ -278,7 +275,6 @@ public class ResultStore {
             return data;
         } catch (IOException e) {
             Slogf.w(CarLog.TAG_TELEMETRY, "Failed to read from disk.", e);
-            // TODO(b/197153560): record failure
         }
         return null;
     }
@@ -442,7 +438,6 @@ public class ResultStore {
                         mInterimResultDirectory, metricsConfigName, interimResult.getBundle());
             } catch (IOException e) {
                 Slogf.w(CarLog.TAG_TELEMETRY, "Failed to write result to file", e);
-                // TODO(b/197153560): record failure
             }
         });
     }
@@ -453,7 +448,6 @@ public class ResultStore {
                 IoUtils.writeProto(mMetricsReportDirectory, metricsConfigName, reportList.build());
             } catch (IOException e) {
                 Slogf.w(CarLog.TAG_TELEMETRY, "Failed to write result to file", e);
-                // TODO(b/197153560): record failure
             }
         });
     }
@@ -464,7 +458,6 @@ public class ResultStore {
                 IoUtils.writeProto(mErrorResultDirectory, metricsConfigName, telemetryError);
             } catch (IOException e) {
                 Slogf.w(CarLog.TAG_TELEMETRY, "Failed to write result to file", e);
-                // TODO(b/197153560): record failure
             }
         });
     }
@@ -475,7 +468,6 @@ public class ResultStore {
                 IoUtils.writeBundle(mPublisherDataDirectory, publisherName, bundle);
             } catch (IOException e) {
                 Slogf.w(CarLog.TAG_TELEMETRY, "Failed to write publisher storage to file", e);
-                // TODO(b/197153560): record failure
             }
         });
     }
@@ -497,7 +489,6 @@ public class ResultStore {
             return MetricsReportList.parseFrom(new AtomicFile(file).readFully()).toBuilder();
         } catch (IOException e) {
             Slogf.w(CarLog.TAG_TELEMETRY, "Failed to get report list from disk.", e);
-            // TODO(b/197153560): record failure
         }
         return null;
     }

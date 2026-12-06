@@ -17,6 +17,7 @@
 package android.car.hardware.property;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.car.feature.Flags;
@@ -110,7 +111,7 @@ public final class DetailedErrorCode {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef({NO_DETAILED_ERROR_CODE, NOT_AVAILABLE_DISABLED,
         NOT_AVAILABLE_SPEED_LOW, NOT_AVAILABLE_SPEED_HIGH,
         NOT_AVAILABLE_POOR_VISIBILITY, NOT_AVAILABLE_SAFETY,

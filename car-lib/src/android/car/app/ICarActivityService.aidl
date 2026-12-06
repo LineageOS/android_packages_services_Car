@@ -96,6 +96,9 @@ interface ICarActivityService {
     /** See {@link CarActivityManager#moveRootTaskToDisplay(int, int)} */
     void moveRootTaskToDisplay(int taskId, int displayId);
 
+    /** See {@link CarActivityManager#moveTaskToDisplay(int, int)} */
+    void moveTaskToDisplay(int taskId, int displayId);
+
     /**
      * Returns true if the {@link CarSystemUIProxy} is registered, false otherwise.
      */
@@ -108,7 +111,7 @@ interface ICarActivityService {
     boolean isUsingAutoTaskStackWindowing();
 
     void setPersistentActivitiesOnRootTask(in List<ComponentName> activities,
-        in IBinder launchCookie);
+        in IBinder launchCookie, int userId);
 
     /**
     * Reports that a Root Task has vanished.

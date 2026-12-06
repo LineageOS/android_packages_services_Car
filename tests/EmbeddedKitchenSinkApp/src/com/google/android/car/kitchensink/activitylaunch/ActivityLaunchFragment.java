@@ -25,6 +25,8 @@ import android.widget.Button;
 
 import androidx.fragment.app.Fragment;
 
+import com.google.android.car.kitchensink.AlwaysCrashingActivity;
+import com.google.android.car.kitchensink.AlwaysFinishingActivity;
 import com.google.android.car.kitchensink.R;
 
 public class ActivityLaunchFragment extends Fragment {
@@ -51,6 +53,22 @@ public class ActivityLaunchFragment extends Fragment {
         startNewTaskAdjacent.setOnClickListener(v -> {
             Intent intent = new Intent(getActivity(), LaunchTestActivity1.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
+            startActivity(intent);
+        });
+
+        Button startFinishingNewTask =
+                view.findViewById(R.id.start_always_finishing_activity_new_task);
+        startFinishingNewTask.setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), AlwaysFinishingActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        });
+
+        Button startCrashingNewTask =
+                view.findViewById(R.id.start_always_crashing_activity_new_task);
+        startCrashingNewTask.setOnClickListener(v -> {
+            Intent intent = new Intent(getActivity(), AlwaysCrashingActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
         });
 

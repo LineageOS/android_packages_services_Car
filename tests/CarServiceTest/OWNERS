@@ -4,7 +4,7 @@
 per-file src/com/android/car/AppFocusTest.java = bkchoi@google.com
 
 # Audio
-per-file src/com/android/car/audio/* = hubertmis@google.com
+per-file src/com/android/car/audio/* = hubertmis@google.com,lbienczyk@google.com,pdunaj@google.com
 
 # Cluster
 per-file src/com/android/car/cluster/* = bkchoi@google.com
@@ -17,8 +17,8 @@ per-file src/com/android/car/CarPackageManagerTest.java = gauravbhola@google.com
 per-file src/com/android/car/pm/* = gauravbhola@google.com
 
 # Power
-per-file src/com/android/car/garagemode/* = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/car/power/* = pdunaj@google.com,hubertmis@google.com
+per-file src/com/android/car/garagemode/* = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/car/power/* = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
 
 # Property
 per-file src/com/android/car/CarProperty* = file:platform/hardware/interfaces:/automotive/vehicle/OWNERS

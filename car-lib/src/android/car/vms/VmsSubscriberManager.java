@@ -19,6 +19,7 @@ package android.car.vms;
 import static com.android.car.internal.common.CommonConstants.EMPTY_BYTE_ARRAY;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -42,7 +43,6 @@ import java.util.concurrent.TimeUnit;
  * {@link #setVmsSubscriberClientCallback} must be called before any subscription operations.
  *
  * @deprecated Use {@link VmsClientManager} instead
- * @hide
  */
 @RequiredFeature(Car.VMS_SUBSCRIBER_SERVICE)
 @Deprecated
@@ -84,9 +84,7 @@ public final class VmsSubscriberManager extends CarManagerBase {
     private final VmsSubscriptionHelper mSubscriptionHelper =
             new VmsSubscriptionHelper(this::setSubscriptions);
 
-    /**
-     * @hide
-     */
+    @Hide
     public static VmsSubscriberManager wrap(Car car, @Nullable VmsClientManager clientManager) {
         if (clientManager == null) {
             return null;
@@ -229,9 +227,7 @@ public final class VmsSubscriberManager extends CarManagerBase {
         getVmsClient().setMonitoringEnabled(false);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void onCarDisconnected() {}
 

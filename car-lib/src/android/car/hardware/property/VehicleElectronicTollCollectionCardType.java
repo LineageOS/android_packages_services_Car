@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 package android.car.hardware.property;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -39,7 +40,7 @@ public final class VehicleElectronicTollCollectionCardType {
      */
     public static final int JP_ELECTRONIC_TOLL_COLLECTION_CARD_V2 = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({
             UNKNOWN,
             JP_ELECTRONIC_TOLL_COLLECTION_CARD,

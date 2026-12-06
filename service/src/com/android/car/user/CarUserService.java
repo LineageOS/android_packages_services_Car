@@ -25,7 +25,7 @@ import static android.car.drivingstate.CarUxRestrictions.UX_RESTRICTIONS_NO_SETU
 import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DEFAULT;
 import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
 
-import static com.android.car.CarServiceUtils.getHandlerThread;
+import static com.android.car.CarServiceUtils.acquireHandlerThread;
 import static com.android.car.CarServiceUtils.isMultipleUsersOnMultipleDisplaysSupported;
 import static com.android.car.CarServiceUtils.isVisibleBackgroundUsersOnDefaultDisplaySupported;
 import static com.android.car.CarServiceUtils.startHomeForUserAndDisplay;
@@ -152,6 +152,7 @@ import java.io.PrintWriter;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -279,14 +280,21 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
     @GuardedBy("mLockUser")
     private final ArrayList<Integer> mNotVisibleAtStartingUsers = new ArrayList<>();
 
+    private final Object mLockSlimProfiles = new Object();
+    @GuardedBy("mLockSlimProfiles")
+    // Tracks occupant zones that are currently in the process of creating a Slim Profile.
+    // This is used to prevent duplicate user creation requests for the same zone.
+    private final Set<Integer> mCreatingSlimProfileZones = new HashSet<>();
+
     private final UserHalService mHal;
 
-    private final HandlerThread mHandlerThread = getHandlerThread(HANDLER_THREAD_NAME);
+    private final HandlerThread mHandlerThread = acquireHandlerThread(HANDLER_THREAD_NAME);
     private final Handler mHandler;
 
     /** This Handler is for running background tasks which can wait. */
     @VisibleForTesting
-    final Handler mBgHandler = new Handler(getHandlerThread(BG_HANDLER_THREAD_NAME).getLooper());
+    final Handler mBgHandler =
+            new Handler(acquireHandlerThread(BG_HANDLER_THREAD_NAME).getLooper());
 
     /**
      * Internal listeners to be notified on new user activities events.
@@ -347,6 +355,8 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
     private String mUserPickerName;
     private ComponentName mDriverHomeComponent;
     private ComponentName mPassengerHomeComponent;
+    private ComponentName mStubHomeComponent;
+    private boolean mIsUsingAutoTaskStackWindowing;
     // Map of Occupant Zone ID to a list of RRO package strings.
     private final SparseArray<List<String>> mOccupantRROMap = new SparseArray<>();
 
@@ -773,7 +783,10 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
         UserHandle currentUser = mUserHandleHelper.getExistingUserHandle(currentUserId);
 
         if (currentUser == null) {
-            Slogf.wtf(TAG, "Current user (%d) doesn't exist", currentUserId);
+            // If the current user was deleted asynchronously during the suspend transition,
+            // return early to prevent NullPointerException downstream in canReplaceGuestUser.
+            Slogf.w(TAG, "Current user (%d) doesn't exist", currentUserId);
+            return;
         }
 
         if (!mInitialUserSetter.canReplaceGuestUser(currentUser)) return; // Not a guest
@@ -997,6 +1010,15 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
         Objects.requireNonNull(callback);
         UserHandle targetUser = mUserHandleHelper.getExistingUserHandle(targetUserId);
         if (targetUser == null) {
+            sendUserSwitchResult(callback, /* isLogout= */ false,
+                    UserSwitchResult.STATUS_INVALID_REQUEST);
+            return;
+        }
+        // Slim profiles are only meant to run on a passenger display because they rely on the
+        // driver for setups. Therefore we block switching a driver to a slim profile.
+        if (Flags.manageSlimProfile() && isSlimProfile(targetUserId)) {
+            Slogf.w(TAG, "switchUser(): target user %d is a slim profile, "
+                    + "cannot switch to a slim profile", targetUserId);
             sendUserSwitchResult(callback, /* isLogout= */ false,
                     UserSwitchResult.STATUS_INVALID_REQUEST);
             return;
@@ -1288,6 +1310,11 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
             Slogf.d(TAG, "onUserRemoved: %s", user);
         }
         notifyHalUserRemoved(user);
+        if (Flags.manageSlimProfile()) {
+            removeUserFromZoneMapping(
+                    CarSettings.Global.GLOBAL_SLIM_PROFILE_ZONE_MAPPING,
+                    user.getIdentifier());
+        }
     }
 
     private void notifyHalUserRemoved(@NonNull UserHandle user) {
@@ -1381,7 +1408,76 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
         flags |= userCreationRequest.isAdmin() ? UserManagerHelper.FLAG_ADMIN : 0;
         flags |= userCreationRequest.isEphemeral() ? UserManagerHelper.FLAG_EPHEMERAL : 0;
 
+        // If the request is for a guest user and the caller did not explicitly request ephemerality
+        // (e.g., legacy createGuest() callers), fall back to the CarService RRO configuration
+        // (config_carUserDefaultGuestEphemeral) to determine the default ephemerality.
+        if (userCreationRequest.isGuest() && !userCreationRequest.isEphemeral()
+                && mContext.getResources().getBoolean(R.bool.config_carUserDefaultGuestEphemeral)) {
+            flags |= UserManagerHelper.FLAG_EPHEMERAL;
+        }
+
         createUser(name, userType, flags, timeoutMs, callback, /* hasCallerRestrictions= */ false);
+    }
+
+    @Override
+    public void createSlimProfile(@Nullable String name,
+            @NonNull ResultCallbackImpl<UserCreationResult> callback) {
+        if (!Flags.manageSlimProfile()) {
+            throw new UnsupportedOperationException("manage_slim_profile feature is disabled");
+        }
+        if (!android.multiuser.Flags.addUserPropertyAcceptSharedTokens()) {
+            throw new UnsupportedOperationException(
+                    "add_user_property_accept_shared_tokens feature is disabled");
+        }
+        checkManageOrCreateUsersPermission(/* flags= */ 0);
+        // Slim Profiles are non-ephemeral guest users assigned to passenger displays.
+        // By passing flags = 0, we ensure the created guest user does not have FLAG_EPHEMERAL.
+        // On MUMD automotive devices, GUEST user types configured with acceptSharedTokens="true"
+        // in config_user_types.xml automatically receive this UserProperty upon creation.
+        createUser(name, UserManager.USER_TYPE_FULL_GUEST, /* flags= */ 0,
+                mHalTimeoutMs, callback, /* hasCallerRestrictions= */ false);
+    }
+
+    @Override
+    public boolean isSlimProfile(@UserIdInt int userId) {
+        if (!Flags.manageSlimProfile()) {
+            throw new UnsupportedOperationException("manage_slim_profile feature is disabled");
+        }
+        final int callingUid = Binder.getCallingUid();
+        final int callingUserId = Binder.getCallingUserHandle().getIdentifier();
+        if (callingUserId != userId) {
+            boolean hasPermission = isSameApp(callingUid, Process.SYSTEM_UID)
+                    || callingUid == Process.ROOT_UID
+                    || hasPermissionGranted(MANAGE_USERS, callingUid)
+                    || hasPermissionGranted(android.Manifest.permission.QUERY_USERS, callingUid)
+                    || hasPermissionGranted(
+                            android.Manifest.permission.INTERACT_ACROSS_USERS, callingUid);
+            if (!hasPermission) {
+                throw new SecurityException("You need MANAGE_USERS, QUERY_USERS, or "
+                        + "INTERACT_ACROSS_USERS permission to check if user is a slim profile");
+            }
+        }
+        return isSlimProfileUser(userId);
+    }
+
+    private boolean isSlimProfileUser(@UserIdInt int userId) {
+        if (!android.multiuser.Flags.addUserPropertyAcceptSharedTokens()) {
+            return false;
+        }
+        UserHandle user = mUserHandleHelper.getExistingUserHandle(userId);
+        if (user == null) {
+            Slogf.w(TAG, "isSlimProfileUser(): user %d does not exist", userId);
+            return false;
+        }
+        // A slim profile is a non-ephemeral guest user who has UserProperty accept_shared_tokens.
+        try {
+            return mUserHandleHelper.isGuestUser(user)
+                    && !mUserHandleHelper.isEphemeralUser(user)
+                    && mUserHandleHelper.hasAcceptSharedTokens(user);
+        } catch (IllegalArgumentException | SecurityException e) {
+            Slogf.w(TAG, "Failed to check if user %d is a slim profile", userId, e);
+            return false;
+        }
     }
 
     /**
@@ -1466,14 +1562,16 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
     private void handleCreateUser(@Nullable String name, @NonNull String userType,
             int flags, int timeoutMs, @NonNull ResultCallbackImpl<UserCreationResult> callback,
             @NonNull UserHandle callingUser, boolean hasCallerRestrictions) {
-        if (userType.equals(UserManager.USER_TYPE_FULL_GUEST) && flags != 0) {
-            // Non-zero flags are not allowed when creating a guest user.
-            String internalErroMessage = String
-                    .format(ERROR_TEMPLATE_INVALID_FLAGS_FOR_GUEST_CREATION, flags, name);
-            Slogf.e(TAG, internalErroMessage);
-            sendUserCreationFailure(callback, UserCreationResult.STATUS_INVALID_REQUEST,
-                    internalErroMessage);
-            return;
+        if (userType.equals(UserManager.USER_TYPE_FULL_GUEST)) {
+            if ((flags & ~UserManagerHelper.FLAG_EPHEMERAL) != 0) {
+                // Flags other than EPHEMERAL are not allowed when creating a guest user.
+                String internalErroMessage = String
+                        .format(ERROR_TEMPLATE_INVALID_FLAGS_FOR_GUEST_CREATION, flags, name);
+                Slogf.e(TAG, internalErroMessage);
+                sendUserCreationFailure(callback, UserCreationResult.STATUS_INVALID_REQUEST,
+                        internalErroMessage);
+                return;
+            }
         }
         if (hasCallerRestrictions) {
             // Restrictions:
@@ -1821,6 +1919,28 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
             internalErrorMessage = null;
         }
 
+        if (Flags.manageSlimProfile() && status == UserCreationResult.STATUS_SUCCESSFUL
+                && user != null) {
+            // Allow app installation and uninstallation on slim profiles.
+            // App installation on slim profiles will typically be initiated by the driver
+            // installing existing packages to slim profiles.
+            // App uninstallation on the driver will lead to app uninstallation on slim profiles as
+            // well.
+            try {
+                if (isSlimProfileUser(user.getIdentifier())) {
+                    Slogf.i(TAG, "Removing DISALLOW_INSTALL_APPS and DISALLOW_UNINSTALL_APPS "
+                            + "for slim profile %d", user.getIdentifier());
+                    UserManagerHelper.setUserRestriction(
+                            mUserManager, UserManager.DISALLOW_INSTALL_APPS, false, user);
+                    UserManagerHelper.setUserRestriction(
+                            mUserManager, UserManager.DISALLOW_UNINSTALL_APPS, false, user);
+                }
+            } catch (Exception e) {
+                Slogf.e(TAG, e, "Failed to remove restrictions for slim profile %d",
+                        user.getIdentifier());
+            }
+        }
+
         callback.complete(new UserCreationResult(status, androidFailureStatus, user, errorMessage,
                 internalErrorMessage));
 
@@ -1878,8 +1998,17 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
             @NonNull UsersInfo usersInfo) {
         UserHandle targetUser = mUserHandleHelper.getExistingUserHandle(targetUserId);
         UserInfo halTargetUser = new UserInfo();
-        halTargetUser.userId = targetUser.getIdentifier();
-        halTargetUser.flags = UserHalHelper.convertFlags(mUserHandleHelper, targetUser);
+        halTargetUser.userId = targetUserId;
+        if (targetUser == null) {
+            // If the target user was deleted asynchronously before the switch request executed
+            // on the handler thread, proceed with 0 flags. ActivityManagerService will safely
+            // reject the switch downstream and return failure, which we will report to the HAL.
+            Slogf.e(TAG, "createUserSwitchRequest: target user %d does not exist. "
+                    + "Proceeding with 0 flags.", targetUserId);
+            halTargetUser.flags = 0;
+        } else {
+            halTargetUser.flags = UserHalHelper.convertFlags(mUserHandleHelper, targetUser);
+        }
         SwitchUserRequest request = UserHalHelper.emptySwitchUserRequest();
         request.targetUser = halTargetUser;
         request.usersInfo = usersInfo;
@@ -1909,6 +2038,8 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
      * Car System UI to show the user switch UI before the user switch.
      */
     @Override
+    // systemUiUid is a standard system UID, hence direct comparison is safe.
+    @SuppressWarnings("PccUidMismatch")
     public void setUserSwitchUiCallback(@NonNull ICarResultReceiver receiver) {
         checkManageUsersPermission("setUserSwitchUiCallback");
 
@@ -1973,6 +2104,16 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
                 }
             }
         });
+    }
+
+    private void onUserStopped(@UserIdInt int userId) {
+        boolean removed;
+        synchronized (mLockUser) {
+            removed = mBackgroundUsersToRestart.remove(Integer.valueOf(userId));
+        }
+        if (DBG && removed) {
+            Slogf.d(TAG, "Removing user %d from background restart list", userId);
+        }
     }
 
     private void onUserUnlocked(@UserIdInt int userId) {
@@ -2191,9 +2332,6 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
     }
 
     private void initOccupantZoneRROMap() {
-        if (!Flags.rrosPerOccupantZone()) {
-            return;
-        }
         String[] mapStrings = mContext.getResources().getStringArray(
                 R.array.config_occupantZoneIdToRROMap);
         if (mapStrings == null) {
@@ -2222,9 +2360,6 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
     }
 
     private void toggleOccupantZoneRROs(@UserIdInt int userId, int occupantZoneId, boolean enable) {
-        if (!Flags.rrosPerOccupantZone()) {
-            return;
-        }
         if (occupantZoneId == OccupantZoneInfo.INVALID_ZONE_ID) {
             return;
         }
@@ -2256,6 +2391,8 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
     }
 
     private void initHomeComponentNames() {
+        mIsUsingAutoTaskStackWindowing = mContext.getResources().getBoolean(
+                R.bool.config_isUsingAutoTaskStackWindowing);
         String driverComponentString = mContext.getResources().getString(
                 R.string.config_driverHomeComponent);
         if (!TextUtils.isEmpty(driverComponentString)) {
@@ -2266,11 +2403,25 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
         if (!TextUtils.isEmpty(passengerComponentString)) {
             mPassengerHomeComponent = ComponentName.unflattenFromString(passengerComponentString);
         }
+        String stubComponentString = mContext.getResources().getString(
+                R.string.config_stubHomeComponent);
+        if (!TextUtils.isEmpty(stubComponentString)) {
+            mStubHomeComponent = ComponentName.unflattenFromString(stubComponentString);
+        }
+        if (DBG) {
+            Slogf.d(TAG, "initHomeComponentNames: driver=%s, passenger=%s, stub=%s, windowing=%b",
+                    mDriverHomeComponent, mPassengerHomeComponent, mStubHomeComponent,
+                    mIsUsingAutoTaskStackWindowing);
+        }
     }
 
     private void setHomeComponentEnabledStates(@UserIdInt int userId) {
         if (!isMultipleUsersOnMultipleDisplaysSupported(mUserManager)) {
             return;
+        }
+
+        if (!mIsUsingAutoTaskStackWindowing && mStubHomeComponent != null) {
+            disableComponentForUser(userId, mStubHomeComponent);
         }
 
         if (mDriverHomeComponent == null || mPassengerHomeComponent == null
@@ -2300,6 +2451,17 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
                     .getPackageManager();
             pm.setComponentEnabledSetting(componentToEnable, COMPONENT_ENABLED_STATE_DEFAULT, 0);
             pm.setComponentEnabledSetting(componentToDisable, COMPONENT_ENABLED_STATE_DISABLED, 0);
+        }
+    }
+
+    private void disableComponentForUser(@UserIdInt int userId,
+            @NonNull ComponentName componentToDisable) {
+        synchronized (mLockUser) {
+            UserHandle userHandle = UserHandle.of(userId);
+            PackageManager pm = mContext.createContextAsUser(userHandle, /* flags= */ 0)
+                    .getPackageManager();
+            pm.setComponentEnabledSetting(componentToDisable, COMPONENT_ENABLED_STATE_DISABLED,
+                /* flags= */ 0);
         }
     }
 
@@ -2372,12 +2534,6 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
             return UserStartResponse.STATUS_USER_DOES_NOT_EXIST;
         }
 
-        if (!Flags.supportsSecurePassengerUsers() && LockPatternHelper.isSecure(mContext, userId)) {
-            // Passenger lock screen not currently supported - reject user start
-            Slogf.w(TAG, "Secure user %d cannot be started as a passenger", userId);
-            return UserStartResponse.STATUS_UNSUPPORTED_PLATFORM_FAILURE;
-        }
-
         // If the specified display is not a valid display for assigning user to.
         // Note: In passenger only system, users will be allowed on the DEFAULT_DISPLAY.
         if (displayId == Display.DEFAULT_DISPLAY) {
@@ -2407,7 +2563,7 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
             return UserStartResponse.STATUS_USER_ASSIGNED_TO_ANOTHER_DISPLAY;
         }
 
-        if (Flags.supportsSecurePassengerUsers() && LockPatternHelper.isSecure(mContext, userId)
+        if (LockPatternHelper.isSecure(mContext, userId)
                 && StorageManagerHelper.isUserStorageUnlocked(userId)) {
             if (DBG) {
                 Slogf.d(TAG,
@@ -2510,17 +2666,10 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
                 continue;
             }
             if (ActivityManagerHelper.startUserInBackground(user)) {
-                if (mUserManager.isUserUnlockingOrUnlocked(UserHandle.of(user))) {
-                    // already unlocked / unlocking. No need to unlock.
-                    startedUsers.add(user);
-                } else if (ActivityManagerHelper.unlockUser(user)) {
-                    startedUsers.add(user);
-                } else { // started but cannot unlock
+                startedUsers.add(user);
+                if (!mUserManager.isUserUnlockingOrUnlocked(UserHandle.of(user))
+                        && !ActivityManagerHelper.unlockUser(user)) {
                     Slogf.w(TAG, "Background user started but cannot be unlocked: %s", user);
-                    if (mUserManager.isUserRunning(UserHandle.of(user))) {
-                        // add to started list so that it can be stopped later.
-                        startedUsers.add(user);
-                    }
                 }
             }
         }
@@ -2691,6 +2840,10 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
             case CarUserManager.USER_LIFECYCLE_EVENT_TYPE_INVISIBLE:
                 onUserInvisible(userId);
                 break;
+            case CarUserManager.USER_LIFECYCLE_EVENT_TYPE_STOPPING:
+            case CarUserManager.USER_LIFECYCLE_EVENT_TYPE_STOPPED:
+                onUserStopped(userId);
+                break;
             default:
         }
 
@@ -2770,11 +2923,132 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
                 Slogf.e(TAG, "No main display for occupant zone:%d", zoneId);
                 continue;
             }
-            // TODO(b/368612643): Add unit tests for this behavior
-            if (!isUserPickerVisible(displayId)) {
-                CarLocalServices.getService(CarActivityService.class).startUserPickerOnDisplay(
-                        displayId);
+            if (Flags.manageSlimProfile()) {
+                ensureSlimProfileProvisioned(zoneId, displayId);
+            } else {
+                // TODO(b/368612643): Add unit tests for this behavior
+                if (!isUserPickerVisible(displayId)) {
+                    CarLocalServices.getService(CarActivityService.class).startUserPickerOnDisplay(
+                            displayId);
+                }
             }
+        }
+    }
+
+    /**
+     * Ensures a Slim Profile is provisioned for the given passenger occupant zone.
+     *
+     * This is evaluated in two main scenarios when the user picker would normally be started:
+     * 1. Driver Unlock (Boot/User Switch): To pre-provision profiles for all active passenger
+     *    zones so they are ready at startup.
+     * 2. Occupant Zone Changes (Hot-plug): To auto-provision a Slim Profile when a new passenger
+     *    display is dynamically connected during the session.
+     *
+     * If the zone already has a running user (e.g., during driver switch if the passenger session
+     * is active), this method is skipped in {@link #startUserPicker()}.
+     */
+    private void ensureSlimProfileProvisioned(int zoneId, int displayId) {
+        String mappingStr = android.provider.Settings.Global.getString(
+                mContext.getContentResolver(),
+                CarSettings.Global.GLOBAL_SLIM_PROFILE_ZONE_MAPPING);
+        SparseIntArray zoneToUserMap = parseZoneMapping(mappingStr);
+        int userId = zoneToUserMap.get(zoneId, USER_NULL);
+
+        if (userId != USER_NULL) {
+            UserHandle userHandle = mUserHandleHelper.getExistingUserHandle(userId);
+            if (userHandle != null) {
+                Slogf.i(TAG, "Slim profile " + userId + " already exists for zone " + zoneId + ".");
+                if (!startSlimProfile(userId, zoneId, displayId)) {
+                    fallbackToUserPicker(displayId);
+                }
+                return;
+            } else {
+                Slogf.w(TAG, "User " + userId + " for zone " + zoneId
+                        + " does not exist. Removing mapping.");
+                zoneToUserMap.delete(zoneId);
+                saveZoneMapping(CarSettings.Global.GLOBAL_SLIM_PROFILE_ZONE_MAPPING,
+                        zoneToUserMap);
+            }
+        }
+
+        Slogf.i(TAG, "Creating new slim profile for zone " + zoneId);
+        // The slim profile will be started asynchronously in the callback
+        // handleSlimProfileCreationResult upon successful user creation.
+        createSlimProfileInternal(zoneId);
+    }
+
+    private void createSlimProfileInternal(int zoneId) {
+        synchronized (mLockSlimProfiles) {
+            // Since user creation is asynchronous, we guard against multiple concurrent
+            // creation requests for the same zone (e.g., if multiple display events
+            // trigger startUserPicker before the first creation completes).
+            if (mCreatingSlimProfileZones.contains(zoneId)) {
+                Slogf.d(TAG, "Slim profile creation already in progress for zone " + zoneId);
+                return;
+            }
+            mCreatingSlimProfileZones.add(zoneId);
+        }
+
+        String name = "SlimProfile_for_zone " + zoneId;
+
+        ResultCallbackImpl<UserCreationResult> interceptorCallback = new ResultCallbackImpl<>(
+                Runnable::run,
+                result -> handleSlimProfileCreationResult(zoneId, result)
+        );
+
+        createSlimProfile(name, interceptorCallback);
+    }
+
+    private void handleSlimProfileCreationResult(int zoneId, UserCreationResult result) {
+        synchronized (mLockSlimProfiles) {
+            mCreatingSlimProfileZones.remove(zoneId);
+        }
+        int displayId = mCarOccupantZoneService.getDisplayForOccupant(zoneId,
+                CarOccupantZoneManager.DISPLAY_TYPE_MAIN);
+
+        if (displayId == Display.INVALID_DISPLAY) {
+            Slogf.e(TAG, "No main display for occupant zone:%d during creation callback. "
+                    + "Cannot proceed with display actions.", zoneId);
+            return;
+        }
+
+        boolean success = result.isSuccess() && result.getUser() != null;
+        int userId = success ? result.getUser().getIdentifier() : USER_NULL;
+
+        if (success) {
+            updateZoneMapping(
+                    CarSettings.Global.GLOBAL_SLIM_PROFILE_ZONE_MAPPING,
+                    zoneId, userId);
+            Slogf.i(TAG, "Created slim profile %d for zone %d.",
+                    userId, zoneId);
+        } else {
+            Slogf.e(TAG, "Failed to create slim profile for zone " + zoneId);
+        }
+
+        if (success && startSlimProfile(userId, zoneId, displayId)) {
+            return;
+        } else {
+            fallbackToUserPicker(displayId);
+        }
+    }
+
+    private boolean startSlimProfile(int userId, int zoneId, int displayId) {
+        Slogf.i(TAG, "Starting slim profile %d for zone %d on display %d",
+                userId, zoneId, displayId);
+        int result = startUserInternal(userId, displayId);
+        if (result != UserStartResponse.STATUS_SUCCESSFUL
+                && result != UserStartResponse.STATUS_SUCCESSFUL_USER_ALREADY_VISIBLE_ON_DISPLAY) {
+            Slogf.e(TAG, "Failed to start slim profile %d for zone %d on display %d, "
+                    + "status: %d.", userId, zoneId, displayId, result);
+            return false;
+        }
+        return true;
+    }
+
+    private void fallbackToUserPicker(int displayId) {
+        if (!isUserPickerVisible(displayId)) {
+            CarLocalServices.getService(CarActivityService.class)
+                    .startUserPickerOnDisplay(displayId);
         }
     }
 
@@ -3190,5 +3464,63 @@ public final class CarUserService extends ICarUserService.Stub implements CarSer
 
     private static String userOperationErrorToString(int error) {
         return DebugUtils.constantToString(UserManager.class, "USER_OPERATION_", error);
+    }
+
+    private SparseIntArray parseZoneMapping(String mappingStr) {
+        SparseIntArray map = new SparseIntArray();
+        if (TextUtils.isEmpty(mappingStr)) {
+            return map;
+        }
+        String[] pairs = mappingStr.split(",");
+        for (String pair : pairs) {
+            String[] parts = pair.split(":");
+            if (parts.length == 2) {
+                try {
+                    int zoneId = Integer.parseInt(parts[0]);
+                    int userId = Integer.parseInt(parts[1]);
+                    map.put(zoneId, userId);
+                } catch (NumberFormatException e) {
+                    Slogf.w(TAG, "Failed to parse zone mapping: " + pair, e);
+                }
+            }
+        }
+        return map;
+    }
+
+    private void saveZoneMapping(String key, SparseIntArray map) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < map.size(); i++) {
+            if (i > 0) {
+                sb.append(",");
+            }
+            sb.append(map.keyAt(i)).append(":").append(map.valueAt(i));
+        }
+        android.provider.Settings.Global.putString(
+                mContext.getContentResolver(),
+                key,
+                sb.toString());
+    }
+
+    private void updateZoneMapping(String key, int zoneId, int userId) {
+        String mappingStr = android.provider.Settings.Global.getString(
+                mContext.getContentResolver(),
+                key);
+        SparseIntArray map = parseZoneMapping(mappingStr);
+        map.put(zoneId, userId);
+        saveZoneMapping(key, map);
+    }
+
+    private void removeUserFromZoneMapping(String key, int userId) {
+        String mappingStr = android.provider.Settings.Global.getString(
+                mContext.getContentResolver(),
+                key);
+        SparseIntArray map = parseZoneMapping(mappingStr);
+        int index = map.indexOfValue(userId);
+        if (index >= 0) {
+            int zoneId = map.keyAt(index);
+            map.removeAt(index);
+            saveZoneMapping(key, map);
+            Slogf.i(TAG, "Removed user " + userId + " (zone " + zoneId + ") from zone mapping");
+        }
     }
 }

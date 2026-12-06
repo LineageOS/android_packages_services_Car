@@ -80,46 +80,34 @@ uint64_t addUint64(const uint64_t& l, const uint64_t& r) {
  * <bitmap of blocked sigs> <bitmap of ignored sigs> <waiting channel> <num pages swapped>
  * <cumulative pages swapped> <exit signal> <processor #> <real-time prio> <agg block I/O delays>
  * <guest time> <children guest time> <start data addr> <end data addr> <start break addr>
- * <cmd line args start addr> <amd line args end addr> <env start addr> <env end addr> <exit code>
+ * <cmd line args start addr> <cmd line args end addr> <env start addr> <env end addr> <exit code>
  * Example line: 1 (init) S 0 0 0 0 0 0 0 0 220 0 0 0 0 0 0 0 2 0 0 ...etc...
  */
 bool parsePidStatLine(const std::string& line, PidStat* pidStat) {
-    std::vector<std::string> fields = Split(line, " ");
-
     /* Note: Regex parsing for the below logic increased the time taken to run the
      * UidProcStatsCollectorTest#TestProcPidStatContentsFromDevice from 151.7ms to 1.3 seconds.
      *
      * Comm string is enclosed with ( ) brackets and may contain space(s). Thus calculate the
      * commEndOffset based on the field that contains the closing bracket.
      */
-    size_t commEndOffset = 0;
-    for (size_t i = 1; i < fields.size(); ++i) {
-        pidStat->comm += fields[i];
-        if (EndsWith(fields[i], ")")) {
-            commEndOffset = i - 1;
-            break;
-        }
-        pidStat->comm += " ";
-    }
-
-    if (pidStat->comm.front() != '(' || pidStat->comm.back() != ')') {
-        ALOGD("Comm string `%s` not enclosed in brackets", pidStat->comm.c_str());
+    size_t commStart = line.find('(');
+    size_t commEnd = line.rfind(')');
+    if (commStart == std::string::npos || commEnd == std::string::npos || commStart >= commEnd) {
+        ALOGD("Comm string not enclosed in brackets: \"%s\"", line.c_str());
         return false;
     }
-    pidStat->comm.erase(pidStat->comm.begin());
-    pidStat->comm.erase(pidStat->comm.end() - 1);
+    pidStat->comm = line.substr(commStart + 1, commEnd - commStart - 1);
 
+    std::vector<std::string> fields = Split(Trim(line.substr(commEnd + 1)), " ");
     int64_t systemCpuTime = 0;
-    if (fields.size() < 22 + commEndOffset ||
-        !ParseUint(fields[11 + commEndOffset], &pidStat->majorFaults) ||
-        !ParseInt(fields[13 + commEndOffset], &pidStat->cpuTimeMillis) ||
-        !ParseInt(fields[14 + commEndOffset], &systemCpuTime) ||
-        !ParseInt(fields[21 + commEndOffset], &pidStat->startTimeMillis)) {
+    if (fields.size() < 20 || !ParseUint(fields[9], &pidStat->majorFaults) ||
+        !ParseInt(fields[11], &pidStat->cpuTimeMillis) || !ParseInt(fields[12], &systemCpuTime) ||
+        !ParseInt(fields[19], &pidStat->startTimeMillis)) {
         ALOGD("Invalid proc pid stat contents: \"%s\"", line.c_str());
         return false;
     }
     pidStat->cpuTimeMillis += systemCpuTime;
-    pidStat->state = fields[2 + commEndOffset];
+    pidStat->state = fields[0];
     return true;
 }
 

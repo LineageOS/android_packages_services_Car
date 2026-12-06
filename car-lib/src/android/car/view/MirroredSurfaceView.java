@@ -49,8 +49,6 @@ import java.io.PrintWriter;
 
 /**
  * {@link SurfaceView} which can render the {@link Surface} of mirrored Task.
- *
- * @hide
  */
 @SystemApi
 @SuppressWarnings("[NotCloseable]") // View object won't be used in try-with-resources statement.

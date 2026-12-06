@@ -19,6 +19,7 @@ package android.car.util.concurrent;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
@@ -49,9 +50,8 @@ import java.util.function.Supplier;
  * code copied from {@code com.android.internal.infra.AndroidFuture}
  *
  * @param <T> see {@link CompletableFuture}
- *
- * @hide
  */
+@Hide
 public class AndroidFuture<T> extends CompletableFuture<T> implements Parcelable {
 
     private static final boolean DEBUG = false;

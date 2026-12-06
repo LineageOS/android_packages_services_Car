@@ -34,7 +34,7 @@ public final class AudioSystemPlayerFragment extends AudioPlayersFragment {
             USAGE_VEHICLE_STATUS, USAGE_ANNOUNCEMENT
     ));
 
-    AudioSystemPlayerFragment() {
+    public AudioSystemPlayerFragment() {
     }
 
     int getPlayerResource(int usage) {

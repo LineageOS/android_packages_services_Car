@@ -24,14 +24,12 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
-import android.car.Car;
 import android.car.app.CarActivityManager;
 import android.content.Context;
 import android.hardware.display.DisplayManager;
@@ -66,9 +64,6 @@ public class AutoTaskRepositoryTest {
     private ShellTaskOrganizer mShellTaskOrganizer;
 
     @Mock
-    private Car mCar;
-
-    @Mock
     private CarActivityManager mCarActivityManager;
 
     @Mock
@@ -77,7 +72,8 @@ public class AutoTaskRepositoryTest {
     @Mock
     private DisplayManager mDisplayManager;
 
-    private Car.CarServiceLifecycleListener mCarServiceLifecycleListener;
+    @Mock
+    private CarServiceProvider mCarServiceProvider;
 
     private MockitoSession mSession;
     private ActivityManager.RunningTaskInfo mRootTaskStackTask1;
@@ -89,12 +85,11 @@ public class AutoTaskRepositoryTest {
 
         mSession = mockitoSession()
                 .initMocks(this)
-                .mockStatic(Car.class)
                 .mockStatic(UserHandle.class)
                 .strictness(Strictness.LENIENT)
                 .startMocking();
 
-        when(mCar.getCarManager(Car.CAR_ACTIVITY_SERVICE)).thenReturn(mCarActivityManager);
+        when(mCarServiceProvider.getCarActivityManager()).thenReturn(mCarActivityManager);
 
         doAnswer(invocation -> UserHandle.USER_SYSTEM).when(() -> UserHandle.getCallingUserId());
 
@@ -103,12 +98,13 @@ public class AutoTaskRepositoryTest {
         when(mContext.getSystemService(DisplayManager.class)).thenReturn(mDisplayManager);
 
         doAnswer(invocation -> {
-            mCarServiceLifecycleListener = invocation.getArgument(3);
-            mCarServiceLifecycleListener.onLifecycleChanged(mCar, true);
-            return mCar;
-        }).when(() -> Car.createCar(any(), any(), anyLong(), any()));
+            CarServiceProvider.CarServiceListener listener = invocation.getArgument(0);
+            listener.onCarServiceConnectionChanged(true);
+            return null;
+        }).when(mCarServiceProvider).addListener(any());
 
-        mTaskRepository = new AutoTaskRepository(mContext, mShellTaskOrganizer);
+        mTaskRepository = new AutoTaskRepository(mContext, mShellTaskOrganizer,
+                mCarServiceProvider);
         mRootTaskStackTask1 = createMockTaskInfo(ROOT_TASK_ID_1);
         mRootTaskStackTask2 = createMockTaskInfo(ROOT_TASK_ID_2);
         mRootTaskStack1 = new RootTaskStack(ROOT_TASK_ID_1, 0, mock(SurfaceControl.class),
@@ -279,6 +275,37 @@ public class AutoTaskRepositoryTest {
         mTaskRepository.removeBarrierToken(displayId0);
         assertThat(mTaskRepository.getBarrierToken(displayId0)).isNull();
         assertThat(mTaskRepository.getBarrierToken(displayId1)).isEqualTo(token1);
+    }
+
+    @Test
+    public void testTaskCornerRadii_storageAndRetrieval() {
+        int taskId = 5;
+        float[] radii = new float[]{10f, 10f, 10f, 10f};
+
+        mTaskRepository.setTaskCornerRadii(taskId, radii);
+        assertThat(mTaskRepository.getTaskCornerRadii(taskId)).isEqualTo(radii);
+    }
+
+    @Test
+    public void testTaskCornerRadii_cleanupOnRootTaskStackDestroyed() {
+        mTaskRepository.onRootTaskStackCreated(mRootTaskStack1);
+        float[] rootRadii = new float[]{15f, 15f, 15f, 15f};
+        mTaskRepository.setTaskCornerRadii(ROOT_TASK_ID_1, rootRadii);
+
+        mTaskRepository.onRootTaskStackDestroyed(mRootTaskStack1);
+        assertThat(mTaskRepository.getTaskCornerRadii(ROOT_TASK_ID_1)).isNull();
+    }
+
+    @Test
+    public void testRootTaskBarrierToken_storageAndRetrieval() {
+        int rootTaskId = 100;
+        WindowContainerToken barrierToken = mock(WindowContainerToken.class);
+
+        mTaskRepository.setRootTaskBarrierToken(rootTaskId, barrierToken);
+        assertThat(mTaskRepository.getRootTaskBarrierToken(rootTaskId)).isEqualTo(barrierToken);
+
+        mTaskRepository.removeRootTaskBarrierToken(rootTaskId);
+        assertThat(mTaskRepository.getRootTaskBarrierToken(rootTaskId)).isNull();
     }
 
     private ActivityManager.RunningTaskInfo createMockTaskInfo(int taskId) {

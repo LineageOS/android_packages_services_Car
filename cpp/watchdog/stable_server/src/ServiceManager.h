@@ -69,7 +69,7 @@ public:
     }
 
     // Returns the WatchdogServiceHelper instance.
-    const android::sp<WatchdogServiceHelperInterface>& getWatchdogServiceHelper() {
+    const std::shared_ptr<WatchdogServiceHelperInterface>& getWatchdogServiceHelper() {
         return mWatchdogServiceHelper;
     }
 
@@ -87,13 +87,13 @@ private:
             const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver);
     android::base::Result<void> startPressureMonitor();
     android::base::Result<void> startWatchdogPerfService(
-            const sp<WatchdogServiceHelperInterface>& watchdogServiceHelper,
+            const std::shared_ptr<WatchdogServiceHelperInterface>& watchdogServiceHelper,
             const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver);
 
     android::sp<WatchdogProcessServiceInterface> mWatchdogProcessService;
     android::sp<WatchdogPerfServiceInterface> mWatchdogPerfService;
     std::shared_ptr<WatchdogBinderMediatorInterface> mWatchdogBinderMediator;
-    android::sp<WatchdogServiceHelperInterface> mWatchdogServiceHelper;
+    std::shared_ptr<WatchdogServiceHelperInterface> mWatchdogServiceHelper;
     android::sp<IoOveruseMonitorInterface> mIoOveruseMonitor;
     android::sp<PressureMonitorInterface> mPressureMonitor;
 };

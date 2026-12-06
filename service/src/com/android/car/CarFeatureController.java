@@ -138,9 +138,6 @@ public final class CarFeatureController implements CarServiceBase {
     static {
         // TODO(b/327682912): Move to packages/services/Car/service/res/values/config.xml,
         //  when removing the feature flag
-        if (Flags.displayCompatibility()) {
-            FLAGGED_OPTIONAL_FEATURES.add(Car.CAR_DISPLAY_COMPAT_SERVICE);
-        }
         // Note: if a new entry is added here, the capacity of FLAGGED_OPTIONAL_FEATURES
         // should also be increased.
     }
@@ -184,7 +181,7 @@ public final class CarFeatureController implements CarServiceBase {
     private final List<String> mDisabledFeaturesFromVhal;
 
     private final String mClassName = getClass().getSimpleName();
-    private final HandlerThread mHandlerThread = CarServiceUtils.getHandlerThread(
+    private final HandlerThread mHandlerThread = CarServiceUtils.acquireHandlerThread(
             mClassName);
     private final Handler mHandler = new Handler(mHandlerThread.getLooper());
     private final Object mLock = new Object();

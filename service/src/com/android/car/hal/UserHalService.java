@@ -161,7 +161,7 @@ public final class UserHalService extends HalServiceBase {
             Slogf.d(TAG, "DBG enabled");
         }
         mHal = hal;
-        mHandler = handler != null ? handler : new Handler(CarServiceUtils.getHandlerThread(
+        mHandler = handler != null ? handler : new Handler(CarServiceUtils.acquireHandlerThread(
                 CarUserService.HANDLER_THREAD_NAME).getLooper());
         mBaseRequestId = ThreadLocalRandom.current().nextInt(0, Integer.MAX_VALUE);
         mPropValueBuilder = hal.getHalPropValueBuilder();

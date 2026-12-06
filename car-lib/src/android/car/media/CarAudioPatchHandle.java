@@ -18,6 +18,7 @@ package android.car.media;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -30,7 +31,6 @@ import com.android.internal.util.Preconditions;
  * A class to encapsulate the handle for a system level audio patch. This is used
  * to provide a "safe" way for permitted applications to route automotive audio sources
  * outside of android.
- * @hide
  */
 @SystemApi
 public final class CarAudioPatchHandle implements Parcelable {
@@ -44,9 +44,8 @@ public final class CarAudioPatchHandle implements Parcelable {
      * Construct a audio patch handle container given the system level handle
      * NOTE: Assumes (as it true today), that there is exactly one device port in the source
      * and sink arrays.
-     *
-     * @hide
      */
+    @Hide
     public CarAudioPatchHandle(int patchId,
             @NonNull String sourceAddress,
             @NonNull String sinkAddress) {
@@ -76,7 +75,7 @@ public final class CarAudioPatchHandle implements Parcelable {
      * Serialize our internal data to a parcel
      */
     @Override
-    public void writeToParcel(Parcel out, int flags) {
+    public void writeToParcel(@NonNull Parcel out, int flags) {
         out.writeInt(mHandleId);
         out.writeString(mSourceAddress);
         out.writeString(mSinkAddress);
@@ -101,27 +100,24 @@ public final class CarAudioPatchHandle implements Parcelable {
 
     /**
      * returns the source address
-     *
-     * @hide
      */
+    @Hide
     public String getSourceAddress() {
         return mSourceAddress;
     }
 
     /**
      * returns the sink address
-     *
-     * @hide
      */
+    @Hide
     public String getSinkAddress() {
         return mSinkAddress;
     }
 
     /**
      * returns the patch handle
-     *
-     * @hide
      */
+    @Hide
     public int getHandleId() {
         return mHandleId;
     }

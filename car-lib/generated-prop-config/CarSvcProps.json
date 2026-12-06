@@ -377,7 +377,7 @@
     "PERF_VEHICLE_SPEED_DISPLAY": {
       "propertyName": "PERF_VEHICLE_SPEED_DISPLAY",
       "propertyId": 291504648,
-      "description": "Speed of the vehicle in meters per second for displays.",
+      "description": "Returns the display speed of the car in meters\/second.",
       "propertyType": "Float",
       "areaType": "GLOBAL",
       "changeMode": "CONTINUOUS",
@@ -794,7 +794,7 @@
     "EV_BATTERY_AVERAGE_TEMPERATURE": {
       "propertyName": "EV_BATTERY_AVERAGE_TEMPERATURE",
       "propertyId": 291504910,
-      "description": "EV battery average temperature",
+      "description": "EV battery average temperature in Celsius.",
       "propertyType": "Float",
       "areaType": "GLOBAL",
       "changeMode": "CONTINUOUS",
@@ -3196,7 +3196,7 @@
     "SEAT_CUSHION_SIDE_SUPPORT_POS": {
       "propertyName": "SEAT_CUSHION_SIDE_SUPPORT_POS",
       "propertyId": 356518815,
-      "description": "Represents property for seat’s hipside (bottom cushion’s side) support position.",
+      "description": "Represents property for seat's hipside (bottom cushion's side) support position.",
       "propertyType": "Integer",
       "areaType": "SEAT",
       "changeMode": "ONCHANGE",
@@ -3238,7 +3238,7 @@
     "SEAT_LUMBAR_VERTICAL_POS": {
       "propertyName": "SEAT_LUMBAR_VERTICAL_POS",
       "propertyId": 356518817,
-      "description": "Represents property for seat’s lumbar support vertical position.",
+      "description": "Represents property for seat's lumbar support vertical position.",
       "propertyType": "Integer",
       "areaType": "SEAT",
       "changeMode": "ONCHANGE",
@@ -4420,7 +4420,7 @@
     "VEHICLE_CURB_WEIGHT": {
       "propertyName": "VEHICLE_CURB_WEIGHT",
       "propertyId": 289410886,
-      "description": "Vehicle’s curb weight in kilograms.",
+      "description": "Vehicle's curb weight in kilograms.",
       "propertyType": "Integer",
       "areaType": "GLOBAL",
       "changeMode": "STATIC",
@@ -4466,7 +4466,7 @@
     "GENERAL_SAFETY_REGULATION_COMPLIANCE": {
       "propertyName": "GENERAL_SAFETY_REGULATION_COMPLIANCE",
       "propertyId": 289410887,
-      "description": "EU's General security regulation compliance requirement.",
+      "description": "EU's General safety regulation compliance requirement.",
       "propertyType": "Integer",
       "areaType": "GLOBAL",
       "changeMode": "STATIC",

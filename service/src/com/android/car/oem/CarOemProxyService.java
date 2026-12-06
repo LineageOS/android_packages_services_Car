@@ -84,9 +84,7 @@ public final class CarOemProxyService implements CarServiceBase {
     private final int mOemServiceConnectionTimeoutMs;
     private final int mOemServiceReadyTimeoutMs;
     private final Object mLock = new Object();
-    private final boolean mIsFeatureEnabled;
     private final Context mContext;
-    private final boolean mIsOemServiceBound;
     private final CarOemProxyServiceHelper mHelper;
     private final CarOemProxyServiceHelper mCreatedHelper;
     private final HandlerThread mHandlerThread;
@@ -96,6 +94,9 @@ public final class CarOemProxyService implements CarServiceBase {
 
 
     private String mComponentName;
+    // feature disabled by default
+    @GuardedBy("mLock")
+    private boolean mIsFeatureEnabled;
 
     // True once OemService return true for {@code isOemServiceReady} call. It means that OEM
     // service has completed all the initialization and ready to serve requests.
@@ -146,7 +147,8 @@ public final class CarOemProxyService implements CarServiceBase {
         }
     };
 
-    private final CountDownLatch mOemServiceReadyLatch = new CountDownLatch(1);
+    @GuardedBy("mLock")
+    private CountDownLatch mOemServiceReadyLatch;
 
     private final IOemCarServiceCallback mOemCarServiceCallback = new IOemCarServiceCallbackImpl();
 
@@ -160,7 +162,6 @@ public final class CarOemProxyService implements CarServiceBase {
     }
 
     public CarOemProxyService(Context context, CarOemProxyServiceHelper helper, Handler handler) {
-        // Bind to the OemCarService
         mContext = context;
         Resources res = mContext.getResources();
         mOemServiceConnectionTimeoutMs = res
@@ -178,7 +179,7 @@ public final class CarOemProxyService implements CarServiceBase {
                     && !emulatedOemCarService.isEmpty()) {
                 componentName = emulatedOemCarService;
                 Slogf.i(TAG, "Using emulated componentname for testing. ComponentName: %s",
-                        mComponentName);
+                        componentName);
             }
         }
 
@@ -189,9 +190,6 @@ public final class CarOemProxyService implements CarServiceBase {
                 mComponentName);
 
         if (isInvalidComponentName(context, mComponentName)) {
-            // feature disabled
-            mIsFeatureEnabled = false;
-            mIsOemServiceBound = false;
             mCreatedHelper = null;
             mHelper = null;
             mHandlerThread = null;
@@ -200,24 +198,9 @@ public final class CarOemProxyService implements CarServiceBase {
             return;
         }
 
-        Intent intent = (new Intent())
-                .setComponent(ComponentName.unflattenFromString(mComponentName));
-
-        Slogf.i(TAG, "Binding to Oem Service with intent: %s", intent);
-        mHandlerThread = CarServiceUtils.getHandlerThread(HANDLER_THREAD_NAME);
+        mHandlerThread = CarServiceUtils.acquireHandlerThread(HANDLER_THREAD_NAME);
         mHandler = handler == null ? new Handler(mHandlerThread.getLooper()) : handler;
 
-        mIsOemServiceBound = mContext.bindServiceAsUser(intent, mCarOemServiceConnection,
-                Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT, UserHandle.SYSTEM);
-
-        if (mIsOemServiceBound) {
-            mIsFeatureEnabled = true;
-            Slogf.i(TAG, "OemCarService bounded.");
-        } else {
-            mIsFeatureEnabled = false;
-            Slogf.e(TAG,
-                    "Couldn't bound to OemCarService. Oem service feature is marked disabled.");
-        }
         if (helper == null) {
             mCreatedHelper = new CarOemProxyServiceHelper(mContext);
             mHelper = mCreatedHelper;
@@ -229,13 +212,16 @@ public final class CarOemProxyService implements CarServiceBase {
 
     @Override
     public void destroy() {
-        if (mCreatedHelper != null) {
-            mCreatedHelper.close();
+        if (mHandler != null) {
+            mHandler.removeCallbacksAndMessages(null);
         }
         try {
             CarServiceUtils.releaseHandlerThread(HANDLER_THREAD_NAME);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+        }
+        if (mCreatedHelper != null) {
+            mCreatedHelper.close();
         }
     }
 
@@ -248,7 +234,12 @@ public final class CarOemProxyService implements CarServiceBase {
         }
 
         // Only pre-installed package can be used for OEM Service.
-        String packageName = ComponentName.unflattenFromString(componentName).getPackageName();
+        ComponentName parsedComponent = ComponentName.unflattenFromString(componentName);
+        if (parsedComponent == null) {
+            Slogf.e(TAG, "componentName %s could not be unflattened.", componentName);
+            return true;
+        }
+        String packageName = parsedComponent.getPackageName();
         PackageInfo info;
         try {
             info = context.getPackageManager().getPackageInfo(packageName, /* flags= */ 0);
@@ -308,17 +299,61 @@ public final class CarOemProxyService implements CarServiceBase {
         }
     }
 
+    @GuardedBy("mLock")
+    private void unbindServiceLocked() {
+        mContext.unbindService(mCarOemServiceConnection);
+        mIsFeatureEnabled = false;
+        mIsOemServiceConnected = false;
+        mIsOemServiceReady = false;
+        mOemCarService = null;
+        mCarOemAudioFocusProxyService = null;
+        mCarOemAudioVolumeProxyService = null;
+        mCarOemAudioDuckingProxyService = null;
+        mInitComplete = false;
+        mOemServiceReadyLatch.countDown();
+        mCallbacks.clear();
+        mLock.notifyAll();
+    }
+
     @Override
     public void init() {
-        // Nothing to be done as OemCarService was initialized in the constructor.
+        if (mHandlerThread == null) {
+            // Feature is disabled or invalid component
+            return;
+        }
+
+        Intent intent = (new Intent())
+                .setComponent(ComponentName.unflattenFromString(mComponentName));
+
+        Slogf.i(TAG, "Binding to Oem Service with intent: %s", intent);
+        synchronized (mLock) {
+            if (mIsFeatureEnabled) {
+                return;
+            }
+            mOemServiceReadyLatch = new CountDownLatch(1);
+            mIsFeatureEnabled = mContext.bindServiceAsUser(intent, mCarOemServiceConnection,
+                    Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT, UserHandle.SYSTEM);
+
+            if (mIsFeatureEnabled) {
+                Slogf.i(TAG, "OemCarService bound.");
+            } else {
+                Slogf.e(TAG, "Couldn't bind to OemCarService. "
+                        + "Oem service feature is marked disabled.");
+            }
+        }
     }
 
     @Override
     public void release() {
-        // Stop OEM Service;
-        if (mIsOemServiceBound) {
-            Slogf.i(TAG, "Unbinding Oem Service");
-            mContext.unbindService(mCarOemServiceConnection);
+        if (mHandler != null) {
+            mHandler.removeCallbacksAndMessages(null);
+        }
+        synchronized (mLock) {
+            // Stop OEM Service;
+            if (mIsFeatureEnabled) {
+                Slogf.i(TAG, "Unbinding Oem Service");
+                unbindServiceLocked();
+            }
         }
     }
 
@@ -328,7 +363,6 @@ public final class CarOemProxyService implements CarServiceBase {
         writer.increaseIndent();
         synchronized (mLock) {
             writer.printf("mIsFeatureEnabled: %s\n", mIsFeatureEnabled);
-            writer.printf("mIsOemServiceBound: %s\n", mIsOemServiceBound);
             writer.printf("mIsOemServiceReady: %s\n", mIsOemServiceReady);
             writer.printf("mIsOemServiceConnected: %s\n", mIsOemServiceConnected);
             writer.printf("mInitComplete: %s\n", mInitComplete);
@@ -355,8 +389,10 @@ public final class CarOemProxyService implements CarServiceBase {
                 int timeoutMs = 2000;
                 try {
                     IOemCarService oemCarService = getOemService();
-                    writer.printf(mHelper.doBinderTimedCallWithTimeout(CALL_TAG,
-                            () -> oemCarService.getAllStackTraces(), timeoutMs));
+                    if (oemCarService != null) {
+                        writer.printf(mHelper.doBinderTimedCallWithTimeout(CALL_TAG,
+                                () -> oemCarService.getAllStackTraces(), timeoutMs));
+                    }
                 } catch (TimeoutException e) {
                     writer.printf("Didn't received OEM stack within %d milliseconds.\n", timeoutMs);
                 }
@@ -382,15 +418,15 @@ public final class CarOemProxyService implements CarServiceBase {
      */
     @Nullable
     public CarOemAudioFocusProxyService getCarOemAudioFocusService() {
-        if (!mIsFeatureEnabled) {
-            if (DBG) {
-                Slogf.d(TAG, "Oem Car Service is disabled, returning null for"
-                        + " getCarOemAudioFocusService");
-            }
-            return null;
-        }
-
         synchronized (mLock) {
+            if (!mIsFeatureEnabled) {
+                if (DBG) {
+                    Slogf.d(TAG, "Oem Car Service is disabled, returning null for"
+                            + " getCarOemAudioFocusService");
+                }
+                return null;
+            }
+
             if (mCarOemAudioFocusProxyService != null) {
                 return mCarOemAudioFocusProxyService;
             }
@@ -400,6 +436,10 @@ public final class CarOemProxyService implements CarServiceBase {
 
         // Defaults to returning null service and try again next time the service is requested.
         IOemCarService oemCarService = getOemService();
+        if (oemCarService == null) {
+            Slogf.w(TAG, "OEM Car Service was released or is not available.");
+            return null;
+        }
         IOemCarAudioFocusService oemAudioFocusService = mHelper.doBinderTimedCallWithDefaultValue(
                 CALL_TAG, () -> oemCarService.getOemAudioFocusService(),
                 /* defaultValue= */ null);
@@ -429,15 +469,14 @@ public final class CarOemProxyService implements CarServiceBase {
      */
     @Nullable
     public CarOemAudioVolumeProxyService getCarOemAudioVolumeService() {
-        if (!mIsFeatureEnabled) {
-            if (DBG) {
-                Slogf.d(TAG, "Oem Car Service is disabled, returning null for"
-                        + " getCarOemAudioVolumeService");
-            }
-            return null;
-        }
-
         synchronized (mLock) {
+            if (!mIsFeatureEnabled) {
+                if (DBG) {
+                    Slogf.d(TAG, "Oem Car Service is disabled, returning null for"
+                            + " getCarOemAudioVolumeService");
+                }
+                return null;
+            }
             if (mCarOemAudioVolumeProxyService != null) {
                 return mCarOemAudioVolumeProxyService;
             }
@@ -445,6 +484,10 @@ public final class CarOemProxyService implements CarServiceBase {
 
         waitForOemService();
         IOemCarService oemCarService = getOemService();
+        if (oemCarService == null) {
+            Slogf.w(TAG, "OEM Car Service was released or is not available.");
+            return null;
+        }
         IOemCarAudioVolumeService oemAudioVolumeService = mHelper.doBinderTimedCallWithDefaultValue(
                 CALL_TAG, () -> oemCarService.getOemAudioVolumeService(),
                 /* defaultValue= */ null);
@@ -474,15 +517,14 @@ public final class CarOemProxyService implements CarServiceBase {
      */
     @Nullable
     public CarOemAudioDuckingProxyService getCarOemAudioDuckingService() {
-        if (!mIsFeatureEnabled) {
-            if (DBG) {
-                Slogf.d(TAG, "Oem Car Service is disabled, returning null for"
-                        + " getCarOemAudioDuckingService");
-            }
-            return null;
-        }
-
         synchronized (mLock) {
+            if (!mIsFeatureEnabled) {
+                if (DBG) {
+                    Slogf.d(TAG, "Oem Car Service is disabled, returning null for"
+                            + " getCarOemAudioDuckingService");
+                }
+                return null;
+            }
             if (mCarOemAudioDuckingProxyService != null) {
                 return mCarOemAudioDuckingProxyService;
             }
@@ -491,6 +533,10 @@ public final class CarOemProxyService implements CarServiceBase {
         waitForOemService();
 
         IOemCarService oemCarService = getOemService();
+        if (oemCarService == null) {
+            Slogf.w(TAG, "OEM Car Service was released or is not available.");
+            return null;
+        }
         IOemCarAudioDuckingService oemAudioDuckingService =
                 mHelper.doBinderTimedCallWithDefaultValue(
                 CALL_TAG, () -> oemCarService.getOemAudioDuckingService(),
@@ -521,6 +567,16 @@ public final class CarOemProxyService implements CarServiceBase {
      * CarService is ready.
      */
     public void onCarServiceReady() {
+        synchronized (mLock) {
+            if (!mIsFeatureEnabled) {
+                if (DBG) {
+                    Slogf.d(TAG, "Feature has been disabled/released, "
+                            + "skipping onCarServiceReady callback.");
+                }
+                return;
+            }
+        }
+
         TimingsTraceLog t = new TimingsTraceLog(TAG, TraceHelper.TRACE_TAG_CAR_SERVICE);
         long startTime = SystemClock.uptimeMillis();
         t.traceBegin("waitForOemServiceConnected");
@@ -529,6 +585,10 @@ public final class CarOemProxyService implements CarServiceBase {
         t.traceEnd();
 
         IOemCarService oemCarService = getOemService();
+        if (oemCarService == null) {
+            Slogf.w(TAG, "OEM Car Service was released or is not available.");
+            return;
+        }
         mHelper.doBinderOneWayCall(CALL_TAG, () -> {
             try {
                 oemCarService.onCarServiceReady(mOemCarServiceCallback);
@@ -547,10 +607,17 @@ public final class CarOemProxyService implements CarServiceBase {
 
     private void waitForOemServiceConnected() {
         synchronized (mLock) {
+            if (!mIsFeatureEnabled) {
+                if (DBG) {
+                    Slogf.d(TAG, "Feature is disabled, skip waiting for connection.");
+                }
+                return;
+            }
+
             if (!mInitComplete) {
                 // No CarOemService call should be made before or during init of ICarImpl.
                 throw new IllegalStateException(
-                        "CarOemService should not be call before CarService initialization");
+                        "CarOemService should not be called before CarService initialization");
             }
 
             if (mIsOemServiceConnected) {
@@ -565,7 +632,7 @@ public final class CarOemProxyService implements CarServiceBase {
         long startTime = SystemClock.elapsedRealtime();
         long remainingTime = mOemServiceConnectionTimeoutMs;
 
-        while (!mIsOemServiceConnected && remainingTime > 0) {
+        while (!mIsOemServiceConnected && mIsFeatureEnabled && remainingTime > 0) {
             try {
                 Slogf.i(TAG, "waiting to connect to OemService. wait time: %s", remainingTime);
                 mLock.wait(mOemServiceConnectionTimeoutMs);
@@ -578,6 +645,12 @@ public final class CarOemProxyService implements CarServiceBase {
         }
 
         if (!mIsOemServiceConnected) {
+            if (!mIsFeatureEnabled) {
+                if (DBG) {
+                    Slogf.d(TAG, "Feature was disabled while waiting for connection.");
+                }
+                return;
+            }
             Slogf.e(TAG, "OEM Service is not connected within: %dms, calling to crash CarService",
                     mOemServiceConnectionTimeoutMs);
             mHelper.crashCarService("OEM Service not connected");
@@ -590,14 +663,22 @@ public final class CarOemProxyService implements CarServiceBase {
     }
 
     private void waitForOemServiceReady() {
+        CountDownLatch latch;
         synchronized (mLock) {
             if (mIsOemServiceReady) {
                 return;
             }
+            if (!mIsFeatureEnabled) {
+                if (DBG) {
+                    Slogf.d(TAG, "Feature is disabled, skip waiting for service to be ready.");
+                }
+                return;
+            }
+            latch = mOemServiceReadyLatch;
         }
 
         try {
-            mOemServiceReadyLatch.await(mOemServiceReadyTimeoutMs, TimeUnit.MILLISECONDS);
+            latch.await(mOemServiceReadyTimeoutMs, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             Slogf.i(TAG, "Exception while waiting for OEM Service to be ready.", e);
@@ -605,6 +686,12 @@ public final class CarOemProxyService implements CarServiceBase {
 
         synchronized (mLock) {
             if (!mIsOemServiceReady) {
+                if (!mIsFeatureEnabled) {
+                    if (DBG) {
+                        Slogf.d(TAG, "Feature was disabled while waiting for service to be ready.");
+                    }
+                    return;
+                }
                 Slogf.e(TAG, "OEM Service is not ready within: " + mOemServiceReadyTimeoutMs
                         + "ms, calling to crash CarService");
                 mHelper.crashCarService("OEM Service not ready");
@@ -637,14 +724,13 @@ public final class CarOemProxyService implements CarServiceBase {
     // calls CarOemService during or before ICarImpl's init.
     @Override
     public void onInitComplete() {
-        if (!mIsFeatureEnabled) {
-            if (DBG) {
-                Slogf.d(TAG, "Oem Car Service is disabled, No-op for onInitComplete");
-            }
-            return;
-        }
-
         synchronized (mLock) {
+            if (!mIsFeatureEnabled) {
+                if (DBG) {
+                    Slogf.d(TAG, "Oem Car Service is disabled, No-op for onInitComplete");
+                }
+                return;
+            }
             mInitComplete = true;
         }
         // inform OEM Service that CarService is ready for communication.
@@ -664,16 +750,20 @@ public final class CarOemProxyService implements CarServiceBase {
     private class IOemCarServiceCallbackImpl extends IOemCarServiceCallback.Stub {
         @Override
         public void sendOemCarServiceReady() {
+            CountDownLatch latch;
             synchronized (mLock) {
                 mIsOemServiceReady = true;
+                latch = mOemServiceReadyLatch;
             }
-            mOemServiceReadyLatch.countDown();
+            latch.countDown();
             int pid = Binder.getCallingPid();
             Slogf.i(TAG, "OEM Car service is ready and running. Process ID of OEM Car Service is:"
                     + " %d", pid);
             mHelper.updateOemPid(pid);
             IOemCarService oemCarService = getOemService();
-            mHelper.updateOemStackCall(() -> oemCarService.getAllStackTraces());
+            if (oemCarService != null) {
+                mHelper.updateOemStackCall(() -> oemCarService.getAllStackTraces());
+            }
             // Initialize other components on handler thread so that main thread is not
             // blocked
             mHandler.post(() -> initOemServiceComponents());

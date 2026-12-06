@@ -25,7 +25,7 @@
 #include <aidl/android/hardware/automotive/vehicle/VehicleProperty.h>
 #include <android-base/file.h>
 #include <android-base/properties.h>
-#include <android-base/stringprintf.h>
+#include <android-base/strings.h>
 #include <android/binder_ibinder.h>
 #include <android/binder_manager.h>
 #include <android/binder_status.h>
@@ -56,7 +56,6 @@ using ::aidl::android::frameworks::automotive::powerpolicy::CarPowerPolicy;
 using ::aidl::android::frameworks::automotive::powerpolicy::CarPowerPolicyFilter;
 using ::aidl::android::frameworks::automotive::powerpolicy::ICarPowerPolicyChangeCallback;
 using ::aidl::android::frameworks::automotive::powerpolicy::PowerComponent;
-using ::aidl::android::frameworks::automotive::powerpolicy::internal::PolicyState;
 using ::aidl::android::hardware::automotive::vehicle::StatusCode;
 using ::aidl::android::hardware::automotive::vehicle::SubscribeOptions;
 using ::aidl::android::hardware::automotive::vehicle::VehicleApPowerStateReport;
@@ -74,10 +73,8 @@ using ::android::wp;
 using ::android::base::Error;
 using ::android::base::GetUintProperty;
 using ::android::base::Result;
-using ::android::base::StringAppendF;
-using ::android::base::StringPrintf;
+using ::android::base::StrCat;
 using ::android::base::WriteStringToFd;
-using ::android::car::feature::car_power_policy_refactoring;
 using ::android::frameworks::automotive::powerpolicy::PolicyRequestEvaluation::POLICY_REQUEST_APPLICABLE;
 using ::android::frameworks::automotive::powerpolicy::PolicyRequestEvaluation::POLICY_REQUEST_ALREADY_APPLIED;
 using ::android::frameworks::automotive::powerpolicy::PolicyRequestEvaluation::POLICY_REQUEST_DEFERRED;
@@ -114,9 +111,6 @@ constexpr const char kCarPowerServerInterface[] =
         "android.frameworks.automotive.power.ICarPowerServer/default";
 constexpr const char kCarPowerPolicyServerInterface[] =
         "android.frameworks.automotive.powerpolicy.ICarPowerPolicyServer/default";
-constexpr const char kCarPowerPolicySystemNotificationInterface[] =
-        "android.frameworks.automotive.powerpolicy.internal.ICarPowerPolicySystemNotification/"
-        "default";
 constexpr const char kCarPowerManagementDelegateInterface[] =
         "android.automotive.power.internal.ICarPowerManagementDelegate/default";
 
@@ -172,6 +166,28 @@ PowerPolicyFailureReason convertErrorToFailureReason(int errorCode) {
     }
 }
 
+bool shouldNotifyClient(
+        const CallbackInfo& client,
+        const std::unordered_set<PowerComponent>& changedComponents,
+        const std::unordered_set<int>& changedCustomComponents) {
+    bool hasFilter = !client.filter.components.empty() ||
+            !client.filter.customComponents.empty();
+    if (!hasFilter) {
+        return true;
+    }
+    for (const auto& comp : client.filter.components) {
+        if (changedComponents.contains(comp)) {
+            return true;
+        }
+    }
+    for (const auto& comp : client.filter.customComponents) {
+        if (changedCustomComponents.contains(comp)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 }  // namespace
 
 std::shared_ptr<CarPowerPolicyServer> CarPowerPolicyServer::sCarPowerPolicyServer = nullptr;
@@ -222,53 +238,6 @@ RequestIdHandler::RequestIdHandler(CarPowerPolicyServer* service) : mService(ser
 
 void RequestIdHandler::handleMessage(const Message& message) {
     mService->handleApplyPowerPolicyRequest(message.what);
-}
-
-CarServiceNotificationHandler::CarServiceNotificationHandler(CarPowerPolicyServer* service) :
-      mService(service) {}
-
-void CarServiceNotificationHandler::terminate() {
-    std::lock_guard<std::mutex> lock(mMutex);
-    mService = nullptr;
-}
-
-binder_status_t CarServiceNotificationHandler::dump(int fd, const char** args, uint32_t numArgs) {
-    std::lock_guard<std::mutex> lock(mMutex);
-    if (mService == nullptr) {
-        ALOGD("Skip dumping, CarPowerPolicyServer is ending");
-        return STATUS_OK;
-    }
-    return mService->dump(fd, args, numArgs);
-}
-
-ScopedAStatus CarServiceNotificationHandler::notifyCarServiceReady(PolicyState* policyState) {
-    std::lock_guard<std::mutex> lock(mMutex);
-    if (mService == nullptr) {
-        ALOGD("Skip notifying CarServiceReady, CarPowerPolicyServer is ending");
-        return ScopedAStatus::ok();
-    }
-    return mService->notifyCarServiceReady(policyState);
-}
-
-ScopedAStatus CarServiceNotificationHandler::notifyPowerPolicyChange(const std::string& policyId,
-                                                                     bool force) {
-    std::lock_guard<std::mutex> lock(mMutex);
-    if (mService == nullptr) {
-        ALOGD("Skip notifying PowerPolicyChange, CarPowerPolicyServer is ending");
-        return ScopedAStatus::ok();
-    }
-    return mService->notifyPowerPolicyChange(policyId, force);
-}
-
-ScopedAStatus CarServiceNotificationHandler::notifyPowerPolicyDefinition(
-        const std::string& policyId, const std::vector<std::string>& enabledComponents,
-        const std::vector<std::string>& disabledComponents) {
-    std::lock_guard<std::mutex> lock(mMutex);
-    if (mService == nullptr) {
-        ALOGD("Skip notifying PowerPolicyDefinition, CarPowerPolicyServer is ending");
-        return ScopedAStatus::ok();
-    }
-    return mService->notifyPowerPolicyDefinition(policyId, enabledComponents, disabledComponents);
 }
 
 CarPowerManagementDelegate::CarPowerManagementDelegate(CarPowerPolicyServer* service) :
@@ -341,6 +310,23 @@ ScopedAStatus CarPowerManagementDelegate::notifyPowerPolicyGroupDefinition(
                                                                  powerPolicyPerState);
             },
             "notifyPowerPolicyGroupDefinition");
+}
+
+ScopedAStatus CarPowerManagementDelegate::notifyPowerPolicyRemoval(const std::string& policyId) {
+    return runWithService(
+            [policyId](CarPowerPolicyServer* service) -> ScopedAStatus {
+                return service->notifyPowerPolicyRemoval(policyId);
+            },
+            "notifyPowerPolicyRemoval");
+}
+
+ScopedAStatus CarPowerManagementDelegate::notifyPowerPolicyGroupRemoval(
+        const std::string& policyGroupId) {
+    return runWithService(
+            [policyGroupId](CarPowerPolicyServer* service) -> ScopedAStatus {
+                return service->notifyPowerPolicyGroupRemoval(policyGroupId);
+            },
+            "notifyPowerPolicyGroupRemoval");
 }
 
 ScopedAStatus CarPowerManagementDelegate::applyPowerPolicyPerPowerStateChangeAsync(
@@ -656,11 +642,11 @@ ScopedAStatus CarPowerPolicyServer::registerPowerPolicyChangeCallback(
     {
         std::lock_guard<std::mutex> lock(mMutex);
         if (isPowerPolicyCallbackRegisteredLocked(clientId)) {
-            return logAndReturnErrorWithMessage(EX_ILLEGAL_ARGUMENT,
-                                                StringPrintf("The callback(pid: %d, uid: %d) is "
-                                                             "already registered.",
-                                                             callingPid, callingUid),
-                                                "Cannot register a callback");
+            return logAndReturnErrorWithMessage(
+                    EX_ILLEGAL_ARGUMENT,
+                    StrCat("The callback(pid: ", std::to_string(callingPid),
+                           ", uid: ", std::to_string(callingUid), ") is already registered."),
+                    "Cannot register a callback");
         }
 
         std::unique_ptr<OnClientBinderDiedContext> context =
@@ -683,11 +669,11 @@ ScopedAStatus CarPowerPolicyServer::registerPowerPolicyChangeCallback(
         // policyChangeCallback.
         handlePowerPolicyChangeClientBinderDeath(clientId);
 
-        return logAndReturnErrorWithMessage(EX_ILLEGAL_STATE,
-                                            StringPrintf("The given callback(pid: %d, uid: %d) is "
-                                                         "dead",
-                                                         callingPid, callingUid),
-                                            "Cannot register a callback");
+        return logAndReturnErrorWithMessage(
+                EX_ILLEGAL_STATE,
+                StrCat("The given callback(pid: ", std::to_string(callingPid),
+                       ", uid: ", std::to_string(callingUid), ") is dead"),
+                "Cannot register a callback");
     }
     if (DEBUG) {
         ALOGD("Power policy change callback(pid: %d, filter: %s) is registered", callingPid,
@@ -711,11 +697,11 @@ ScopedAStatus CarPowerPolicyServer::unregisterPowerPolicyChangeCallback(
         std::lock_guard<std::mutex> lock(mMutex);
         auto it = lookupPowerPolicyChangeCallback(mPolicyChangeCallbacks, clientId);
         if (it == mPolicyChangeCallbacks.end()) {
-            return logAndReturnErrorWithMessage(EX_ILLEGAL_ARGUMENT,
-                                                StringPrintf("The callback(pid: %d, uid: %d) has "
-                                                             "not been registered",
-                                                             callingPid, callingUid),
-                                                "Cannot unregister a callback");
+            return logAndReturnErrorWithMessage(
+                    EX_ILLEGAL_ARGUMENT,
+                    StrCat("The callback(pid: ", std::to_string(callingPid),
+                           ", uid: ", std::to_string(callingUid), ") has not been registered"),
+                    "Cannot unregister a callback");
         }
         if (mOnClientBinderDiedContexts.find(clientId) != mOnClientBinderDiedContexts.end()) {
             // We don't set a callback for unlinkToDeath but need to call unlinkToDeath to clean up
@@ -737,10 +723,6 @@ ScopedAStatus CarPowerPolicyServer::unregisterPowerPolicyChangeCallback(
 }
 
 ScopedAStatus CarPowerPolicyServer::applyPowerPolicy(const std::string& policyId) {
-    if (!car_power_policy_refactoring()) {
-        ALOGE("Cannot execute applyPowerPolicy: car_power_policy_refactoring flag is not enabled");
-        return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
-    }
     if (const auto& ret =
                 applyPowerPolicyInternal(policyId, /*force=*/false, /*notifyCarService=*/true);
         !ret.ok()) {
@@ -751,11 +733,6 @@ ScopedAStatus CarPowerPolicyServer::applyPowerPolicy(const std::string& policyId
 }
 
 ScopedAStatus CarPowerPolicyServer::setPowerPolicyGroup(const std::string& policyGroupId) {
-    if (!car_power_policy_refactoring()) {
-        ALOGE("Cannot execute setPowerPolicyGroup: car_power_policy_refactoring flag is not "
-              "enabled");
-        return ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
-    }
     if (const auto& ret = setPowerPolicyGroupInternal(policyGroupId); !ret.ok()) {
         return ScopedAStatus::fromExceptionCodeWithMessage(ret.error().code(),
                                                            ret.error().message().c_str());
@@ -784,11 +761,11 @@ ScopedAStatus CarPowerPolicyServer::registerPowerStateListener(
     {
         std::lock_guard<std::mutex> lock(mMutex);
         if (isPowerStateListenerRegisteredLocked(clientId)) {
-            return logAndReturnErrorWithMessage(EX_ILLEGAL_ARGUMENT,
-                                                StringPrintf("The listener(pid: %d, uid: %d) is "
-                                                             "already registered.",
-                                                             callingPid, callingUid),
-                                                "Cannot register listener");
+            return logAndReturnErrorWithMessage(
+                    EX_ILLEGAL_ARGUMENT,
+                    StrCat("The listener(pid: ", std::to_string(callingPid),
+                           ", uid: ", std::to_string(callingUid), ") is already registered."),
+                    "Cannot register listener");
         }
 
         std::unique_ptr<OnClientBinderDiedContext> context =
@@ -810,11 +787,11 @@ ScopedAStatus CarPowerPolicyServer::registerPowerStateListener(
         // In this case, onBinderDied will not be called and we should clean up registered listener.
         handlePowerStateChangeClientBinderDeath(clientId);
 
-        return logAndReturnErrorWithMessage(EX_ILLEGAL_STATE,
-                                            StringPrintf("The given listener(pid: %d, uid: %d) is "
-                                                         "dead",
-                                                         callingPid, callingUid),
-                                            "Cannot register a listener");
+        return logAndReturnErrorWithMessage(
+                EX_ILLEGAL_STATE,
+                StrCat("The given listener(pid: ", std::to_string(callingPid),
+                       ", uid: ", std::to_string(callingUid), ") is dead"),
+                "Cannot register a listener");
     }
     if (DEBUG) {
         ALOGD("Power state change listener(pid: %d) is registered", callingPid);
@@ -837,11 +814,11 @@ ScopedAStatus CarPowerPolicyServer::unregisterPowerStateListener(
         std::lock_guard<std::mutex> lock(mMutex);
         auto it = lookupPowerStateChangeListener(mPowerStateChangeListeners, clientId);
         if (it == mPowerStateChangeListeners.end()) {
-            return logAndReturnErrorWithMessage(EX_ILLEGAL_ARGUMENT,
-                                                StringPrintf("The listener(pid: %d, uid: %d) has "
-                                                             "not been registered",
-                                                             callingPid, callingUid),
-                                                "Cannot unregister listener");
+            return logAndReturnErrorWithMessage(
+                    EX_ILLEGAL_ARGUMENT,
+                    StrCat("The listener(pid: ", std::to_string(callingPid),
+                           ", uid: ", std::to_string(callingUid), ") has not been registered"),
+                    "Cannot unregister listener");
         }
         if (mOnClientBinderDiedContexts.find(clientId) != mOnClientBinderDiedContexts.end()) {
             // We don't set a listener for unlinkToDeath but need to call unlinkToDeath to clean up
@@ -885,11 +862,11 @@ ScopedAStatus CarPowerPolicyServer::registerPowerStateListenerWithCompletion(
     {
         std::lock_guard<std::mutex> lock(mMutex);
         if (isPowerStateListenerWithCompletionRegisteredLocked(clientId)) {
-            return logAndReturnErrorWithMessage(EX_ILLEGAL_ARGUMENT,
-                                                StringPrintf("The listener(pid: %d, uid: %d) is "
-                                                             "already registered.",
-                                                             callingPid, callingUid),
-                                                "Cannot register listener");
+            return logAndReturnErrorWithMessage(
+                    EX_ILLEGAL_ARGUMENT,
+                    StrCat("The listener(pid: ", std::to_string(callingPid),
+                           ", uid: ", std::to_string(callingUid), ") is already registered."),
+                    "Cannot register listener");
         }
 
         std::unique_ptr<OnClientBinderDiedContext> context =
@@ -912,11 +889,11 @@ ScopedAStatus CarPowerPolicyServer::registerPowerStateListenerWithCompletion(
         // In this case, onBinderDied will not be called and we should clean up registered listener.
         handlePowerStateChangeClientWithCompletionBinderDeath(clientId);
 
-        return logAndReturnErrorWithMessage(EX_ILLEGAL_STATE,
-                                            StringPrintf("The given listener(pid: %d, uid: %d) is "
-                                                         "dead",
-                                                         callingPid, callingUid),
-                                            "Cannot register a listener");
+        return logAndReturnErrorWithMessage(
+                EX_ILLEGAL_STATE,
+                StrCat("The given listener(pid: ", std::to_string(callingPid),
+                       ", uid: ", std::to_string(callingUid), ") is dead"),
+                "Cannot register a listener");
     }
     if (DEBUG) {
         ALOGD("Power state change listener(pid: %d) is registered", callingPid);
@@ -940,11 +917,11 @@ ScopedAStatus CarPowerPolicyServer::unregisterPowerStateListenerWithCompletion(
         auto it = lookupPowerStateChangeListenerWithCompletion(
                 mPowerStateChangeListenersWithCompletion, clientId);
         if (it == mPowerStateChangeListenersWithCompletion.end()) {
-            return logAndReturnErrorWithMessage(EX_ILLEGAL_ARGUMENT,
-                                                StringPrintf("The listener(pid: %d, uid: %d) has "
-                                                             "not been registered",
-                                                             callingPid, callingUid),
-                                                "Cannot unregister listener");
+            return logAndReturnErrorWithMessage(
+                    EX_ILLEGAL_ARGUMENT,
+                    StrCat("The listener(pid: ", std::to_string(callingPid),
+                           ", uid: ", std::to_string(callingUid), ") has not been registered"),
+                    "Cannot unregister listener");
         }
         if (mOnClientBinderDiedContexts.find(clientId) != mOnClientBinderDiedContexts.end()) {
             // We don't set a listener for unlinkToDeath but need to call unlinkToDeath to clean up
@@ -966,40 +943,6 @@ ScopedAStatus CarPowerPolicyServer::unregisterPowerStateListenerWithCompletion(
     return ScopedAStatus::ok();
 }
 
-ScopedAStatus CarPowerPolicyServer::notifyCarServiceReady(PolicyState* policyState) {
-    ScopedAStatus status = checkSystemPermission();
-    if (!status.isOk()) {
-        return status;
-    }
-    mSilentModeHandler.stopMonitoringSilentModeHwState();
-    std::lock_guard<std::mutex> lock(mMutex);
-    policyState->policyId =
-            isPowerPolicyAppliedLocked() ? mCurrentPowerPolicyMeta.powerPolicy->policyId : "";
-    policyState->policyGroupId = mCurrentPolicyGroupId;
-    mIsCarServiceInOperation = true;
-    ALOGI("CarService is now responsible for power policy management");
-    return ScopedAStatus::ok();
-}
-
-ScopedAStatus CarPowerPolicyServer::notifyPowerPolicyChange(const std::string& policyId,
-                                                            bool force) {
-    ScopedAStatus status = checkSystemPermission();
-    if (!status.isOk()) {
-        return status;
-    }
-    const auto& ret = applyPowerPolicy(policyId, /*carServiceExpected=*/true, force);
-    if (!ret.ok()) {
-        return ScopedAStatus::
-                fromServiceSpecificErrorWithMessage(EX_ILLEGAL_STATE,
-                                                    StringPrintf("Failed to notify power policy "
-                                                                 "change: %s",
-                                                                 ret.error().message().c_str())
-                                                            .c_str());
-    }
-    ALOGD("Policy change(%s) is notified by CarService", policyId.c_str());
-    return ScopedAStatus::ok();
-}
-
 ScopedAStatus CarPowerPolicyServer::notifyPowerPolicyDefinition(
         const std::string& policyId, const std::vector<std::string>& enabledComponents,
         const std::vector<std::string>& disabledComponents) {
@@ -1007,15 +950,14 @@ ScopedAStatus CarPowerPolicyServer::notifyPowerPolicyDefinition(
     if (!status.isOk()) {
         return status;
     }
+    std::lock_guard<std::mutex> lock(mMutex);
     const auto& ret =
             mPolicyManager.definePowerPolicy(policyId, enabledComponents, disabledComponents);
     if (!ret.ok()) {
-        return ScopedAStatus::
-                fromServiceSpecificErrorWithMessage(EX_ILLEGAL_ARGUMENT,
-                                                    StringPrintf("Failed to notify power policy "
-                                                                 "definition: %s",
-                                                                 ret.error().message().c_str())
-                                                            .c_str());
+        return ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                EX_ILLEGAL_ARGUMENT,
+                StrCat("Failed to notify power policy definition: ", ret.error().message())
+                        .c_str());
     }
     return ScopedAStatus::ok();
 }
@@ -1026,14 +968,54 @@ ScopedAStatus CarPowerPolicyServer::notifyPowerPolicyGroupDefinition(
     if (!status.isOk()) {
         return status;
     }
+    std::lock_guard<std::mutex> lock(mMutex);
     const auto& ret = mPolicyManager.definePowerPolicyGroup(policyGroupId, powerPolicyPerState);
     if (!ret.ok()) {
-        return ScopedAStatus::
-                fromServiceSpecificErrorWithMessage(EX_ILLEGAL_ARGUMENT,
-                                                    StringPrintf("Failed to notify power policy "
-                                                                 "group definition: %s",
-                                                                 ret.error().message().c_str())
-                                                            .c_str());
+        return ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                EX_ILLEGAL_ARGUMENT,
+                StrCat("Failed to notify power policy group definition: ",
+                       ret.error().message())
+                        .c_str());
+    }
+    return ScopedAStatus::ok();
+}
+
+ScopedAStatus CarPowerPolicyServer::notifyPowerPolicyRemoval(const std::string& policyId) {
+    ScopedAStatus status = checkSystemPermission();
+    if (!status.isOk()) {
+        return status;
+    }
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (mCurrentPowerPolicyMeta.powerPolicy != nullptr &&
+        mCurrentPowerPolicyMeta.powerPolicy->policyId == policyId) {
+        return ScopedAStatus::fromExceptionCodeWithMessage(
+                EX_ILLEGAL_ARGUMENT, "Active power policy cannot be removed");
+    }
+    const auto& ret = mPolicyManager.removePowerPolicy(policyId);
+    if (!ret.ok()) {
+        return ScopedAStatus::fromExceptionCodeWithMessage(EX_ILLEGAL_ARGUMENT,
+                StrCat("Failed to notify power policy removal: ", ret.error().message()).c_str());
+    }
+    return ScopedAStatus::ok();
+}
+
+ScopedAStatus CarPowerPolicyServer::notifyPowerPolicyGroupRemoval(
+        const std::string& policyGroupId) {
+    ScopedAStatus status = checkSystemPermission();
+    if (!status.isOk()) {
+        return status;
+    }
+    std::lock_guard<std::mutex> lock(mMutex);
+    if (mCurrentPolicyGroupId == policyGroupId) {
+        return ScopedAStatus::fromExceptionCodeWithMessage(
+                EX_ILLEGAL_ARGUMENT, "Active power policy group cannot be removed");
+    }
+    const auto& ret = mPolicyManager.removePowerPolicyGroup(policyGroupId);
+    if (!ret.ok()) {
+        return ScopedAStatus::fromExceptionCodeWithMessage(
+                EX_ILLEGAL_ARGUMENT,
+                StrCat("Failed to notify power policy group removal: ", ret.error().message())
+                        .c_str());
     }
     return ScopedAStatus::ok();
 }
@@ -1054,40 +1036,37 @@ ScopedAStatus CarPowerPolicyServer::applyPowerPolicyPerPowerStateChangeAsync(
             apPowerState = VehicleApPowerStateReport::ON;
             break;
         default:
-            return ScopedAStatus::
-                    fromServiceSpecificErrorWithMessage(EX_ILLEGAL_ARGUMENT,
-                                                        StringPrintf("Power policy cannot be "
-                                                                     "changed for power state(%d)",
-                                                                     static_cast<int32_t>(state))
-                                                                .c_str());
+            return ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                    EX_ILLEGAL_ARGUMENT,
+                    StrCat("Power policy cannot be changed for power state(",
+                           std::to_string(static_cast<int32_t>(state)), ")")
+                            .c_str());
     }
     std::string powerStateName = toString(apPowerState);
     ALOGI("Power policy change for new power state(%s) is requested", powerStateName.c_str());
-    std::string currentPolicyGroupId;
+    std::string policyId;
     {
         std::lock_guard<std::mutex> lock(mMutex);
-        currentPolicyGroupId = mCurrentPolicyGroupId;
-    }
-    const auto& policy =
-            mPolicyManager.getDefaultPowerPolicyForState(currentPolicyGroupId, apPowerState);
-    std::string policyId;
-    if (policy.ok()) {
-        policyId = (*policy)->policyId;
-        ALOGI("Vendor-configured policy(%s) is about to be applied for power state(%s)",
-              policyId.c_str(), powerStateName.c_str());
-    } else {
-        const auto& defaultPolicyId = mPolicyManager.getDefaultPowerPolicyIdForState(apPowerState);
-        if (!defaultPolicyId.ok()) {
-            return ScopedAStatus::
-                    fromServiceSpecificErrorWithMessage(EX_ILLEGAL_ARGUMENT,
-                                                        StringPrintf("No default power policy "
-                                                                     "defined for power state(%d)",
-                                                                     static_cast<int32_t>(state))
-                                                                .c_str());
+        const auto& policy =
+                mPolicyManager.getDefaultPowerPolicyForState(mCurrentPolicyGroupId, apPowerState);
+        if (policy.ok()) {
+            policyId = (*policy)->policyId;
+            ALOGI("Vendor-configured policy(%s) is about to be applied for power state(%s)",
+                  policyId.c_str(), powerStateName.c_str());
+        } else {
+            const auto& defaultPolicyId =
+                    mPolicyManager.getDefaultPowerPolicyIdForState(apPowerState);
+            if (!defaultPolicyId.ok()) {
+                return ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                        EX_ILLEGAL_ARGUMENT,
+                        StrCat("No default power policy defined for power state(",
+                               std::to_string(static_cast<int32_t>(state)), ")")
+                                .c_str());
+            }
+            policyId = *defaultPolicyId;
+            ALOGI("Default policy(%s) is about to be applied for power state(%s)", policyId.c_str(),
+                  powerStateName.c_str());
         }
-        policyId = *defaultPolicyId;
-        ALOGI("Default policy(%s) is about to be applied for power state(%s)", policyId.c_str(),
-              powerStateName.c_str());
     }
 
     const bool useForce = !mSilentModeHandler.isSilentMode();
@@ -1223,8 +1202,8 @@ ScopedAStatus CarPowerPolicyServer::enqueuePowerPolicyRequest(int32_t requestId,
     if (mPolicyRequestById.count(requestId) > 0) {
         return ScopedAStatus::
                 fromServiceSpecificErrorWithMessage(EX_ILLEGAL_ARGUMENT,
-                                                    StringPrintf("Duplicated request ID(%d)",
-                                                                 requestId)
+                                                    StrCat("Duplicated request ID(",
+                                                           std::to_string(requestId), ")")
                                                             .c_str());
     }
     mPolicyRequestById[requestId] = PolicyRequest{.policyId = policyId, .force = force};
@@ -1271,17 +1250,23 @@ ScopedAStatus CarPowerPolicyServer::notifyCarServiceReadyInternal(
                                          static_cast<void*>(this));
     if (linkStatus != STATUS_OK) {
         return logAndReturnErrorWithMessage(EX_ILLEGAL_STATE,
-                                            StringPrintf("CarService(pid: %d, uid: %d) is dead",
-                                                         IPCThreadState::self()->getCallingPid(),
-                                                         IPCThreadState::self()->getCallingUid()),
+                                            StrCat("CarService(pid: ",
+                                                   std::to_string(IPCThreadState::self()
+                                                                          ->getCallingPid()),
+                                                   ", uid: ",
+                                                   std::to_string(IPCThreadState::self()
+                                                                          ->getCallingUid()),
+                                                   ") is dead"),
                                             "Cannot handle notifyCarServiceReady");
     }
 
+    bool wasCarServiceInOperation = false;
     CarPowerPolicyPtr currentPowerPolicy;
     {
         std::unique_lock<std::mutex> lock(mMutex);
+        wasCarServiceInOperation = mIsCarServiceInOperation;
         currentPowerPolicy = mCurrentPowerPolicyMeta.powerPolicy;
-        if (currentPowerPolicy == nullptr) {
+        if (currentPowerPolicy == nullptr && !wasCarServiceInOperation) {
             mPowerPolicyInitializedCv
                     .wait_for(lock, std::chrono::milliseconds(mConnectToVhalTimeoutMillis), [this] {
                         return mCurrentPowerPolicyMeta.powerPolicy != nullptr ||
@@ -1289,18 +1274,22 @@ ScopedAStatus CarPowerPolicyServer::notifyCarServiceReadyInternal(
                     });
             currentPowerPolicy = mCurrentPowerPolicyMeta.powerPolicy;
         }
-    }
+        mIsCarServiceInOperation = true;
 
-    if (currentPowerPolicy == nullptr) {
-        std::string errorMsg = StringPrintf("Power policy was never initialized, was never able to "
-                                            "connect to VHAL");
-        const char* errorCause = errorMsg.c_str();
-        ALOGE("%s", errorCause);
-        exit(1);
+        if (currentPowerPolicy == nullptr) {
+            if (!wasCarServiceInOperation) {
+                ALOGE("Power policy was never initialized, was never able to connect to VHAL");
+                exit(1);
+            } else {
+                ALOGI("Skipping setting currentPowerPolicy in notifyCarServiceReadyInternal because "
+                      "CarService is already running (reconnection)");
+            }
+        } else {
+            aidlReturn->currentPowerPolicy = *currentPowerPolicy;
+        }
+        aidlReturn->registeredCustomComponents = mPolicyManager.getCustomComponents();
+        aidlReturn->registeredPolicies = mPolicyManager.getRegisteredPolicies();
     }
-    aidlReturn->currentPowerPolicy = *currentPowerPolicy;
-    aidlReturn->registeredCustomComponents = mPolicyManager.getCustomComponents();
-    aidlReturn->registeredPolicies = mPolicyManager.getRegisteredPolicies();
     return ScopedAStatus::ok();
 }
 
@@ -1310,55 +1299,48 @@ status_t CarPowerPolicyServer::dump(int fd, const char** args, uint32_t numArgs)
         argsV.push(String16(args[i]));
     }
 
-    {
-        std::lock_guard<std::mutex> lock(mMutex);
-        const char* indent = "  ";
-        const char* doubleIndent = "    ";
-        WriteStringToFd("CAR POWER POLICY DAEMON\n", fd);
-        WriteStringToFd(StringPrintf("%sConnect to VHAL timeout: %" PRIu64 " ms\n", indent,
-                                     mConnectToVhalTimeoutMillis),
-                        fd);
-        WriteStringToFd(StringPrintf("%sCarService is in operation: %s\n", indent,
-                                     mIsCarServiceInOperation ? "true" : "false"),
-                        fd);
-        WriteStringToFd(StringPrintf("%sConnection to VHAL: %s\n", indent,
-                                     mVhalService.get() ? "connected" : "disconnected"),
-                        fd);
-        WriteStringToFd(StringPrintf("%sCurrent power policy: %s\n", indent,
-                                     isPowerPolicyAppliedLocked()
-                                             ? mCurrentPowerPolicyMeta.powerPolicy->policyId.c_str()
-                                             : "not set"),
-                        fd);
-        WriteStringToFd(StringPrintf("%sLast uptime of applying power policy: %" PRId64 "ms\n",
-                                     indent, mLastApplyPowerPolicyUptimeMs.value_or(-1)),
-                        fd);
-        WriteStringToFd(StringPrintf("%sPending power policy ID: %s\n", indent,
-                                     mPendingPowerPolicyId.c_str()),
-                        fd);
-        WriteStringToFd(StringPrintf("%sCurrent power policy group ID: %s\n", indent,
-                                     mCurrentPolicyGroupId.empty() ? "not set"
-                                                                   : mCurrentPolicyGroupId.c_str()),
-                        fd);
-        WriteStringToFd(StringPrintf("%sLast uptime of setting default power policy group: "
-                                     "%" PRId64 "ms\n",
-                                     indent, mLastSetDefaultPowerPolicyGroupUptimeMs.value_or(-1)),
-                        fd);
-        WriteStringToFd(StringPrintf("%sPolicy change callbacks:%s\n", indent,
-                                     mPolicyChangeCallbacks.size() ? "" : " none"),
-                        fd);
-        for (auto& callback : mPolicyChangeCallbacks) {
-            WriteStringToFd(StringPrintf("%s- %s\n", doubleIndent,
-                                         callbackToString(callback).c_str()),
-                            fd);
-        }
-        WriteStringToFd(StringPrintf("%sPower state change listeners:%s\n", indent,
-                                     mPowerStateChangeListeners.size() ? "" : " none"),
-                        fd);
-        WriteStringToFd(StringPrintf("%sPower state change listeners with completion:%s\n", indent,
-                                     mPowerStateChangeListenersWithCompletion.size() ? ""
-                                                                                     : " none"),
-                        fd);
+    std::lock_guard<std::mutex> lock(mMutex);
+    const char* indent = "  ";
+    const char* doubleIndent = "    ";
+    WriteStringToFd("CAR POWER POLICY DAEMON\n", fd);
+    WriteStringToFd(StrCat(indent, "Connect to VHAL timeout: ",
+                           std::to_string(mConnectToVhalTimeoutMillis), " ms\n"),
+                    fd);
+    WriteStringToFd(StrCat(indent, "CarService is in operation: ",
+                           mIsCarServiceInOperation ? "true" : "false", "\n"),
+                    fd);
+    WriteStringToFd(StrCat(indent, "Connection to VHAL: ",
+                           mVhalService.get() ? "connected" : "disconnected", "\n"),
+                    fd);
+    WriteStringToFd(StrCat(indent, "Current power policy: ",
+                           isPowerPolicyAppliedLocked()
+                                   ? mCurrentPowerPolicyMeta.powerPolicy->policyId
+                                   : "not set",
+                           "\n"),
+                    fd);
+    WriteStringToFd(StrCat(indent, "Last uptime of applying power policy: ",
+                           std::to_string(mLastApplyPowerPolicyUptimeMs.value_or(-1)), "ms\n"),
+                    fd);
+    WriteStringToFd(StrCat(indent, "Pending power policy ID: ", mPendingPowerPolicyId, "\n"), fd);
+    WriteStringToFd(StrCat(indent, "Current power policy group ID: ",
+                           mCurrentPolicyGroupId.empty() ? "not set" : mCurrentPolicyGroupId, "\n"),
+                    fd);
+    WriteStringToFd(StrCat(indent, "Last uptime of setting default power policy group: ",
+                           std::to_string(mLastSetDefaultPowerPolicyGroupUptimeMs.value_or(-1)),
+                           "ms\n"),
+                    fd);
+    WriteStringToFd(StrCat(indent, "Policy change callbacks:",
+                           mPolicyChangeCallbacks.empty() ? " none" : "", "\n"),
+                    fd);
+    for (auto& callback : mPolicyChangeCallbacks) {
+        WriteStringToFd(StrCat(doubleIndent, "- ", callbackToString(callback), "\n"), fd);
     }
+    WriteStringToFd(StrCat(indent, "Power state change listeners:",
+                           mPowerStateChangeListeners.empty() ? " none" : "", "\n"),
+                    fd);
+    WriteStringToFd(StrCat(indent, "Power state change listeners with completion:",
+                           mPowerStateChangeListenersWithCompletion.empty() ? " none" : "", "\n"),
+                    fd);
     if (const auto& ret = mPolicyManager.dump(fd, argsV); !ret.ok()) {
         ALOGW("Failed to dump power policy handler: %s", ret.error().message().c_str());
         return ret.error().code();
@@ -1376,14 +1358,14 @@ status_t CarPowerPolicyServer::dump(int fd, const char** args, uint32_t numArgs)
 
 Result<void> CarPowerPolicyServer::init(const sp<Looper>& looper) {
     AIBinder* binderCarService = AServiceManager_checkService(kCarServiceInterface);
+    mHandlerLooper = looper;
     {
         std::lock_guard<std::mutex> lock(mMutex);
         // Before initializing power policy daemon, we need to update mIsCarServiceInOperation
         // according to whether CPMS is running.
         mIsCarServiceInOperation = binderCarService != nullptr;
+        mPolicyManager.init();
     }
-    mHandlerLooper = looper;
-    mPolicyManager.init();
     mComponentHandler.init();
     mSilentModeHandler.init();
 
@@ -1405,21 +1387,11 @@ Result<void> CarPowerPolicyServer::init(const sp<Looper>& looper) {
     }
 #endif  // LAUNCH_CAR_POWER_SERVER
 
-    if (car_power_policy_refactoring()) {
-        mCarPowerManagementDelegate = SharedRefBase::make<CarPowerManagementDelegate>(this);
-        if (err = AServiceManager_addService(mCarPowerManagementDelegate->asBinder().get(),
-                                             kCarPowerManagementDelegateInterface);
-            err != EX_NONE) {
-            return Error(err) << "Failed to add car power policy delegate to ServiceManager";
-        }
-    } else {
-        mCarServiceNotificationHandler = SharedRefBase::make<CarServiceNotificationHandler>(this);
-        if (err = AServiceManager_addService(mCarServiceNotificationHandler->asBinder().get(),
-                                             kCarPowerPolicySystemNotificationInterface);
-            err != EX_NONE) {
-            return Error(err)
-                    << "Failed to add car power policy system notification to ServiceManager";
-        }
+    mCarPowerManagementDelegate = SharedRefBase::make<CarPowerManagementDelegate>(this);
+    if (err = AServiceManager_addService(mCarPowerManagementDelegate->asBinder().get(),
+                                         kCarPowerManagementDelegateInterface);
+        err != EX_NONE) {
+        return Error(err) << "Failed to add car power policy delegate to ServiceManager";
     }
 
     connectToVhal();
@@ -1445,16 +1417,9 @@ void CarPowerPolicyServer::terminate() {
     }
 #endif  // LAUNCH_CAR_POWER_SERVER
 
-    if (car_power_policy_refactoring()) {
-        if (mCarPowerManagementDelegate != nullptr) {
-            mCarPowerManagementDelegate->terminate();
-            mCarPowerManagementDelegate = nullptr;
-        }
-    } else {
-        if (mCarServiceNotificationHandler != nullptr) {
-            mCarServiceNotificationHandler->terminate();
-            mCarServiceNotificationHandler = nullptr;
-        }
+    if (mCarPowerManagementDelegate != nullptr) {
+        mCarPowerManagementDelegate->terminate();
+        mCarPowerManagementDelegate = nullptr;
     }
 
     mSilentModeHandler.release();
@@ -1593,27 +1558,30 @@ void CarPowerPolicyServer::handleApplyPowerPolicyRequest(const int32_t requestId
 Result<void> CarPowerPolicyServer::applyPowerPolicy(const std::string& policyId,
                                                     const bool carServiceInOperation,
                                                     const bool force) {
-    auto policyMeta = mPolicyManager.getPowerPolicy(policyId);
-    if (!policyMeta.ok()) {
-        return Error() << "Failed to apply power policy: " << policyMeta.error().message();
-    }
-
+    CarPowerPolicyMeta policyMeta;
     std::vector<CallbackInfo> clients;
-    if (std::lock_guard<std::mutex> lock(mMutex);
-        mIsCarServiceInOperation != carServiceInOperation) {
-        return Error() << (mIsCarServiceInOperation
-                                   ? "After CarService starts serving, power policy cannot be "
-                                     "managed in car power policy daemon"
-                                   : "Before CarService starts serving, power policy cannot be "
-                                     "applied from CarService");
-    } else {
+    {
+        std::lock_guard<std::mutex> lock(mMutex);
+        auto policyMetaResult = mPolicyManager.getPowerPolicy(policyId);
+        if (!policyMetaResult.ok()) {
+            return Error() << "Failed to apply power policy: " << policyMetaResult.error().message();
+        }
+        policyMeta = *policyMetaResult;
+
+        if (mIsCarServiceInOperation != carServiceInOperation) {
+            return Error() << (mIsCarServiceInOperation
+                                       ? "After CarService starts serving, power policy cannot be "
+                                         "managed in car power policy daemon"
+                                       : "Before CarService starts serving, power policy cannot be "
+                                         "applied from CarService");
+        }
         PolicyRequestEvaluation result =
-            canApplyPowerPolicyLocked(*policyMeta, force, /*out*/ clients);
+                canApplyPowerPolicyLocked(policyMeta, force, /*out*/ clients);
         if (result == POLICY_REQUEST_DEFERRED || result == POLICY_REQUEST_ALREADY_APPLIED) {
             return {};
         }
     }
-    applyAndNotifyPowerPolicy(*policyMeta, clients, /*notifyCarService=*/false);
+    applyAndNotifyPowerPolicy(policyMeta, clients, /*notifyCarService=*/false);
     return {};
 }
 
@@ -1658,27 +1626,26 @@ void CarPowerPolicyServer::applyAndNotifyPowerPolicy(const CarPowerPolicyMeta& p
         return;
     }
     const std::string& policyId = policy->policyId;
-    mComponentHandler.applyPowerPolicy(policy);
+    auto [accumulatedPolicy, changedComponents, changedCustomComponents] =
+            mComponentHandler.applyPowerPolicy(policy);
 
     std::shared_ptr<ICarPowerManagementDelegateCallback> callback = nullptr;
-    if (car_power_policy_refactoring()) {
-        {
-            std::lock_guard<std::mutex> lock(mMutex);
-            callback = ICarPowerManagementDelegateCallback::fromBinder(
-                    mPowerManagementDelegateCallback);
-        }
-        if (callback != nullptr) {
-            ALOGD("Asking CPMS to update power components for policy(%s)", policyId.c_str());
-            callback->updatePowerComponents(*policy);
-        } else {
-            ALOGW("CarService isn't ready to update power components for policy(%s)",
-                  policyId.c_str());
-        }
+    {
+        std::lock_guard<std::mutex> lock(mMutex);
+        callback = ICarPowerManagementDelegateCallback::fromBinder(
+                mPowerManagementDelegateCallback);
+    }
+    if (callback != nullptr) {
+        ALOGD("Asking CPMS to update power components for policy(%s)", policyId.c_str());
+        callback->updatePowerComponents(*policy);
+    } else {
+        ALOGW("CarService isn't ready to update power components for policy(%s)",
+              policyId.c_str());
     }
 
     if (const auto& ret = notifyVhalNewPowerPolicy(policy->policyId); !ret.ok()) {
-        std::string errMsgPrefix = StringPrintf("Failed to tell VHAL the new power policy(%s)",
-                                                policy->policyId.c_str());
+        std::string errMsgPrefix = StrCat("Failed to tell VHAL the new power policy(",
+                                          policy->policyId, ")");
         switch (ret.error().code()) {
             case VHAL_ERROR_NOT_READY:
             case VHAL_ERROR_PROP_NOT_SUPPORTED:
@@ -1689,14 +1656,19 @@ void CarPowerPolicyServer::applyAndNotifyPowerPolicy(const CarPowerPolicyMeta& p
                 break;
         }
     }
-    auto accumulatedPolicy = mComponentHandler.getAccumulatedPolicy();
-    ALOGE("Notifying power policy change callbacks");
-    for (auto client : clients) {
-        ICarPowerPolicyChangeCallback::fromBinder(client.binder)
-                ->onPolicyChanged(*accumulatedPolicy);
+    ALOGD("Notifying power policy change callbacks");
+    for (const auto& client : clients) {
+        if (shouldNotifyClient(client, changedComponents, changedCustomComponents)) {
+            if (auto policyCallback = ICarPowerPolicyChangeCallback::fromBinder(client.binder)) {
+                policyCallback->onPolicyChanged(*accumulatedPolicy);
+            } else {
+                ALOGW("Failed to get ICarPowerPolicyChangeCallback from binder for pid %d",
+                      client.pid);
+            }
+        }
     }
     if (notifyCarService && callback != nullptr) {
-        ALOGE("Notifying car service power policy changed");
+        ALOGD("Notifying car service power policy changed");
         callback->onPowerPolicyChanged(*accumulatedPolicy);
     }
     ALOGI("The current power policy is %s", policyId.c_str());
@@ -1705,35 +1677,34 @@ void CarPowerPolicyServer::applyAndNotifyPowerPolicy(const CarPowerPolicyMeta& p
 Result<bool> CarPowerPolicyServer::applyPowerPolicyInternal(const std::string& policyId,
                                                             const bool force,
                                                             const bool notifyCarService) {
-    auto policyMeta = mPolicyManager.getPowerPolicy(policyId);
-    if (!policyMeta.ok()) {
-        return Error(EX_ILLEGAL_ARGUMENT)
-                << "Failed to apply power policy: " << policyMeta.error().message();
-    }
+    CarPowerPolicyMeta policyMeta;
     std::vector<CallbackInfo> clients;
     {
         std::lock_guard<std::mutex> lock(mMutex);
+        auto policyMetaResult = mPolicyManager.getPowerPolicy(policyId);
+        if (!policyMetaResult.ok()) {
+            return Error(EX_ILLEGAL_ARGUMENT)
+                    << "Failed to apply power policy: " << policyMetaResult.error().message();
+        }
+        policyMeta = *policyMetaResult;
+
         PolicyRequestEvaluation result =
-            canApplyPowerPolicyLocked(*policyMeta, force, /*out*/ clients);
+                canApplyPowerPolicyLocked(policyMeta, force, /*out*/ clients);
         if (result == POLICY_REQUEST_DEFERRED) {
             return false;
         } else if (result == POLICY_REQUEST_ALREADY_APPLIED) {
             return true;
         }
     }
-    applyAndNotifyPowerPolicy(*policyMeta, clients, notifyCarService);
+    applyAndNotifyPowerPolicy(policyMeta, clients, notifyCarService);
     return true;
 }
 
 Result<void> CarPowerPolicyServer::setPowerPolicyGroupInternal(const std::string& groupId) {
-    if (!mPolicyManager.isPowerPolicyGroupAvailable(groupId)) {
-        return Error(EX_ILLEGAL_ARGUMENT)
-                << StringPrintf("Power policy group(%s) is not available", groupId.c_str());
-    }
     std::lock_guard<std::mutex> lock(mMutex);
-    if (!car_power_policy_refactoring() && mIsCarServiceInOperation) {
-        return Error(EX_ILLEGAL_STATE) << "After CarService starts serving, power policy group "
-                                          "cannot be set in car power policy daemon";
+    if (!groupId.empty() && !mPolicyManager.isPowerPolicyGroupAvailable(groupId)) {
+        return Error(EX_ILLEGAL_ARGUMENT)
+                << "Power policy group(" << groupId << ") is not available";
     }
     mCurrentPolicyGroupId = groupId;
     ALOGI("The current power policy group is |%s|", groupId.c_str());
@@ -1741,35 +1712,6 @@ Result<void> CarPowerPolicyServer::setPowerPolicyGroupInternal(const std::string
 }
 
 void CarPowerPolicyServer::notifySilentModeChange(const bool isSilent) {
-    if (car_power_policy_refactoring()) {
-        notifySilentModeChangeInternal(isSilent);
-    } else {
-        notifySilentModeChangeLegacy(isSilent);
-    }
-}
-
-void CarPowerPolicyServer::notifySilentModeChangeLegacy(const bool isSilent) {
-    std::string pendingPowerPolicyId;
-    if (std::lock_guard<std::mutex> lock(mMutex); mIsCarServiceInOperation) {
-        return;
-    } else {
-        pendingPowerPolicyId = mPendingPowerPolicyId;
-    }
-    ALOGI("Silent Mode is set to %s", isSilent ? "silent" : "non-silent");
-    Result<void> ret;
-    if (isSilent) {
-        ret = applyPowerPolicy(kSystemPolicyIdNoUserInteraction,
-                               /*carServiceExpected=*/false, /*force=*/false);
-    } else {
-        ret = applyPowerPolicy(pendingPowerPolicyId,
-                               /*carServiceExpected=*/false, /*force=*/true);
-    }
-    if (!ret.ok()) {
-        ALOGW("Failed to apply power policy: %s", ret.error().message().c_str());
-    }
-}
-
-void CarPowerPolicyServer::notifySilentModeChangeInternal(const bool isSilent) {
     std::string pendingPowerPolicyId;
     {
         std::lock_guard<std::mutex> lock(mMutex);
@@ -1868,8 +1810,6 @@ void CarPowerPolicyServer::connectToVhalHelper() {
 
 void CarPowerPolicyServer::applyInitialPowerPolicy() {
     std::string policyId;
-    std::string currentPolicyGroupId;
-    CarPowerPolicyPtr powerPolicy;
     {
         std::lock_guard<std::mutex> lock(mMutex);
         if (mIsCarServiceInOperation) {
@@ -1877,16 +1817,15 @@ void CarPowerPolicyServer::applyInitialPowerPolicy() {
             return;
         }
         policyId = mPendingPowerPolicyId;
-        currentPolicyGroupId = mCurrentPolicyGroupId;
-    }
-    if (policyId.empty()) {
-        if (auto policy = mPolicyManager.getDefaultPowerPolicyForState(currentPolicyGroupId,
-                                                                       VehicleApPowerStateReport::
-                                                                               WAIT_FOR_VHAL);
-            policy.ok()) {
-            policyId = (*policy)->policyId;
-        } else {
-            policyId = kSystemPolicyIdInitialOn;
+        if (policyId.empty()) {
+            if (auto policy = mPolicyManager.getDefaultPowerPolicyForState(mCurrentPolicyGroupId,
+                                                                           VehicleApPowerStateReport::
+                                                                                   WAIT_FOR_VHAL);
+                policy.ok()) {
+                policyId = (*policy)->policyId;
+            } else {
+                policyId = kSystemPolicyIdInitialOn;
+            }
         }
     }
     if (const auto& ret = applyPowerPolicy(policyId, /*carServiceExpected=*/false, /*force=*/false);
@@ -1970,7 +1909,7 @@ Result<void> CarPowerPolicyServer::notifyVhalNewPowerPolicy(const std::string& p
     int32_t prop = static_cast<int32_t>(VehicleProperty::CURRENT_POWER_POLICY);
     if (!isPropertySupported(prop)) {
         return Error(VHAL_ERROR_PROP_NOT_SUPPORTED)
-                << StringPrintf("Vehicle property(%d) is not supported by VHAL.", prop);
+                << "Vehicle property(" << prop << ") is not supported by VHAL.";
     }
     std::shared_ptr<IVhalClient> vhalService;
     {
@@ -2023,7 +1962,8 @@ bool CarPowerPolicyServer::isPowerPolicyAppliedLocked() const {
 
 std::string CarPowerPolicyServer::callbackToString(const CallbackInfo& callback) {
     const std::vector<PowerComponent>& components = callback.filter.components;
-    return StringPrintf("callback(pid %d, filter: %s)", callback.pid, toString(components).c_str());
+    return StrCat("callback(pid ", std::to_string(callback.pid), ", filter: ", toString(components),
+                  ")");
 }
 
 std::vector<CallbackInfo> CarPowerPolicyServer::getPolicyChangeCallbacks() {

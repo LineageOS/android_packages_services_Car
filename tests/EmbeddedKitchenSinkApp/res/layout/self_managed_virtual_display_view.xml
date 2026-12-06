@@ -58,6 +58,22 @@
             android:text="Switch"/>
 
     </LinearLayout>
+    <LinearLayout
+        android:id="@+id/unique_id_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal" >
+        <EditText
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:enabled="false"
+            android:text="Unique Id:"/>
+        <EditText
+            android:id="@+id/display_unique_id"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:enabled="false"/>
+    </LinearLayout>
     <com.google.android.car.kitchensink.display.VirtualDisplayView
         android:id="@+id/virtual_display"
         android:layout_width="match_parent"

@@ -56,4 +56,8 @@
     <dimen name="user_icon_background_size">128dp</dimen>
     <dimen name="system_bar_button_size">76dp</dimen>
     <dimen name="system_bar_button_padding">16dp</dimen>
+
+    <!-- Dimens restored from car-resource-common -->
+    <dimen name="car_rotary_focus_pressed_stroke_width">4dp</dimen>
+    <dimen name="car_rotary_focus_stroke_width">2dp</dimen>
 </resources>

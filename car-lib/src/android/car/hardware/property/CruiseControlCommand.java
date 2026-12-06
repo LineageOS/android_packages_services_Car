@@ -19,6 +19,7 @@ package android.car.hardware.property;
 import static android.car.feature.Flags.FLAG_VEHICLE_PROPERTY_ENUMS_REMOVE_SYSTEM_API_TAGS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -97,7 +98,7 @@ public class CruiseControlCommand {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef({ACTIVATE, SUSPEND, INCREASE_TARGET_SPEED, DECREASE_TARGET_SPEED,
             INCREASE_TARGET_TIME_GAP, DECREASE_TARGET_TIME_GAP})
     @Retention(RetentionPolicy.SOURCE)

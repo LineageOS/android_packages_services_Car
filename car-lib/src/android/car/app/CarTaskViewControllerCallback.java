@@ -21,8 +21,10 @@ import android.annotation.SystemApi;
 
 /**
  * Callback interface required to monitor the lifecycle of {@link CarTaskViewController}.
- * @hide
+ *
+ * @deprecated Use <a href="https://source.android.com/docs/automotive/scalableui">Scalable UI</a> instead.
  */
+@Deprecated
 @SystemApi
 public interface CarTaskViewControllerCallback {
     /**

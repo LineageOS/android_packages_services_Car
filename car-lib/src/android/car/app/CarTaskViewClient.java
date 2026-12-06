@@ -28,8 +28,9 @@ import android.view.SurfaceControl;
  * Represents the client part of the task view as seen by the server. This wraps the AIDL based
  * communication with the client apps.
  *
- * @hide
+ * @deprecated Use <a href="https://source.android.com/docs/automotive/scalableui">Scalable UI</a> instead.
  */
+@Deprecated
 @SystemApi
 public final class CarTaskViewClient {
     private final ICarTaskViewClient mICarTaskViewClient;

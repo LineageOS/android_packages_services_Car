@@ -382,6 +382,8 @@ public final class OveruseConfigurationCache {
                         ioConfig.packageSpecificThresholds, mIoThresholdsByVendorPackages);
                 setIoThresholdsByAppCategoryTypeLocked(ioConfig.categorySpecificThresholds);
                 break;
+            case ComponentType.THIRD_PARTY:
+                break;
             default:
                 Slogf.i(TAG, "Ignoring I/O overuse threshold for invalid component type: %d",
                         componentType);

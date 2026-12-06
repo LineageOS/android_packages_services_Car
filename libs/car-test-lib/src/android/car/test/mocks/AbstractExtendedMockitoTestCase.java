@@ -29,6 +29,7 @@ import android.os.Binder;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserManager;
 import android.util.ArraySet;
@@ -390,8 +391,11 @@ public abstract class AbstractExtendedMockitoTestCase extends AbstractExpectable
             }
             Handler handler = new Handler(looper);
             SyncRunnable sr = new SyncRunnable(() -> { });
-            handler.post(sr);
-            syncs.add(sr);
+            if (handler.post(sr)) {
+                syncs.add(sr);
+            } else if (VERBOSE) {
+                Log.v(TAG, "Ignoring thread " + thread + " as its looper rejected the runnable.");
+            }
         }
         beginTrace("waitForComplete");
         for (int i = 0; i < syncs.size(); i++) {
@@ -690,11 +694,14 @@ public abstract class AbstractExtendedMockitoTestCase extends AbstractExpectable
         }
 
         private void waitForComplete(long maxWaitTime) {
-            long t0 = System.currentTimeMillis();
+            long t0 = SystemClock.uptimeMillis();
             synchronized (this) {
-                while (!mComplete && System.currentTimeMillis() - t0 < maxWaitTime) {
+                while (!mComplete && SystemClock.uptimeMillis() - t0 < maxWaitTime) {
                     try {
-                        wait();
+                        long remainingWait = maxWaitTime - (SystemClock.uptimeMillis() - t0);
+                        if (remainingWait > 0) {
+                            wait(remainingWait);
+                        }
                     } catch (InterruptedException e) {
                         Thread.currentThread().interrupt();
                         throw new IllegalStateException("Interrupted SyncRunnable thread", e);

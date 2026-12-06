@@ -44,7 +44,7 @@ using ::aidl::android::hardware::automotive::evs::Stream;
 using ::aidl::android::hardware::automotive::evs::UltrasonicsArrayDesc;
 using ::android::base::EqualsIgnoreCase;
 using ::android::base::StringAppendF;
-using ::android::base::StringPrintf;
+using ::android::base::StrCat;
 using ::android::base::WriteStringToFd;
 using ::ndk::ScopedAStatus;
 
@@ -125,6 +125,39 @@ std::shared_ptr<IEvsEnumerator> Enumerator::connectToHidlHal(
     return ::ndk::SharedRefBase::make<AidlEnumerator>(service);
 }
 
+void Enumerator::checkAndEnumerateDisplaysLocked() {
+    if (mDisplaysEnumerated) {
+        return;
+    }
+
+    if (!mHwEnumerator) {
+        LOG(ERROR) << "EVS HAL implementation is not available.";
+        return;
+    }
+
+    // Get a list of available displays and identify the internal display
+    if (!mHwEnumerator->getDisplayIdList(&mDisplayPorts).isOk()) {
+        LOG(WARNING)
+                << "Failed to get a list of available displays. EVS Display may not work properly "
+                   "if an active EVS HAL service implements HIDL v1.1 or AIDL EVS interface.";
+    }
+
+    const size_t numDisplays = mDisplayPorts.size();
+    mDisplayPorts.erase(std::remove_if(mDisplayPorts.begin(), mDisplayPorts.end(),
+                                       [](const auto id) { return id == kExclusiveDisplayId; }),
+                        mDisplayPorts.end());
+    if (numDisplays != mDisplayPorts.size()) {
+        LOG(WARNING)
+                << kExclusiveDisplayId
+                << " is reserved for the special purpose so will not be available for EVS service.";
+    }
+
+    // The first element is the internal display if a returned list is not
+    // empty.
+    mInternalDisplayPort = mDisplayPorts.empty() ? kDisplayIdUnavailable : mDisplayPorts.front();
+    mDisplaysEnumerated = true;
+}
+
 bool Enumerator::init(const std::string_view& hardwareServiceName) {
     LOG(DEBUG) << __FUNCTION__;
 
@@ -155,26 +188,6 @@ bool Enumerator::init(const std::string_view& hardwareServiceName) {
         return false;
     }
 
-    // Get a list of available displays and identify the internal display
-    if (!mHwEnumerator->getDisplayIdList(&mDisplayPorts).isOk()) {
-        LOG(WARNING)
-                << "Failed to get a list of available displays. EVS Display may not work properly "
-                   "if an active EVS HAL service implements HIDL v1.1 or AIDL EVS interface.";
-    }
-
-    const size_t numDisplays = mDisplayPorts.size();
-    mDisplayPorts.erase(std::remove_if(mDisplayPorts.begin(), mDisplayPorts.end(),
-                                       [](const auto id) { return id == kExclusiveDisplayId; }),
-                        mDisplayPorts.end());
-    if (numDisplays != mDisplayPorts.size()) {
-        LOG(WARNING)
-                << kExclusiveDisplayId
-                << " is reserved for the special purpose so will not be available for EVS service.";
-    }
-
-    // The first element is the internal display if a returned list is not
-    // empty.
-    mInternalDisplayPort = mDisplayPorts.empty() ? kDisplayIdUnavailable : mDisplayPorts.front();
     mDisplayOwnedExclusively = false;
 
     // Starts the statistics collection
@@ -229,13 +242,18 @@ bool Enumerator::isLogicalCamera(const camera_metadata_t* metadata) const {
 
 std::unordered_set<std::string> Enumerator::getPhysicalCameraIds(const std::string& id) {
     std::unordered_set<std::string> physicalCameras;
-    if (mCameraDevices.find(id) == mCameraDevices.end()) {
+    auto it = mCameraDevices.find(id);
+    if (it == mCameraDevices.end()) {
         LOG(ERROR) << "Queried device " << id << " is unknown";
         return physicalCameras;
     }
 
-    const camera_metadata_t* metadata =
-            reinterpret_cast<camera_metadata_t*>(&mCameraDevices[id].metadata[0]);
+    const auto& cameraDevice = it->second;
+    const camera_metadata_t* metadata = nullptr;
+    if (!cameraDevice.metadata.empty()) {
+        metadata = reinterpret_cast<const camera_metadata_t*>(&cameraDevice.metadata[0]);
+    }
+
     if (!isLogicalCamera(metadata)) {
         // EVS assumes that the device w/o a valid metadata is a physical device.
         LOG(INFO) << id << " is not a logical camera device.";
@@ -295,6 +313,11 @@ ScopedAStatus Enumerator::getCameraList(std::vector<CameraDesc>* _aidl_return) {
 }
 
 ScopedAStatus Enumerator::getStreamList(const CameraDesc& desc, std::vector<Stream>* _aidl_return) {
+    LOG(DEBUG) << __FUNCTION__;
+    if (!checkPermission()) {
+        return Utils::buildScopedAStatusFromEvsResult(EvsResult::PERMISSION_DENIED);
+    }
+
     std::shared_lock lock(mLock);
     return mHwEnumerator->getStreamList(desc, _aidl_return);
 }
@@ -463,6 +486,7 @@ ScopedAStatus Enumerator::openDisplay(int32_t id, std::shared_ptr<IEvsDisplay>* 
 
     {
         std::lock_guard lock(mLock);
+        checkAndEnumerateDisplaysLocked();
         if (mDisplayOwnedExclusively) {
             if (!mActiveDisplay.expired()) {
                 LOG(ERROR) << "Display is owned exclusively by another client.";
@@ -638,7 +662,7 @@ void Enumerator::cmdDump(int fd, const char** args, uint32_t numArgs) {
     } else if (EqualsIgnoreCase(option, "--dump")) {
         cmdDumpDevice(fd, args, numArgs);
     } else {
-        WriteStringToFd(StringPrintf("Invalid option: %s\n", option.data()), fd);
+        WriteStringToFd(StrCat("Invalid option: ", option, "\n"), fd);
     }
 }
 
@@ -668,8 +692,7 @@ void Enumerator::cmdList(int fd, const char** args, uint32_t numArgs) {
         listCameras = listAll || EqualsIgnoreCase(option, kDumpDeviceCamera);
         listDisplays = listAll || EqualsIgnoreCase(option, kDumpDeviceDisplay);
         if (!listCameras && !listDisplays) {
-            WriteStringToFd(StringPrintf("Unrecognized option, %s, is ignored.\n", option.data()),
-                            fd);
+            WriteStringToFd(StrCat("Unrecognized option, ", option, ", is ignored.\n"), fd);
 
             // Nothing to show, return
             return;
@@ -726,15 +749,12 @@ void Enumerator::cmdDumpDevice(int fd, const char** args, uint32_t numArgs) {
         dumpCameras = EqualsIgnoreCase(target, kDumpDeviceCamera);
         dumpDisplays = EqualsIgnoreCase(target, kDumpDeviceDisplay);
         if (!dumpCameras && !dumpDisplays) {
-            WriteStringToFd(StringPrintf("Unrecognized option, %s, is ignored.\n", target.data()),
-                            fd);
+            WriteStringToFd(StrCat("Unrecognized option, ", target, ", is ignored.\n"), fd);
             cmdHelp(fd);
             return;
         }
     } else {
-        WriteStringToFd(StringPrintf("Necessary arguments are missing.  "
-                                     "Please check the usages:\n"),
-                        fd);
+        WriteStringToFd("Necessary arguments are missing.  Please check the usages:\n", fd);
         cmdHelp(fd);
         return;
     }
@@ -742,9 +762,7 @@ void Enumerator::cmdDumpDevice(int fd, const char** args, uint32_t numArgs) {
     if (dumpCameras) {
         // --dump camera [all|device_id] --[current|collected|custom] [args]
         if (numArgs < kDumpCameraMinNumArgs) {
-            WriteStringToFd(StringPrintf("Necessary arguments are missing.  "
-                                         "Please check the usages:\n"),
-                            fd);
+            WriteStringToFd("Necessary arguments are missing.  Please check the usages:\n", fd);
             cmdHelp(fd);
             return;
         }
@@ -754,8 +772,7 @@ void Enumerator::cmdDumpDevice(int fd, const char** args, uint32_t numArgs) {
         const bool dumpAllCameras = EqualsIgnoreCase(deviceId, kDumpOptionAll);
         if (!dumpAllCameras && target == mActiveCameras.end()) {
             // Unknown camera identifier
-            WriteStringToFd(StringPrintf("Given camera ID %s is unknown or not active.\n",
-                                         deviceId.data()),
+            WriteStringToFd(StrCat("Given camera ID ", deviceId, " is unknown or not active.\n"),
                             fd);
             return;
         }
@@ -791,7 +808,7 @@ void Enumerator::cmdDumpDevice(int fd, const char** args, uint32_t numArgs) {
                     }
                 }
             } else {
-                WriteStringToFd(StringPrintf("Client monitor is not available.\n"), fd);
+                WriteStringToFd("Client monitor is not available.\n", fd);
                 return;
             }
         } else if (EqualsIgnoreCase(command, kDumpCameraCommandCustom)) {
@@ -799,15 +816,13 @@ void Enumerator::cmdDumpDevice(int fd, const char** args, uint32_t numArgs) {
             // --dump camera device_id --custom start [interval] [duration]
             // or, --dump camera device_id --custom stop
             if (numArgs < kDumpCameraMinNumArgs + 1) {
-                WriteStringToFd(StringPrintf("Necessary arguments are missing. "
-                                             "Please check the usages:\n"),
-                                fd);
+                WriteStringToFd("Necessary arguments are missing. Please check the usages:\n", fd);
                 cmdHelp(fd);
                 return;
             }
 
             if (!mMonitorEnabled) {
-                WriteStringToFd(StringPrintf("Client monitor is not available."), fd);
+                WriteStringToFd("Client monitor is not available.", fd);
                 return;
             }
 
@@ -837,7 +852,7 @@ void Enumerator::cmdDumpDevice(int fd, const char** args, uint32_t numArgs) {
                 }
             } else if (EqualsIgnoreCase(subcommand, kDumpCameraCommandCustomStop)) {
                 if (!mMonitorEnabled) {
-                    WriteStringToFd(StringPrintf("Client monitor is not available."), fd);
+                    WriteStringToFd("Client monitor is not available.", fd);
                     return;
                 }
 
@@ -851,14 +866,13 @@ void Enumerator::cmdDumpDevice(int fd, const char** args, uint32_t numArgs) {
                     cameraInfo += *result;
                 }
             } else {
-                WriteStringToFd(StringPrintf("Unknown argument: %s\n", subcommand.data()), fd);
+                WriteStringToFd(StrCat("Unknown argument: ", subcommand, "\n"), fd);
                 cmdHelp(fd);
                 return;
             }
         } else {
-            WriteStringToFd(StringPrintf("Unknown command: %s\n"
-                                         "Please check the usages:\n",
-                                         command.data()),
+            WriteStringToFd(StrCat("Unknown command: ", command, "\n",
+                                   "Please check the usages:\n"),
                             fd);
             cmdHelp(fd);
             return;
@@ -911,26 +925,6 @@ bool Enumerator::init(std::shared_ptr<IEvsEnumerator>& hwEnumerator, bool enable
         LOG(WARNING) << "Failed to register a device status callback";
     }
 
-    // Get a list of available displays and identify the internal display
-    if (!hwEnumerator->getDisplayIdList(&mDisplayPorts).isOk()) {
-        LOG(WARNING)
-                << "Failed to get a list of available displays. EVS Display may not work properly "
-                   "if an active EVS HAL service implements HIDL v1.1 or AIDL EVS interface.";
-    }
-
-    const size_t numDisplays = mDisplayPorts.size();
-    mDisplayPorts.erase(std::remove_if(mDisplayPorts.begin(), mDisplayPorts.end(),
-                                       [](const auto id) { return id == kExclusiveDisplayId; }),
-                        mDisplayPorts.end());
-    if (numDisplays != mDisplayPorts.size()) {
-        LOG(WARNING)
-                << kExclusiveDisplayId
-                << " is reserved for the special purpose so will not be available for EVS service.";
-    }
-
-    // The first element is the internal display if a returned list is not
-    // empty.
-    mInternalDisplayPort = mDisplayPorts.empty() ? kDisplayIdUnavailable : mDisplayPorts.front();
     mDisplayOwnedExclusively = false;
     mHwEnumerator = hwEnumerator;
 

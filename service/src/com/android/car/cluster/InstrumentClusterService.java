@@ -67,8 +67,6 @@ import java.lang.ref.WeakReference;
 
 /**
  * Service responsible for interaction with car's instrument cluster.
- *
- * @hide
  */
 @SystemApi
 public class InstrumentClusterService implements CarServiceBase, KeyEventListener,

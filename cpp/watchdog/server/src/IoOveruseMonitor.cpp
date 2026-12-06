@@ -40,7 +40,7 @@ void onBinderDied(void* cookie) {
 }  // namespace
 
 IoOveruseMonitor::IoOveruseMonitor(
-        const android::sp<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
+        const std::shared_ptr<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
         const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver) :
       IoOveruseMonitorBase(watchdogServiceHelperBase, packageInfoResolver,
                            // In carwatchdogd on Automotive, the IoServiceManager

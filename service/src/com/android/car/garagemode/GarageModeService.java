@@ -20,13 +20,20 @@ import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DU
 
 import android.content.Context;
 import android.os.HandlerThread;
+import android.os.Looper;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.car.CarServiceBase;
 import com.android.car.CarServiceUtils;
 import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
 import com.android.car.internal.util.IndentingPrintWriter;
+import android.car.builtin.util.Slogf;
+
+import com.android.car.CarLog;
 import com.android.internal.annotations.VisibleForTesting;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Main service container for car Garage Mode.
@@ -34,10 +41,12 @@ import com.android.internal.annotations.VisibleForTesting;
  */
 public class GarageModeService implements CarServiceBase {
 
+    private static final String TAG = CarLog.tagFor(GarageModeService.class);
     private static final String HANDLER_THREAD_NAME = "GarageModeService";
+    private static final long HANDLER_TASK_WAIT_TIMEOUT_MS = 5000;
 
     private final GarageModeController mController;
-    private final HandlerThread mHandlerThread = CarServiceUtils.getHandlerThread(
+    private final HandlerThread mHandlerThread = CarServiceUtils.acquireHandlerThread(
             HANDLER_THREAD_NAME);
 
     public GarageModeService(Context context) {
@@ -48,6 +57,11 @@ public class GarageModeService implements CarServiceBase {
     protected GarageModeService(Context context, GarageModeController controller) {
         mController = (controller != null ? controller
                 : new GarageModeController(context, mHandlerThread.getLooper()));
+    }
+
+    @VisibleForTesting
+    HandlerThread handlerThread() {
+        return mHandlerThread;
     }
 
     @Override
@@ -106,9 +120,58 @@ public class GarageModeService implements CarServiceBase {
     }
 
     /**
-     * Stops and resets the GarageMode. Used by {@link com.android.car.ICarImpl}.
+     * Forces GarageMode to start and waits for the initiation task to be processed on the handler
+     * thread. This ensures {@link #isGarageModeActive()} returns the updated state.
+     *
+     * @throws IllegalStateException if called from the handler thread.
+     */
+    public void forceStartGarageModeSync() {
+        runAndWaitForHandlerTask(
+                () -> mController.initiateGarageMode(null),
+                "forceStartGarageModeSync",
+                "start");
+    }
+
+    /**
+     * Stops and resets the GarageMode.
      */
     public void stopAndResetGarageMode() {
         mController.resetGarageMode(null);
+    }
+
+    /**
+     * Stops and resets the GarageMode and waits for the reset task to be processed on the handler
+     * thread. This ensures {@link #isGarageModeActive()} returns the updated state.
+     *
+     * @throws IllegalStateException if called from the handler thread.
+     */
+    public void stopAndResetGarageModeSync() {
+        runAndWaitForHandlerTask(
+                () -> mController.resetGarageMode(null),
+                "stopAndResetGarageModeSync",
+                "reset");
+    }
+
+    private void runAndWaitForHandlerTask(
+        Runnable submitTask, String callee, String operationName) {
+        if (Looper.myLooper() == mController.getHandler().getLooper()) {
+            throw new IllegalStateException(
+                    "Cannot call " + callee + " from the handler thread");
+        }
+
+        submitTask.run();
+
+        CountDownLatch latch = new CountDownLatch(1);
+        mController.getHandler().post(latch::countDown);
+        try {
+            if (!latch.await(HANDLER_TASK_WAIT_TIMEOUT_MS, TimeUnit.MILLISECONDS)) {
+                Slogf.w(TAG,
+                        "Timed out waiting for GarageMode %s task to complete after %d ms",
+                        operationName,
+                        HANDLER_TASK_WAIT_TIMEOUT_MS);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt(); // Restore interruption status.
+        }
     }
 }

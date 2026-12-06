@@ -16,9 +16,6 @@
 
 /**
  * Exclude from API surfaces
- *
- * @hide
- * TODO(b/146466118): remove this javadoc tag
  */
 @android.annotation.Hide
 package com.android.car.internal;

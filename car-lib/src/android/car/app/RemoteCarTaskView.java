@@ -16,6 +16,7 @@
 
 package android.car.app;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -46,8 +47,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * in a process that has registered a TaskOrganizer with the system server.
  * Usually this process is the Car System UI.
  *
- * @hide
+ * @deprecated Use <a href="https://source.android.com/docs/automotive/scalableui">Scalable UI</a> instead.
  */
+@Deprecated
+@Hide
 public abstract class RemoteCarTaskView extends SurfaceView {
     private static final String TAG = RemoteCarTaskView.class.getSimpleName();
 
@@ -79,9 +82,8 @@ public abstract class RemoteCarTaskView extends SurfaceView {
 
     /**
      * Sets the visibility of the embedded task.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_REGISTER_CAR_SYSTEM_UI_PROXY)
     @MainThread
     public void setTaskVisibility(boolean visibility) {
@@ -94,9 +96,8 @@ public abstract class RemoteCarTaskView extends SurfaceView {
 
     /**
      * Reorders the embedded task.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_REGISTER_CAR_SYSTEM_UI_PROXY)
     @MainThread
     public void reorderTask(boolean onTop) {
@@ -126,9 +127,8 @@ public abstract class RemoteCarTaskView extends SurfaceView {
      * Sets the bounds of the window for the underlying Task.
      *
      * @param bounds the new bounds in screen coordinates.
-     *
-     * @hide
      */
+    @Hide
     public void setWindowBounds(Rect bounds) {
         try {
             mICarTaskViewHost.setWindowBounds(bounds);
@@ -176,9 +176,8 @@ public abstract class RemoteCarTaskView extends SurfaceView {
 
     /**
      * @return true, if the task view is released.
-     *
-     * @hide
      */
+    @Hide
     @MainThread
     public boolean isReleased() {
         return mReleased.get();

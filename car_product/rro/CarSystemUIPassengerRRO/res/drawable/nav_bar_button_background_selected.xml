@@ -29,7 +29,7 @@
         android:scaleY="0.5">
         <path
             android:name="v"
-            android:fillColor="@color/car_primary"
+            android:fillColor="?attr/oemColorPrimary"
             android:fillAlpha="1"
             android:fillType="nonZero"
             android:pathData="M48 -16 C48,-16 48,16 48,16 C48,33.67 33.67,48 16,48 C16,48 -16,48 -16,48 C-33.67,48 -48,33.67 -48,16 C-48,16 -48,-16 -48,-16 C-48,-33.67 -33.67,-48 -16,-48 C-16,-48 16,-48 16,-48 C33.67,-48 48,-33.67 48,-16c " />

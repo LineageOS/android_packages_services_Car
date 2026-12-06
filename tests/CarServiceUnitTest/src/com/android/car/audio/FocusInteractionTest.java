@@ -291,16 +291,14 @@ public final class FocusInteractionTest extends AbstractExpectableTestCase {
     }
 
     @Test
-    public void evaluateRequest_forUndefinedUsage_throws() {
-        FocusEntry focusEntry = newMockFocusEntryWithUsage(USAGE_ASSISTANCE_NAVIGATION_GUIDANCE);
+    public void evaluateRequest_forUndefinedUsage_returnsFailed() {
+        FocusEntry focusEntry = newMockFocusEntryWithUsage(USAGE_MEDIA);
 
-        IllegalArgumentException thrown = assertThrows(IllegalArgumentException.class,
-                () -> mFocusInteraction.evaluateRequest(UNDEFINED_USAGE_VALUE, focusEntry,
-                        /* allowDucking= */ false, /* allowsDelayedFocus= */ false,
-                        mLosers));
+        int result = mFocusInteraction.evaluateRequest(UNDEFINED_USAGE_VALUE, focusEntry,
+                /* allowDucking= */ false, /* allowsDelayedFocus= */ false, mLosers);
 
-        expectWithMessage("Invalid usage exception").that(thrown).hasMessageThat()
-                .contains("usage");
+        expectWithMessage("Focus interaction result for undefined usage").that(result)
+                .isEqualTo(AudioManager.AUDIOFOCUS_REQUEST_FAILED);
     }
 
     @Test
@@ -378,12 +376,8 @@ public final class FocusInteractionTest extends AbstractExpectableTestCase {
 
     private static AudioAttributes getAudioAttributeFromUsage(int usage,
             boolean receivesDuckingEvents) {
-        AudioAttributes.Builder builder = new AudioAttributes.Builder();
-        if (AudioAttributes.isSystemUsage(usage)) {
-            builder.setSystemUsage(usage);
-        } else {
-            builder.setUsage(usage);
-        }
+        AudioAttributes baseAttributes = CarAudioContext.getAudioAttributeFromUsage(usage);
+        AudioAttributes.Builder builder = new AudioAttributes.Builder(baseAttributes);
         Bundle bundle = new Bundle();
         bundle.putBoolean(CarAudioManager.AUDIOFOCUS_EXTRA_RECEIVE_DUCKING_EVENTS,
                 receivesDuckingEvents);

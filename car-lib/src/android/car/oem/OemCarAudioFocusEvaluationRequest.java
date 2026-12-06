@@ -19,6 +19,7 @@ package android.car.oem;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -37,8 +38,6 @@ import java.util.Objects;
 
 /**
  * Class to encapsulate the audio focus evaluation to the OEM audio service
- *
- * @hide
  */
 @SystemApi
 public final class OemCarAudioFocusEvaluationRequest implements Parcelable {
@@ -50,9 +49,7 @@ public final class OemCarAudioFocusEvaluationRequest implements Parcelable {
     private final int mAudioZoneId;
     private final CarAudioFeaturesInfo mCarAudioFeaturesInfo;
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public OemCarAudioFocusEvaluationRequest(Parcel in) {
         byte flg = in.readByte();
@@ -184,9 +181,7 @@ public final class OemCarAudioFocusEvaluationRequest implements Parcelable {
                 mAudioZoneId, mCarAudioFeaturesInfo);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public OemCarAudioFocusEvaluationRequest(
             @Nullable AudioFocusEntry audioFocusEntry,

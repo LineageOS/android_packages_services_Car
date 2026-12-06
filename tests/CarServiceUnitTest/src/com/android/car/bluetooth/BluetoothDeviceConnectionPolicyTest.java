@@ -16,6 +16,8 @@
 
 package com.android.car.bluetooth;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -48,7 +50,6 @@ import com.android.car.CarLocalServices;
 import com.android.car.CarPropertyService;
 
 import org.junit.After;
-import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
@@ -145,7 +146,7 @@ public class BluetoothDeviceConnectionPolicyTest extends AbstractExtendedMockito
 
         mPolicy = BluetoothDeviceConnectionPolicy.create(mMockContext, USER_ID,
                 mMockBluetoothService);
-        Assert.assertTrue(mPolicy != null);
+        assertThat(mPolicy).isNotNull();
 
         // Get the seat occupancy listener
         when(mMockCarPropertyService.registerListenerSafe(anyInt(), anyFloat(),
@@ -218,7 +219,7 @@ public class BluetoothDeviceConnectionPolicyTest extends AbstractExtendedMockito
     }
 
     private void sendAdapterStateChanged(int newState) {
-        Assert.assertTrue(mMockContext != null);
+        assertThat(mMockContext).isNotNull();
         Intent intent = new Intent(BluetoothAdapter.ACTION_STATE_CHANGED);
         intent.putExtra(BluetoothAdapter.EXTRA_STATE, newState);
         mMockContext.sendBroadcast(intent);
@@ -457,7 +458,7 @@ public class BluetoothDeviceConnectionPolicyTest extends AbstractExtendedMockito
 
         BluetoothDeviceConnectionPolicy policyUnderTest = BluetoothDeviceConnectionPolicy.create(
                 mMockContext, USER_ID, mMockBluetoothService);
-        Assert.assertTrue(policyUnderTest != null);
+        assertThat(policyUnderTest).isNotNull();
     }
 
     /**
@@ -480,6 +481,6 @@ public class BluetoothDeviceConnectionPolicyTest extends AbstractExtendedMockito
         BluetoothDeviceConnectionPolicy.CarServicesHelper helperUnderTest =
                 mPolicy.new CarServicesHelper();
 
-        Assert.assertFalse(helperUnderTest.isParked());
+        assertThat(helperUnderTest.isParked()).isFalse();
     }
 }

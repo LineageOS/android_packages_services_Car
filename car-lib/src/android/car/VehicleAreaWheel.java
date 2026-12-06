@@ -15,6 +15,7 @@
  */
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.car.hardware.CarPropertyConfig;
 
@@ -48,7 +49,7 @@ public final class VehicleAreaWheel {
     /** Constant for right rear wheel.*/
     public static final int WHEEL_RIGHT_REAR = 0x08;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"WHEEL_"}, value = {
             WHEEL_UNKNOWN,
             WHEEL_LEFT_FRONT,

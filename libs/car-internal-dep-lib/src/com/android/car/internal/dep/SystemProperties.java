@@ -16,13 +16,13 @@
 
 package com.android.car.internal.dep;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * A wrapper for {@link android.os.SystemProperties}.
- *
- * @hide
  */
+@Hide
 public final class SystemProperties {
 
     private SystemProperties() {

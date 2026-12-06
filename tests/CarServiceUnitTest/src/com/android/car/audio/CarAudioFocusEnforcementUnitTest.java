@@ -901,6 +901,69 @@ public class CarAudioFocusEnforcementUnitTest {
                 .isEqualTo(0.0f);
     }
 
+    @Test
+    public void onAudioPlaybackChange_withPlayerIdRecycling_silencesNewPlayer() {
+        mCarAudioFocusEnforcement.setEnforceableAttributes(List.of(MEDIA_ATTRIBUTES));
+
+        // 1. Create first player with ID 42 and active playback
+        AudioPlaybackConfiguration config1 =
+                createMockPlaybackConfig(MEDIA_ATTRIBUTES, TEST_UID, 42);
+        mCarAudioFocusEnforcement.onAudioPlaybackChange(createActivePlaybackConfigsMap(config1));
+
+        // Verify it was silenced (first time)
+        ArgumentCaptor<Float> volumeCaptor1 = captureVolumeChanged(config1, 1);
+        assertWithMessage("First player volume (silenced)").that(volumeCaptor1.getValue())
+                .isEqualTo(0.0f);
+
+        // 2. Simulate player release by sending empty playbacks list
+        mCarAudioFocusEnforcement.onAudioPlaybackChange(createActivePlaybackConfigsMap());
+
+        // 3. Create second player reusing the same ID 42
+        AudioPlaybackConfiguration config2 =
+                createMockPlaybackConfig(MEDIA_ATTRIBUTES, TEST_UID, 42);
+        mCarAudioFocusEnforcement.onAudioPlaybackChange(createActivePlaybackConfigsMap(config2));
+
+        // Verify the second player was ALSO silenced
+        // If the service does not lose state for released players, this will fail because the
+        // service thinks ID 42 is already silenced and won't call setVolume(0.0f) on the new player
+        // proxy.
+        ArgumentCaptor<Float> volumeCaptor2 = captureVolumeChanged(config2, 1);
+        assertWithMessage("Second player volume (silenced after recycling)")
+                .that(volumeCaptor2.getValue()).isEqualTo(0.0f);
+    }
+
+    @Test
+    public void onAudioPlaybackChange_withPlayerIdRecyclingAfterCrash_silencesNewPlayer() {
+        mCarAudioFocusEnforcement.setEnforceableAttributes(List.of(MEDIA_ATTRIBUTES));
+
+        // 1. Create first player with ID 42 and active playback
+        AudioPlaybackConfiguration config1 =
+                createMockPlaybackConfig(MEDIA_ATTRIBUTES, TEST_UID, 42);
+        mCarAudioFocusEnforcement.onAudioPlaybackChange(createActivePlaybackConfigsMap(config1));
+
+        // Verify it was silenced (first time)
+        ArgumentCaptor<Float> volumeCaptor1 = captureVolumeChanged(config1, 1);
+        assertWithMessage("First player volume (silenced)").that(volumeCaptor1.getValue())
+                .isEqualTo(0.0f);
+
+        // 2. Simulate audioserver crash by calling release() directly.
+        // This should clear the internal silenced player IDs set.
+        mCarAudioFocusEnforcement.release();
+
+        // 3. Create second player reusing the same ID 42 (simulating recycling after crash restart)
+        // Note: We do NOT simulate a clean release in between.
+        AudioPlaybackConfiguration config2 =
+                createMockPlaybackConfig(MEDIA_ATTRIBUTES, TEST_UID, 42);
+        mCarAudioFocusEnforcement.onAudioPlaybackChange(createActivePlaybackConfigsMap(config2));
+
+        // Verify the second player was ALSO silenced
+        // If release() did not clear its silenced player IDs set, this will fail because ID 42 is
+        // still in the set.
+        ArgumentCaptor<Float> volumeCaptor2 = captureVolumeChanged(config2, 1);
+        assertWithMessage("Second player volume (silenced after crash recycling)")
+                .that(volumeCaptor2.getValue()).isEqualTo(0.0f);
+    }
+
     private static ArgumentCaptor<Float> captureVolumeChanged(
             AudioPlaybackConfiguration mediaConfig, int count) {
         ArgumentCaptor<Float> volumeCaptor = ArgumentCaptor.forClass(Float.class);
@@ -911,11 +974,17 @@ public class CarAudioFocusEnforcementUnitTest {
 
     private static AudioPlaybackConfiguration createMockPlaybackConfig(
             AudioAttributes attributes, int uid) {
+        return createMockPlaybackConfig(attributes, uid, 0);
+    }
+
+    private static AudioPlaybackConfiguration createMockPlaybackConfig(
+            AudioAttributes attributes, int uid, int piid) {
         PlayerProxy playerProxy = mock(PlayerProxy.class);
         AudioPlaybackConfiguration config = mock(AudioPlaybackConfiguration.class);
         when(config.getAudioAttributes()).thenReturn(attributes);
         when(config.getClientUid()).thenReturn(uid);
         when(config.getPlayerProxy()).thenReturn(playerProxy);
+        when(config.getPlayerInterfaceId()).thenReturn(piid);
         return config;
     }
 

@@ -15,6 +15,7 @@
  */
 package android.car.oem;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.io.PrintWriter;
@@ -23,9 +24,8 @@ import java.io.PrintWriter;
  * This code will be running as part of the OEM Service. This implements
  * {@code IOemCarAudioVolumeService} as hidden class. It is exposed as IBinder from {@link
  * OemCarService#getOemAudioVolumeService()}
- *
- * @hide
  */
+@Hide
 final class OemCarAudioVolumeServiceImpl extends IOemCarAudioVolumeService.Stub
         implements OemCarServiceComponent {
 

@@ -22,8 +22,6 @@ import android.os.Handler;
 
 /**
  * Helper for {@link android.os.Handler}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class HandlerHelper {

@@ -16,6 +16,7 @@
 
 package android.car.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -29,8 +30,9 @@ import android.view.SurfaceControl;
 /**
  * This is a blueprint to implement the host part of {@link CarTaskViewClient}.
  *
- * @hide
+ * @deprecated Use <a href="https://source.android.com/docs/automotive/scalableui">Scalable UI</a> instead.
  */
+@Deprecated
 @SystemApi
 public interface CarTaskViewHost {
     /** Releases the resources held by this task view's host side. */
@@ -46,16 +48,14 @@ public interface CarTaskViewHost {
 
     /**
      * Creates the root task, which will be embedded inside this task view.
-     *
-     * @hide
      */
+    @Hide
     void createRootTask(int displayId);
 
     /**
      * Creates the launch root task, which will be embedded inside this task view.
-     *
-     * @hide
      */
+    @Hide
     void createLaunchRootTask(int displayId, boolean embedHomeTask,
             boolean embedRecentsTask, boolean embedAssistantTask);
 
@@ -81,17 +81,15 @@ public interface CarTaskViewHost {
 
     /**
      * Sets the visibility of the embedded task.
-     *
-     * @hide
      */
+    @Hide
     void setTaskVisibility(boolean visibility);
 
     /**
      * Reorders the embedded task to top when {@code onTop} is {@code true} and to bottom when
      * its {@code false}.
-     *
-     * @hide
      */
+    @Hide
     void reorderTask(boolean onTop);
     /**
      * Adds the given {@code insets} on the Task.

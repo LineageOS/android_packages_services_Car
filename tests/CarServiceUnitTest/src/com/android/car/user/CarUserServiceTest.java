@@ -16,8 +16,6 @@
 
 package com.android.car.user;
 
-import static android.car.feature.Flags.FLAG_RROS_PER_OCCUPANT_ZONE;
-import static android.car.feature.Flags.FLAG_SUPPORTS_SECURE_PASSENGER_USERS;
 import static android.car.test.mocks.AndroidMockitoHelper.mockAmStartUserInBackground;
 import static android.car.test.mocks.AndroidMockitoHelper.mockAmStartUserInBackgroundVisibleOnDisplay;
 import static android.car.test.mocks.AndroidMockitoHelper.mockAmSwitchUser;
@@ -51,6 +49,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
@@ -78,6 +77,7 @@ import android.car.builtin.os.StorageManagerHelper;
 import android.car.builtin.os.UserManagerHelper;
 import android.car.builtin.widget.LockPatternHelper;
 import android.car.drivingstate.ICarUxRestrictionsChangeListener;
+import android.car.feature.Flags;
 import android.car.settings.CarSettings;
 import android.car.test.mocks.BlockingAnswer;
 import android.car.test.mocks.MockSettings;
@@ -107,11 +107,13 @@ import android.hardware.automotive.vehicle.InitialUserInfoResponseAction;
 import android.hardware.automotive.vehicle.SwitchUserResponse;
 import android.hardware.automotive.vehicle.SwitchUserStatus;
 import android.os.Binder;
+import android.os.NewUserRequest;
 import android.os.NewUserResponse;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
@@ -549,7 +551,6 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_RROS_PER_OCCUPANT_ZONE})
     public void testOnOccupantZoneAssignment_enablesRROs() throws Exception {
         // Arrange.
         doReturn(mMockedOverlayManager).when(mMockContext).getSystemService(OverlayManager.class);
@@ -591,7 +592,6 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_RROS_PER_OCCUPANT_ZONE})
     public void testOnOccupantZoneUnassignment_disablesRROs() throws Exception {
         // Arrange.
         doReturn(mMockedOverlayManager).when(mMockContext).getSystemService(OverlayManager.class);
@@ -623,7 +623,6 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_RROS_PER_OCCUPANT_ZONE})
     public void testOnUserSwitch_togglesRROsForDriver() throws Exception {
         // Arrange.
         doReturn(true).when(mCarOccupantZoneService).hasDriverZone();
@@ -670,6 +669,28 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
 
         verify(mPackageManager, never()).setComponentEnabledSetting(eq(homeComponent), anyInt(),
                 anyInt());
+
+        service.destroy();
+    }
+
+    @Test
+    public void testOnUserVisible_isUsingAutoTaskStackWindowingFalse_stubHome_disabled()
+            throws Exception {
+        ComponentName stubHomeComponent = new ComponentName("com.android.car.stub.launcher",
+                "com.android.car.stub.launcher.StubHome");
+        mockUmIsVisibleBackgroundUsersSupported(mMockedUserManager, true);
+        mockCarServiceHelperGetMainDisplayAssignedToUser(TEST_USER_ID, TEST_DISPLAY_ID);
+        mockCurrentUser(UserHandle.of(TEST_USER_ID));
+        CarUserService service = new TestCarUserServiceBuilder()
+                .setIsUsingAutoTaskStackWindowing(false)
+                .setStubHomeComponent(stubHomeComponent.flattenToString())
+                .build();
+
+        service.onUserLifecycleEvent(CarUserManager.USER_LIFECYCLE_EVENT_TYPE_VISIBLE,
+                /* fromUserId= */ 0, TEST_USER_ID);
+
+        verify(mPackageManager).setComponentEnabledSetting(eq(stubHomeComponent),
+                eq(COMPONENT_ENABLED_STATE_DISABLED), anyInt());
 
         service.destroy();
     }
@@ -987,6 +1008,110 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
         assertThat(mCarUserService.stopBackgroundUserInGagageMode(user2)).isTrue();
         assertThat(mCarUserService.getBackgroundUsersToRestart()).containsExactly(user2, user3);
         assertThat(mCarUserService.getBackgroundUsersToRestart()).containsExactly(user2, user3);
+    }
+
+    @Test
+    public void testStartAllBackgroundUsersInGarageMode_highLoadRaceCondition() throws Exception {
+        int currentUser = TEST_USER_ID;
+        int bgUser = TEST_USER_ID + 1;
+
+        // 1. Setup: Make bgUser a background user to restart
+        mockGetCurrentUser(bgUser);
+        sendUserUnlockedEvent(UserHandle.USER_SYSTEM);
+        sendUserUnlockedEvent(bgUser);
+
+        mockGetCurrentUser(currentUser);
+        sendUserUnlockedEvent(currentUser);
+
+        assertThat(mCarUserService.getBackgroundUsersToRestart())
+                .containsExactly(bgUser, currentUser);
+
+        // 2. Mock high load scenario where start is delayed
+        mockAmStartUserInBackground(bgUser, true);
+        mockAmStartUserInBackground(currentUser, false);
+        when(mMockedUserManager.isUserUnlockingOrUnlocked(any())).thenReturn(false);
+        when(mMockedUserManager.isUserRunning(any())).thenReturn(false);
+        // Static mock for unlockUser
+        doReturn(false).when(() -> ActivityManagerHelper.unlockUser(anyInt()));
+
+        // 3. Call startAllBackgroundUsersInGarageMode
+        ArrayList<Integer> startedUsers =
+                mCarUserService.startAllBackgroundUsersInGarageMode();
+
+        // 4. Assert: the user should still be tracked if startUserInBackground returned true
+        assertThat(startedUsers).containsExactly(bgUser);
+    }
+
+    @Test
+    public void testStartAllBackgroundUsersInGarageMode_doesNotStartStoppedUsers()
+            throws Exception {
+        int user1 = TEST_USER_ID;
+        int user2 = TEST_USER_ID + 1;
+
+        expectRegularUserExists(mMockedUserHandleHelper, user1);
+        expectRegularUserExists(mMockedUserHandleHelper, user2);
+
+        // 1. User 1 is foreground and unlocks
+        mockGetCurrentUser(user1);
+        sendUserUnlockedEvent(UserHandle.USER_SYSTEM);
+        sendUserUnlockedEvent(user1);
+
+        // 2. Switch to User 2 (User 2 is now foreground and unlocks)
+        mockGetCurrentUser(user2);
+        sendUserUnlockedEvent(user2);
+
+        // Simulate UserController stopping User 1 on switch
+        // (stop_bg_users_on_switch = true in production)
+        sendUserStoppedEvent(user1);
+
+        // After fix: user1 is removed from mBackgroundUsersToRestart when stopped
+        assertThat(mCarUserService.getBackgroundUsersToRestart()).containsExactly(user2);
+
+        // 3. Mock startUserInBackground for user1 when Garage Mode runs
+        doReturn(true).when(() -> ActivityManagerHelper.startUserInBackground(user1));
+        doReturn(true).when(() -> ActivityManagerHelper.unlockUser(user1));
+
+        // 4. Run Garage Mode background user restart while user2 is foreground
+        ArrayList<Integer> startedUsers = mCarUserService.startAllBackgroundUsersInGarageMode();
+
+        // Expected behavior after fix: user1 should NOT be restarted in background
+        // because it was stopped on switch
+        assertThat(startedUsers).isEmpty();
+    }
+
+    @Test
+    public void testStartAllBackgroundUsersInGarageMode_doesNotStartStoppingUsers()
+            throws Exception {
+        int user1 = TEST_USER_ID;
+        int user2 = TEST_USER_ID + 1;
+
+        expectRegularUserExists(mMockedUserHandleHelper, user1);
+        expectRegularUserExists(mMockedUserHandleHelper, user2);
+
+        // 1. User 1 is foreground and unlocks
+        mockGetCurrentUser(user1);
+        sendUserUnlockedEvent(UserHandle.USER_SYSTEM);
+        sendUserUnlockedEvent(user1);
+
+        // 2. Switch to User 2 (User 2 is now foreground and unlocks)
+        mockGetCurrentUser(user2);
+        sendUserUnlockedEvent(user2);
+
+        // Simulate UserController stopping User 1 on switch in STOPPING phase
+        sendUserStoppingEvent(user1);
+
+        // After fix: user1 is removed from mBackgroundUsersToRestart when stopping
+        assertThat(mCarUserService.getBackgroundUsersToRestart()).containsExactly(user2);
+
+        // 3. Mock startUserInBackground for user1 when Garage Mode runs
+        doReturn(true).when(() -> ActivityManagerHelper.startUserInBackground(user1));
+        doReturn(true).when(() -> ActivityManagerHelper.unlockUser(user1));
+
+        // 4. Run Garage Mode background user restart while user2 is foreground
+        ArrayList<Integer> startedUsers = mCarUserService.startAllBackgroundUsersInGarageMode();
+
+        // Expected behavior after fix: user1 should NOT be restarted in background
+        assertThat(startedUsers).isEmpty();
     }
 
     @Test
@@ -1385,6 +1510,48 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
 
         assertUserSwitchResult(getUserSwitchResult(),
                 UserSwitchResult.STATUS_INVALID_REQUEST);
+        verifyNoLogoutUser();
+    }
+
+    @Test
+    public void testSwitchUser_targetUserDeletedAsynchronously() throws Exception {
+        int targetUserId = 15;
+        UserHandle targetUser = UserHandle.of(targetUserId);
+
+        // Mock getExistingUserHandle to return targetUser first (initial switchUser check)
+        // and then null (createUserSwitchRequest on handler thread and subsequent calls).
+        when(mMockedUserHandleHelper.getExistingUserHandle(targetUserId))
+                .thenReturn(targetUser)
+                .thenReturn(null);
+
+        mockExistingUsersAndCurrentUser(mAdminUser);
+        mockUmGetUserSwitchability(mMockedUserManager, UserManager.SWITCHABILITY_STATUS_OK);
+
+        // Mock HAL switch user to respond success. We bypass mockHalSwitch because
+        // targetUser flags will be 0 (since user was deleted before createUserSwitchRequest).
+        int requestId = 42;
+        mSwitchUserResponse.status = SwitchUserStatus.SUCCESS;
+        mSwitchUserResponse.requestId = requestId;
+
+        doAnswer((invocation) -> {
+            HalCallback<SwitchUserResponse> callback = invocation.getArgument(2);
+            callback.onResponse(HalCallback.STATUS_OK, mSwitchUserResponse);
+            return null;
+        }).when(mUserHal).switchUser(
+                isSwitchUserRequest(0, mAdminUserId, targetUserId),
+                eq(ASYNC_CALL_TIMEOUT_MS),
+                any()
+        );
+
+        // Trigger switchUser
+        switchUser(targetUserId, ASYNC_CALL_TIMEOUT_MS, mUserSwitchResultCallbackImpl);
+
+        // Assert result is STATUS_ANDROID_FAILURE (ActivityManager returned false by default)
+        assertUserSwitchResult(getUserSwitchResult(),
+                UserSwitchResult.STATUS_ANDROID_FAILURE);
+
+        // Verify HAL was notified that the switch failed on Android
+        assertPostSwitch(requestId, mAdminUserId, targetUserId);
         verifyNoLogoutUser();
     }
 
@@ -2280,6 +2447,8 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
     }
 
     @Test
+    // Test that creating a standard secondary user does NOT remove app install/uninstall
+    // restrictions.
     public void testCreateUser_success() throws Exception {
         mockExistingUsersAndCurrentUser(mAdminUser);
         int userId = 300;
@@ -2314,13 +2483,26 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
         verify(mMockedUserManager, never()).createGuest(any(Context.class));
         verifyNoUserRemoved();
         assertNoHalUserRemoval();
+
+        ExtendedMockito.verify(
+                () -> UserManagerHelper.setUserRestriction(any(), anyString(), anyBoolean(), any()),
+                never());
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_MANAGE_SLIM_PROFILE,
+            android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS})
+    // Test that creating a non-ephemeral guest user (which behaves as a slim profile)
+    // successfully removes app install/uninstall restrictions.
     public void testCreateUser_guest_success() throws Exception {
         mockExistingUsersAndCurrentUser(mAdminUser);
         int userId = mGuestUserId;
         mockUmCreateGuest(mMockedUserManager, "guest", userId);
+        // We override the mock to be non-ephemeral here because this test case calls the internal
+        // createUser API with flags = 0 (requesting a non-ephemeral guest) and expects VHAL flags
+        // to contain only USER_FLAG_GUEST (2). This overrides the global default setup in
+        // BaseCarUserServiceTestCase which mocks guest users as ephemeral.
+        expectGuestUserExists(mMockedUserHandleHelper, userId, /* isEphemeral= */ false);
         ArgumentCaptor<CreateUserRequest> requestCaptor =
                 mockHalCreateUser(HalCallback.STATUS_OK, CreateUserStatus.SUCCESS);
 
@@ -2348,6 +2530,13 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
         verify(mMockedUserManager, never()).createUser(anyString(), anyString(), anyInt());
         verifyNoUserRemoved();
         assertNoHalUserRemoval();
+
+        ExtendedMockito.verify(() -> UserManagerHelper.setUserRestriction(
+                eq(mMockedUserManager), eq(UserManager.DISALLOW_INSTALL_APPS),
+                eq(false), eq(newUser)));
+        ExtendedMockito.verify(() -> UserManagerHelper.setUserRestriction(
+                eq(mMockedUserManager), eq(UserManager.DISALLOW_UNINSTALL_APPS),
+                eq(false), eq(newUser)));
     }
 
     @Test
@@ -2415,17 +2604,373 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
     }
 
     @Test
-    public void testCreateUser_guest_failsWithNonZeroFlags() throws Exception {
+    public void testCreateUser_guest_success_defaultEphemeralWhenRroEnabled() throws Exception {
+        mockExistingUsersAndCurrentUser(mAdminUser);
+        int userId = mGuestUserId;
+        UserHandle expectedUser = expectGuestUserExists(mMockedUserHandleHelper, userId,
+                /* isEphemeral= */ true);
+        mockUmCreateUser(mMockedUserManager, "guest", UserManager.USER_TYPE_FULL_GUEST,
+                UserManagerHelper.FLAG_EPHEMERAL, expectedUser);
+        ArgumentCaptor<CreateUserRequest> requestCaptor =
+                mockHalCreateUser(HalCallback.STATUS_OK, CreateUserStatus.SUCCESS);
+
+        mCarUserService.createUser(new android.car.user.UserCreationRequest.Builder()
+                .setName("guest").setGuest().build(),
+                ASYNC_CALL_TIMEOUT_MS, mUserCreationResultCallback);
+        waitForHandlerThreadToFinish();
+
+        // Assert request
+        CreateUserRequest request = requestCaptor.getValue();
+        Log.d(TAG, "createUser() request: " + request);
+        assertThat(request.newUserName).isEqualTo("guest");
+        assertThat(request.newUserInfo.userId).isEqualTo(userId);
+        assertThat(request.newUserInfo.flags).isEqualTo(
+                android.hardware.automotive.vehicle.UserInfo.USER_FLAG_GUEST
+                        | android.hardware.automotive.vehicle.UserInfo.USER_FLAG_EPHEMERAL);
+        assertDefaultUsersInfo(request.usersInfo, mAdminUser);
+
+        UserCreationResult result = getUserCreationResult();
+        assertThat(result.getStatus()).isEqualTo(UserCreationResult.STATUS_SUCCESSFUL);
+        assertThat(result.getAndroidFailureStatus()).isNull();
+        assertThat(result.getErrorMessage()).isNull();
+        assertThat(result.getInternalErrorMessage()).isNull();
+        UserHandle newUser = result.getUser();
+        assertThat(newUser).isNotNull();
+        assertThat(newUser.getIdentifier()).isEqualTo(userId);
+
+        verify(mMockedUserManager, never()).createUser(anyString(), anyString(), anyInt());
+        verifyNoUserRemoved();
+        assertNoHalUserRemoval();
+    }
+
+    @Test
+    public void testCreateUser_guest_success_nonEphemeralWhenRroDisabled() throws Exception {
+        doReturn(false).when(mMockedResources).getBoolean(
+                com.android.car.R.bool.config_carUserDefaultGuestEphemeral);
+        mockExistingUsersAndCurrentUser(mAdminUser);
+        int userId = mGuestUserId;
+        // Since config_carUserDefaultGuestEphemeral is mocked to false, the newly created guest
+        // will be non-ephemeral. We explicitly mock it to false to match the creation expectations.
+        UserHandle expectedUser = expectGuestUserExists(mMockedUserHandleHelper, userId,
+                /* isEphemeral= */ false);
+        mockUmCreateUser(mMockedUserManager, "guest", UserManager.USER_TYPE_FULL_GUEST,
+                /* flags= */ 0, expectedUser);
+        ArgumentCaptor<CreateUserRequest> requestCaptor =
+                mockHalCreateUser(HalCallback.STATUS_OK, CreateUserStatus.SUCCESS);
+
+        mCarUserService.createUser(new android.car.user.UserCreationRequest.Builder()
+                .setName("guest").setGuest().build(),
+                ASYNC_CALL_TIMEOUT_MS, mUserCreationResultCallback);
+        waitForHandlerThreadToFinish();
+
+        CreateUserRequest request = requestCaptor.getValue();
+        assertThat(request.newUserName).isEqualTo("guest");
+        assertThat(request.newUserInfo.userId).isEqualTo(userId);
+        assertThat(request.newUserInfo.flags).isEqualTo(
+                android.hardware.automotive.vehicle.UserInfo.USER_FLAG_GUEST);
+        assertDefaultUsersInfo(request.usersInfo, mAdminUser);
+
+        UserCreationResult result = getUserCreationResult();
+        assertThat(result.getStatus()).isEqualTo(UserCreationResult.STATUS_SUCCESSFUL);
+        assertThat(result.getAndroidFailureStatus()).isNull();
+        assertThat(result.getErrorMessage()).isNull();
+        assertThat(result.getInternalErrorMessage()).isNull();
+        UserHandle newUser = result.getUser();
+        assertThat(newUser).isNotNull();
+        assertThat(newUser.getIdentifier()).isEqualTo(userId);
+
+        verify(mMockedUserManager, never()).createUser(anyString(), anyString(), anyInt());
+        verifyNoUserRemoved();
+        assertNoHalUserRemoval();
+    }
+
+    @Test
+    public void testCreateUser_guest_failsWithInvalidFlags() throws Exception {
         mockExistingUsersAndCurrentUser(mAdminUser);
 
         String name = "guest";
-        int flags = UserManagerHelper.FLAG_EPHEMERAL;
+        int flags = UserManagerHelper.FLAG_ADMIN;
         createUser(name, UserManager.USER_TYPE_FULL_GUEST, flags, ASYNC_CALL_TIMEOUT_MS,
                 mUserCreationResultCallback, NO_CALLER_RESTRICTIONS);
 
         assertUserCreationInvalidArgumentsFailureWithInternalErrorMessage(
                 mSyncResultCallbackForCreateUser,
                 CarUserService.ERROR_TEMPLATE_INVALID_FLAGS_FOR_GUEST_CREATION, flags, name);
+    }
+
+    @Test
+    // Test that creating a standard ephemeral guest user does NOT remove app install/uninstall
+    // restrictions.
+    public void testCreateUser_guest_successWithEphemeralFlag() throws Exception {
+        mockExistingUsersAndCurrentUser(mAdminUser);
+        int userId = mGuestUserId;
+        UserHandle expectedUser = expectGuestUserExists(mMockedUserHandleHelper, userId,
+                /* isEphemeral= */ true);
+        mockUmCreateUser(mMockedUserManager, "guest", UserManager.USER_TYPE_FULL_GUEST,
+                UserManagerHelper.FLAG_EPHEMERAL, expectedUser);
+        ArgumentCaptor<CreateUserRequest> requestCaptor =
+                mockHalCreateUser(HalCallback.STATUS_OK, CreateUserStatus.SUCCESS);
+
+        createUser("guest", UserManager.USER_TYPE_FULL_GUEST, UserManagerHelper.FLAG_EPHEMERAL,
+                ASYNC_CALL_TIMEOUT_MS, mUserCreationResultCallback, NO_CALLER_RESTRICTIONS);
+
+        // Assert request
+        CreateUserRequest request = requestCaptor.getValue();
+        assertThat(request.newUserName).isEqualTo("guest");
+        assertThat(request.newUserInfo.userId).isEqualTo(userId);
+
+        ExtendedMockito.verify(
+                () -> UserManagerHelper.setUserRestriction(any(), anyString(), anyBoolean(), any()),
+                never());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_MANAGE_SLIM_PROFILE,
+            android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS})
+    // Test that createSlimProfile successfully creates a non-ephemeral guest user (slim profile)
+    // even when the default guest user configuration
+    // (config_carUserDefaultGuestEphemeral) is disabled.
+    // Also verifies that app install/uninstall restrictions are dynamically removed for the
+    // slim profile.
+    public void testCreateSlimProfile_success_whenCarUserDefaultGuestEphemeralDisabled()
+            throws Exception {
+        doReturn(false).when(mMockedResources).getBoolean(
+                com.android.car.R.bool.config_carUserDefaultGuestEphemeral);
+        mockExistingUsersAndCurrentUser(mAdminUser);
+        int userId = mGuestUserId;
+        UserHandle expectedUser = expectGuestUserExists(mMockedUserHandleHelper, userId,
+                /* isEphemeral= */ false);
+        mockUmCreateUser(mMockedUserManager, "slim_guest", UserManager.USER_TYPE_FULL_GUEST,
+                /* flags= */ 0, expectedUser);
+        ArgumentCaptor<CreateUserRequest> requestCaptor =
+                mockHalCreateUser(HalCallback.STATUS_OK, CreateUserStatus.SUCCESS);
+
+        mCarUserService.createSlimProfile("slim_guest", mUserCreationResultCallback);
+        waitForHandlerThreadToFinish();
+
+        CreateUserRequest request = requestCaptor.getValue();
+        assertThat(request.newUserName).isEqualTo("slim_guest");
+        assertThat(request.newUserInfo.userId).isEqualTo(userId);
+        assertThat(request.newUserInfo.flags).isEqualTo(
+                android.hardware.automotive.vehicle.UserInfo.USER_FLAG_GUEST);
+        assertWithMessage("newUserInfo flags should not have USER_FLAG_EPHEMERAL set")
+                .that(request.newUserInfo.flags
+                        & android.hardware.automotive.vehicle.UserInfo.USER_FLAG_EPHEMERAL)
+                .isEqualTo(0);
+
+        ExtendedMockito.verify(() -> UserManagerHelper.setUserRestriction(
+                eq(mMockedUserManager), eq(UserManager.DISALLOW_INSTALL_APPS),
+                eq(false), eq(expectedUser)));
+        ExtendedMockito.verify(() -> UserManagerHelper.setUserRestriction(
+                eq(mMockedUserManager), eq(UserManager.DISALLOW_UNINSTALL_APPS),
+                eq(false), eq(expectedUser)));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_MANAGE_SLIM_PROFILE,
+            android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS})
+    // Test that createSlimProfile successfully creates a non-ephemeral guest user (slim profile)
+    // even when the default guest user configuration
+    // (config_carUserDefaultGuestEphemeral) is enabled.
+    // Also verifies that app install/uninstall restrictions are dynamically removed for the
+    // slim profile.
+    public void testCreateSlimProfile_success_whenCarUserDefaultGuestEphemeralEnabled()
+            throws Exception {
+        doReturn(true).when(mMockedResources).getBoolean(
+                com.android.car.R.bool.config_carUserDefaultGuestEphemeral);
+        mockExistingUsersAndCurrentUser(mAdminUser);
+        int userId = mGuestUserId;
+        UserHandle expectedUser = expectGuestUserExists(mMockedUserHandleHelper, userId,
+                /* isEphemeral= */ false);
+        mockUmCreateUser(mMockedUserManager, "slim_guest", UserManager.USER_TYPE_FULL_GUEST,
+                /* flags= */ 0, expectedUser);
+        ArgumentCaptor<CreateUserRequest> requestCaptor =
+                mockHalCreateUser(HalCallback.STATUS_OK, CreateUserStatus.SUCCESS);
+
+        mCarUserService.createSlimProfile("slim_guest", mUserCreationResultCallback);
+        waitForHandlerThreadToFinish();
+
+        CreateUserRequest request = requestCaptor.getValue();
+        assertThat(request.newUserName).isEqualTo("slim_guest");
+        assertThat(request.newUserInfo.userId).isEqualTo(userId);
+        assertThat(request.newUserInfo.flags).isEqualTo(
+                android.hardware.automotive.vehicle.UserInfo.USER_FLAG_GUEST);
+        assertWithMessage("newUserInfo flags should not have USER_FLAG_EPHEMERAL set")
+                .that(request.newUserInfo.flags
+                        & android.hardware.automotive.vehicle.UserInfo.USER_FLAG_EPHEMERAL)
+                .isEqualTo(0);
+
+        ExtendedMockito.verify(() -> UserManagerHelper.setUserRestriction(
+                eq(mMockedUserManager), eq(UserManager.DISALLOW_INSTALL_APPS),
+                eq(false), eq(expectedUser)));
+        ExtendedMockito.verify(() -> UserManagerHelper.setUserRestriction(
+                eq(mMockedUserManager), eq(UserManager.DISALLOW_UNINSTALL_APPS),
+                eq(false), eq(expectedUser)));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_MANAGE_SLIM_PROFILE)
+    public void testCreateSlimProfile_featureDisabled_throwsException() {
+        assertThrows(UnsupportedOperationException.class, () ->
+                mCarUserService.createSlimProfile("slim_guest", mUserCreationResultCallback));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGE_SLIM_PROFILE)
+    @DisableFlags(android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS)
+    public void testCreateSlimProfile_coreFlagDisabled_throwsException() {
+        assertThrows(UnsupportedOperationException.class, () ->
+                mCarUserService.createSlimProfile("slim_guest", mUserCreationResultCallback));
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_MANAGE_SLIM_PROFILE)
+    public void testIsSlimProfile_featureDisabled_throwsException() {
+        assertThrows(UnsupportedOperationException.class, () ->
+                mCarUserService.isSlimProfile(mGuestUserId));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_MANAGE_SLIM_PROFILE,
+            android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS})
+    public void testIsSlimProfile_returnsTrueForNonEphemeralGuest_withAcceptSharedTokens() {
+        // Mock a non-ephemeral guest user (slim profile)
+        expectGuestUserExists(mMockedUserHandleHelper, mGuestUserId, /* isEphemeral= */ false);
+
+        boolean isSlim = mCarUserService.isSlimProfile(mGuestUserId);
+
+        assertThat(isSlim).isTrue();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_MANAGE_SLIM_PROFILE,
+            android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS})
+    public void testIsSlimProfile_returnsFalseForNonEphemeralGuest_withoutAcceptSharedTokens() {
+        // Mock a non-ephemeral guest user without acceptSharedTokens property
+        expectGuestUserExists(mMockedUserHandleHelper, mGuestUserId, /* isEphemeral= */ false,
+                /* acceptSharedTokens= */ false);
+
+        boolean isSlim = mCarUserService.isSlimProfile(mGuestUserId);
+
+        assertThat(isSlim).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGE_SLIM_PROFILE)
+    @DisableFlags(android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS)
+    public void testIsSlimProfile_returnsFalseForNonEphemeralGuest_whenCoreFlagDisabled() {
+        expectGuestUserExists(mMockedUserHandleHelper, mGuestUserId, /* isEphemeral= */ false);
+
+        boolean isSlim = mCarUserService.isSlimProfile(mGuestUserId);
+
+        assertThat(isSlim).isFalse();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_MANAGE_SLIM_PROFILE,
+            android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS})
+    public void testIsSlimProfile_returnsFalseForEphemeralGuest() {
+        // Mock an ephemeral guest user (standard guest). Even though it has
+        // acceptSharedTokens = true by default, it should not be considered a slim profile
+        // because it is ephemeral.
+        int ephemeralGuestUserId = mGuestUserId + 1;
+        expectGuestUserExists(mMockedUserHandleHelper, ephemeralGuestUserId,
+                /* isEphemeral= */ true);
+
+        boolean isSlim = mCarUserService.isSlimProfile(ephemeralGuestUserId);
+
+        assertThat(isSlim).isFalse();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_MANAGE_SLIM_PROFILE,
+            android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS})
+    public void testIsSlimProfile_returnsFalseForRegularUser() {
+        // Mock a standard non-guest user
+        int regularUserId = 15;
+        expectRegularUserExists(mMockedUserHandleHelper, regularUserId);
+
+        boolean isSlim = mCarUserService.isSlimProfile(regularUserId);
+
+        assertThat(isSlim).isFalse();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_MANAGE_SLIM_PROFILE,
+            android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS})
+    public void testIsSlimProfile_returnsFalse_whenHasAcceptSharedTokensThrowsException() {
+        int userId = 10;
+        UserHandle user = UserHandle.of(userId);
+        expectGuestUserExists(mMockedUserHandleHelper, userId, /* isEphemeral= */ false);
+        when(mMockedUserHandleHelper.hasAcceptSharedTokens(user))
+                .thenThrow(new SecurityException("Test permission denied"));
+
+        boolean isSlim = mCarUserService.isSlimProfile(userId);
+
+        assertThat(isSlim).isFalse();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_MANAGE_SLIM_PROFILE,
+            android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS})
+    public void testIsSlimProfile_throwsSecurityException_whenMissingPermissions() {
+        mockPermissionsForIsSlimProfile(false);
+
+        assertThrows(SecurityException.class, () -> mCarUserService.isSlimProfile(mGuestUserId));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_MANAGE_SLIM_PROFILE,
+            android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS})
+    public void testIsSlimProfile_succeedsWithoutPermissions_whenQueryingOwnUser() {
+        // Deny permissions to caller
+        mockPermissionsForIsSlimProfile(false);
+
+        // Mock calling user ID to match target user ID
+        mockGetCallingUserHandle(mGuestUserId);
+
+        // Mock target guest user exists with acceptSharedTokens = true
+        expectGuestUserExists(mMockedUserHandleHelper, mGuestUserId, /* isEphemeral= */ false,
+                /* acceptSharedTokens= */ true);
+
+        boolean isSlim = mCarUserService.isSlimProfile(mGuestUserId);
+
+        assertThat(isSlim).isTrue();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_MANAGE_SLIM_PROFILE,
+            android.multiuser.Flags.FLAG_ADD_USER_PROPERTY_ACCEPT_SHARED_TOKENS})
+    public void testSwitchUser_failsForSlimProfile() throws Exception {
+        // Mock target user is a slim profile with acceptSharedTokens = true
+        expectGuestUserExists(mMockedUserHandleHelper, mGuestUserId, /* isEphemeral= */ false,
+                /* acceptSharedTokens= */ true);
+
+        switchUser(mGuestUserId, ASYNC_CALL_TIMEOUT_MS, mUserSwitchResultCallbackImpl);
+
+        assertUserSwitchResult(getUserSwitchResult(),
+                UserSwitchResult.STATUS_INVALID_REQUEST);
+        verifyNoLogoutUser();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_MANAGE_SLIM_PROFILE)
+    public void testSwitchUser_proceedsForSlimProfile_featureDisabled() throws Exception {
+        // Mock target user is a slim profile
+        UserHandle slimUser = expectGuestUserExists(mMockedUserHandleHelper, mGuestUserId,
+                /* isEphemeral= */ false);
+
+        mockExistingUsersAndCurrentUser(mAdminUser);
+        int requestId = 42;
+        mSwitchUserResponse.status = SwitchUserStatus.SUCCESS;
+        mSwitchUserResponse.requestId = requestId;
+        mockHalSwitch(mAdminUserId, slimUser, mSwitchUserResponse);
+        mockAmSwitchUser(mMockedActivityManager, slimUser, true);
+
+        switchUser(mGuestUserId, ASYNC_CALL_TIMEOUT_MS, mUserSwitchResultCallbackImpl);
+
+        assertUserSwitchResult(getUserSwitchResult(),
+                UserSwitchResult.STATUS_SUCCESSFUL);
     }
 
     @Test
@@ -2655,27 +3200,11 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
     }
 
     @Test
-    public void testStartUser_securePassenger_unsupported() throws Exception {
-        doReturn(true).when(() -> LockPatternHelper.isSecure(any(), anyInt()));
-        initUserAndDisplay(TEST_USER_ID, TEST_DISPLAY_ID);
-
-        mSetFlagsRule.disableFlags(FLAG_SUPPORTS_SECURE_PASSENGER_USERS);
-        UserStartRequest request = new UserStartRequest.Builder(UserHandle.of(TEST_USER_ID))
-                .setDisplayId(TEST_DISPLAY_ID).build();
-        startUser(request, mUserStartResultCallbackImpl);
-
-        assertThat(getUserStartResponse().getStatus())
-                .isEqualTo(UserStartResponse.STATUS_UNSUPPORTED_PLATFORM_FAILURE);
-        assertThat(getUserStartResponse().isSuccess()).isFalse();
-    }
-
-    @Test
     public void testStartUser_securePassenger_supported() throws Exception {
         doReturn(false).when(() -> StorageManagerHelper.isUserStorageUnlocked(TEST_USER_ID));
         doReturn(true).when(() -> LockPatternHelper.isSecure(any(), anyInt()));
         initUserAndDisplay(TEST_USER_ID, TEST_DISPLAY_ID);
 
-        mSetFlagsRule.enableFlags(FLAG_SUPPORTS_SECURE_PASSENGER_USERS);
         UserStartRequest request = new UserStartRequest.Builder(UserHandle.of(TEST_USER_ID))
                 .setDisplayId(TEST_DISPLAY_ID).build();
         startUser(request, mUserStartResultCallbackImpl);
@@ -2691,7 +3220,6 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
         doReturn(true).when(() -> LockPatternHelper.isSecure(any(), anyInt()));
         initUserAndDisplay(TEST_USER_ID, TEST_DISPLAY_ID);
 
-        mSetFlagsRule.enableFlags(FLAG_SUPPORTS_SECURE_PASSENGER_USERS);
         UserStartRequest request = new UserStartRequest.Builder(UserHandle.of(TEST_USER_ID))
                 .setDisplayId(TEST_DISPLAY_ID).build();
         startUser(request, mUserStartResultCallbackImpl);
@@ -3288,5 +3816,126 @@ public final class CarUserServiceTest extends BaseCarUserServiceTestCase {
         mockCarOccupantZoneServiceGetUserForDisplay(displayId,
                 CarOccupantZoneManager.INVALID_USER_ID);
         mockCarServiceHelperGetMainDisplayAssignedToUser(userId, Display.INVALID_DISPLAY);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGE_SLIM_PROFILE)
+    public void testStartUserPickerOnOtherDisplays_provisionsAndStartsSlimProfile_noMapping()
+            throws Exception {
+        mockUmIsVisibleBackgroundUsersSupported(mMockedUserManager, true);
+
+        List<CarOccupantZoneManager.OccupantZoneInfo> zones = new ArrayList<>();
+        CarOccupantZoneManager.OccupantZoneInfo passengerZone =
+                new CarOccupantZoneManager.OccupantZoneInfo(
+                        TEST_OCCUPANT_ZONE_ID, CarOccupantZoneManager.OCCUPANT_TYPE_FRONT_PASSENGER,
+                        VehicleAreaSeat.SEAT_ROW_1_RIGHT);
+        zones.add(passengerZone);
+        when(mCarOccupantZoneService.getAllOccupantZones()).thenReturn(zones);
+        when(mCarOccupantZoneService.getUserForOccupant(TEST_OCCUPANT_ZONE_ID))
+                .thenReturn(CarOccupantZoneManager.INVALID_USER_ID);
+
+        int passengerDisplayId = TEST_DISPLAY_ID;
+        when(mCarOccupantZoneService.getDisplayForOccupant(TEST_OCCUPANT_ZONE_ID,
+                CarOccupantZoneManager.DISPLAY_TYPE_MAIN)).thenReturn(passengerDisplayId);
+        when(mCarOccupantZoneService.getUserForDisplayId(passengerDisplayId))
+                .thenReturn(CarOccupantZoneManager.INVALID_USER_ID);
+
+        mMockSettings.putString(CarSettings.Global.GLOBAL_SLIM_PROFILE_ZONE_MAPPING, "");
+
+        int newUserId = 11;
+        UserHandle newUser = expectGuestUserExists(mMockedUserHandleHelper, newUserId,
+                /* isEphemeral= */ false);
+        mockUmCreateUser(mMockedUserManager, "SlimProfile_for_zone " + TEST_OCCUPANT_ZONE_ID,
+                UserManager.USER_TYPE_FULL_GUEST, /* flags= */ 0, newUser);
+
+        mockHalCreateUser(HalCallback.STATUS_OK, CreateUserStatus.SUCCESS);
+
+        mockCarServiceHelperGetMainDisplayAssignedToUser(newUserId, Display.INVALID_DISPLAY);
+
+        doReturn(true).when(() -> ActivityManagerHelper.startUserInBackgroundVisibleOnDisplay(
+                newUserId, passengerDisplayId));
+
+        when(mCarActivityService.getVisibleTasksInternal(passengerDisplayId))
+                .thenReturn(new ArrayList<>());
+
+        mCarUserService.startUserPickerOnOtherDisplays(mAdminUser.getIdentifier());
+        waitForHandlerThreadToFinish();
+
+        ArgumentCaptor<NewUserRequest> requestCaptor =
+                ArgumentCaptor.forClass(NewUserRequest.class);
+        verify(mMockedUserManager).createUser(requestCaptor.capture());
+        NewUserRequest request = requestCaptor.getValue();
+        assertThat(request.getName()).isEqualTo("SlimProfile_for_zone " + TEST_OCCUPANT_ZONE_ID);
+        assertThat(request.getUserType()).isEqualTo(UserManager.USER_TYPE_FULL_GUEST);
+        assertThat(request.isEphemeral()).isFalse();
+        assertThat(request.isAdmin()).isFalse();
+
+        String mapping = mMockSettings.getString(
+                CarSettings.Global.GLOBAL_SLIM_PROFILE_ZONE_MAPPING);
+        assertThat(mapping).isEqualTo(TEST_OCCUPANT_ZONE_ID + ":" + newUserId);
+
+        ExtendedMockito.verify(() -> ActivityManagerHelper.startUserInBackgroundVisibleOnDisplay(
+                newUserId, passengerDisplayId));
+        verify(mCarActivityService, never()).startUserPickerOnDisplay(passengerDisplayId);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGE_SLIM_PROFILE)
+    public void testStartUserPickerOnOtherDisplays_startsSlimProfile_mappingExists()
+            throws Exception {
+        mockUmIsVisibleBackgroundUsersSupported(mMockedUserManager, true);
+
+        List<CarOccupantZoneManager.OccupantZoneInfo> zones = new ArrayList<>();
+        CarOccupantZoneManager.OccupantZoneInfo passengerZone =
+                new CarOccupantZoneManager.OccupantZoneInfo(
+                        TEST_OCCUPANT_ZONE_ID, CarOccupantZoneManager.OCCUPANT_TYPE_FRONT_PASSENGER,
+                        VehicleAreaSeat.SEAT_ROW_1_RIGHT);
+        zones.add(passengerZone);
+        when(mCarOccupantZoneService.getAllOccupantZones()).thenReturn(zones);
+        when(mCarOccupantZoneService.getUserForOccupant(TEST_OCCUPANT_ZONE_ID))
+                .thenReturn(CarOccupantZoneManager.INVALID_USER_ID);
+
+        int passengerDisplayId = TEST_DISPLAY_ID;
+        when(mCarOccupantZoneService.getDisplayForOccupant(TEST_OCCUPANT_ZONE_ID,
+                CarOccupantZoneManager.DISPLAY_TYPE_MAIN)).thenReturn(passengerDisplayId);
+        when(mCarOccupantZoneService.getUserForDisplayId(passengerDisplayId))
+                .thenReturn(CarOccupantZoneManager.INVALID_USER_ID);
+
+        int existingUserId = 11;
+        mMockSettings.putString(CarSettings.Global.GLOBAL_SLIM_PROFILE_ZONE_MAPPING,
+                TEST_OCCUPANT_ZONE_ID + ":" + existingUserId);
+
+        // Mock existing user
+        expectGuestUserExists(mMockedUserHandleHelper, existingUserId,
+                /* isEphemeral= */ false);
+
+        mockCarServiceHelperGetMainDisplayAssignedToUser(existingUserId, Display.INVALID_DISPLAY);
+
+        doReturn(true).when(() -> ActivityManagerHelper.startUserInBackgroundVisibleOnDisplay(
+                existingUserId, passengerDisplayId));
+
+        when(mCarActivityService.getVisibleTasksInternal(passengerDisplayId))
+                .thenReturn(new ArrayList<>());
+
+        mCarUserService.startUserPickerOnOtherDisplays(mAdminUser.getIdentifier());
+        waitForHandlerThreadToFinish();
+
+        verify(mMockedUserManager, never()).createUser(any());
+        ExtendedMockito.verify(() -> ActivityManagerHelper.startUserInBackgroundVisibleOnDisplay(
+                existingUserId, passengerDisplayId));
+        verify(mCarActivityService, never()).startUserPickerOnDisplay(passengerDisplayId);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MANAGE_SLIM_PROFILE)
+    public void testOnUserRemoved_removesMappedUser() {
+        mMockSettings.putString(CarSettings.Global.GLOBAL_SLIM_PROFILE_ZONE_MAPPING,
+                "1:11,2:12");
+
+        mCarUserService.onUserRemoved(UserHandle.of(11));
+
+        String mapping = mMockSettings.getString(
+                CarSettings.Global.GLOBAL_SLIM_PROFILE_ZONE_MAPPING);
+        assertThat(mapping).isEqualTo("2:12");
     }
 }

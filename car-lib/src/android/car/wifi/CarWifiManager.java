@@ -16,6 +16,7 @@
 
 package android.car.wifi;
 
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.car.Car;
@@ -27,27 +28,23 @@ import com.android.car.internal.ICarBase;
 
 /**
  * CarWifiManager provides API to allow for applications to perform Wi-Fi specific operations.
- *
- * @hide
  */
 @SystemApi
 public final class CarWifiManager extends CarManagerBase {
     private final ICarWifi mService;
 
-    /** @hide */
+    @Hide
     public CarWifiManager(ICarBase car, IBinder service) {
         super(car);
         mService = ICarWifi.Stub.asInterface(service);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {}
 
     /**
      * Returns {@code true} if the persist tethering settings are able to be changed.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_READ_PERSIST_TETHERING_SETTINGS)

@@ -31,8 +31,6 @@ import java.util.Locale;
 
 /**
  * Wrapper class for {@code com.android.server.utils.Slogf}. Check the class for API documentation.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class Slogf {

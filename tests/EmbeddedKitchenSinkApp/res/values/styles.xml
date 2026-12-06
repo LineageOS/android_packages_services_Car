@@ -50,14 +50,31 @@
 
     <style name="SpinnerStyle" parent="Widget.AppCompat.Spinner">
         <item name="android:background">@drawable/spinner_background</item>
+        <item name="android:popupBackground">@drawable/card_bg</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">36dp</item>
+    </style>
+
+    <style name="SpinnerItemStyle" parent="Widget.AppCompat.TextView.SpinnerItem">
+        <item name="android:textColor">?attr/oemColorOnSurface</item>
+    </style>
+
+    <style name="SpinnerDropDownItemStyle" parent="Widget.AppCompat.DropDownItem.Spinner">
+        <item name="android:textColor">?attr/oemColorOnSurface</item>
     </style>
 
     <style name="KitchenSinkActivityTheme" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:textSize">24sp</item>
+        <item name="android:textAppearance">?attr/oemTextAppearanceHeadlineLarge</item>
         <item name="android:buttonStyle">@style/ButtonStyle</item>
         <item name="android:radioButtonStyle">@style/RadioButtonStyle</item>
         <item name="android:checkboxStyle">@style/CheckBoxStyle</item>
         <item name="android:spinnerStyle">@style/SpinnerStyle</item>
+        <item name="spinnerStyle">@style/SpinnerStyle</item>
+        <item name="android:spinnerItemStyle">@style/SpinnerItemStyle</item>
+        <item name="android:spinnerDropDownItemStyle">@style/SpinnerDropDownItemStyle</item>
+        <item name="spinnerDropDownItemStyle">@style/SpinnerDropDownItemStyle</item>
+        <item name="colorControlNormal">?attr/oemColorOnSurface</item>
+        <item name="android:colorControlNormal">?attr/oemColorOnSurface</item>
         <item name="oemTokenOverrideEnabled">true</item>
     </style>
 
@@ -66,10 +83,16 @@
     </style>
 
     <style name="KSDayNightTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
-        <item name="android:textSize">24sp</item>
+        <item name="android:textAppearance">?attr/oemTextAppearanceHeadlineLarge</item>
         <item name="android:buttonStyle">@style/ButtonStyle</item>
         <item name="android:radioButtonStyle">@style/RadioButtonStyle</item>
         <item name="android:checkboxStyle">@style/CheckBoxStyle</item>
         <item name="android:spinnerStyle">@style/SpinnerStyle</item>
+        <item name="spinnerStyle">@style/SpinnerStyle</item>
+        <item name="android:spinnerItemStyle">@style/SpinnerItemStyle</item>
+        <item name="android:spinnerDropDownItemStyle">@style/SpinnerDropDownItemStyle</item>
+        <item name="spinnerDropDownItemStyle">@style/SpinnerDropDownItemStyle</item>
+        <item name="colorControlNormal">?attr/oemColorOnSurface</item>
+        <item name="android:colorControlNormal">?attr/oemColorOnSurface</item>
     </style>
 </resources>

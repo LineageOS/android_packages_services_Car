@@ -20,8 +20,8 @@ import static com.google.common.truth.Truth.assertThat;
 
 import androidx.test.InstrumentationRegistry;
 
-import com.android.car.admin.NotificationHelper;
 import com.android.car.internal.NotificationHelperBase;
+import com.android.car.notification.NotificationHelper;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;

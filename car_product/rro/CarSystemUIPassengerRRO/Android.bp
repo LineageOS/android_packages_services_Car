@@ -23,11 +23,11 @@ runtime_resource_overlay {
     manifest: "AndroidManifest.xml",
     sdk_version: "current",
     product_specific: true,
+    flags_packages: ["com_android_wm_shell_automotive_flags"],
 
     static_libs: [
-        "car-resource-common",
-        "car-ui-lib-no-overlayable",
         "androidx-constraintlayout_constraintlayout",
+        "com_android_wm_shell_automotive_flags_lib",
     ],
 }
 
@@ -39,10 +39,10 @@ runtime_resource_overlay {
     manifest: "AndroidManifest-static.xml",
     sdk_version: "current",
     product_specific: true,
+    flags_packages: ["com_android_wm_shell_automotive_flags"],
 
     static_libs: [
-        "car-resource-common",
-        "car-ui-lib-no-overlayable",
         "androidx-constraintlayout_constraintlayout",
+        "com_android_wm_shell_automotive_flags_lib",
     ],
 }

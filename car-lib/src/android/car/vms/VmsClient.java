@@ -18,6 +18,7 @@ package android.car.vms;
 
 import static android.system.OsConstants.PROT_READ;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -47,8 +48,6 @@ import java.util.function.Consumer;
  * API implementation for use by Vehicle Map Service clients.
  *
  * This API can be obtained by registering a callback with {@link VmsClientManager}.
- *
- * @hide
  */
 @SystemApi
 public final class VmsClient {
@@ -77,9 +76,7 @@ public final class VmsClient {
     @GuardedBy("mLock")
     private boolean mMonitoringEnabled;
 
-    /**
-     * @hide
-     */
+    @Hide
     public VmsClient(IVmsBrokerService service, Executor executor, VmsClientCallback callback,
             boolean legacyClient, boolean autoCloseMemory,
             Consumer<RemoteException> exceptionHandler) {
@@ -275,9 +272,8 @@ public final class VmsClient {
 
     /**
      * Registers this client with the Vehicle Map Service.
-     *
-     * @hide
      */
+    @Hide
     public void register() throws RemoteException {
         VmsRegistrationInfo registrationInfo = mService.registerClient(
                 mClientToken, mClientCallback, mLegacyClient);
@@ -289,9 +285,8 @@ public final class VmsClient {
 
     /**
      * Unregisters this client from the Vehicle Map Service.
-     *
-     * @hide
      */
+    @Hide
     public void unregister() throws RemoteException {
         mService.unregisterClient(mClientToken);
     }

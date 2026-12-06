@@ -22,6 +22,7 @@ import static com.android.car.internal.common.CommonConstants.EMPTY_INT_ARRAY;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -103,37 +104,29 @@ public final class CarRemoteAccessManager extends CarManagerBase {
 
     /**
      * The system remains ON after completing the remote tasks.
-     *
-     * @hide
      */
     @SystemApi
     public static final int NEXT_POWER_STATE_ON = 1;
 
     /**
      * The system shuts down to power off after completing the remote tasks.
-     *
-     * @hide
      */
     @SystemApi
     public static final int NEXT_POWER_STATE_OFF = 2;
 
     /**
      * The system goes into deep sleep after completing the remote tasks.
-     *
-     * @hide
      */
     @SystemApi
     public static final int NEXT_POWER_STATE_SUSPEND_TO_RAM = 3;
 
     /**
      * The system goes into hibernation after completing the remote tasks.
-     *
-     * @hide
      */
     @SystemApi
     public static final int NEXT_POWER_STATE_SUSPEND_TO_DISK = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "NEXT_POWER_STATE_", value = {
             NEXT_POWER_STATE_ON,
@@ -146,8 +139,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
 
     /**
      * Custom task. The task data is opaque to framework.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -157,14 +148,12 @@ public final class CarRemoteAccessManager extends CarManagerBase {
      * Schedule to enter garage mode if the vehicle is off.
      *
      * taskData is ignore for this type.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
     public static final int TASK_TYPE_ENTER_GARAGE_MODE = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"TASK_TYPE_"}, value = {
             TASK_TYPE_CUSTOM,
             TASK_TYPE_ENTER_GARAGE_MODE,
@@ -178,9 +167,8 @@ public final class CarRemoteAccessManager extends CarManagerBase {
 
     /**
      * Sets fake feature flag for unit testing.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void setFeatureFlags(FeatureFlags fakeFeatureFlags) {
         mFeatureFlags = fakeFeatureFlags;
@@ -386,13 +374,13 @@ public final class CarRemoteAccessManager extends CarManagerBase {
         void onShutdownStarting(@NonNull CompletableRemoteTaskFuture future);
     }
 
-    /** @hide */
+    @Hide
     public CarRemoteAccessManager(ICarBase car, IBinder service) {
         super(car);
         mService = ICarRemoteAccessService.Stub.asInterface(service);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         // Nothing to do.
@@ -500,8 +488,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
      * @param runGarageMode Whether to run Garage Mode when switching to the next power state.
      * @throws IllegalArgumentException If {@code nextPowerState} is not valid.
      * @throws IllegalStateException If the remote task client is not registered or not woken up.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_CONTROL_REMOTE_ACCESS)
@@ -524,8 +510,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
      *
      * @return {@code true} if serverless remote task scheduling is supported by the HAL and the
      *      caller is a pre-configured serverless remote task client.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -547,8 +531,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
      *
      * @return An in vehicle task scheduler or {@code null} if {@link isTaskScheduleSupported} is
      *      {@code false}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -571,8 +553,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
      *      identifier to the ID to avoid conflict with an existing real client ID.
      * @throws IllegalArgumentException If the packageName is already an serverless remote task
      *      client or if the client ID is already used.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -591,8 +571,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
      *
      * @param packageName The package name for the previously added test serverless remote task
      *      client.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -608,8 +586,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
     /**
      * The schedule information, which contains the schedule ID, the task data, the scheduling
      * start time, frequency and counts.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -812,8 +788,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
      *
      * <p>This indicates that something is wrong while communicating with the external device
      * which is responsible for managing task schedule or the external device reports some error.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -827,8 +801,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
      * For testing only. Check whether the VHAL property: {@code VEHICLE_IN_USE} is supported.
      *
      * This property must be supported if serverless remote access is supported.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -845,8 +817,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
      * For testing only. Check whether the VHAL property: {@code SHUTDOWN_REQUEST} is supported.
      *
      * This property must be supported if serverless remote access is supported.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -866,8 +836,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
      * but external to Android.
      *
      * <p>This is only supported for pre-configured remote task serverless clients.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -882,8 +850,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
          *
          * @return a list of supported task types as defined by {@link TaskType}.
          * @throws InVehicleTaskSchedulerException if unable to get supported schedule task type.
-         *
-         * @hide
          */
         @SystemApi
         @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -942,8 +908,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
          * @throws IllegalArgumentException if a pending schedule with the same {@code scheduleId}
          *      for this client exists.
          * @throws InVehicleTaskSchedulerException if unable to schedule the task.
-         *
-         * @hide
          */
         @SystemApi
         @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -969,8 +933,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
          * <p>Does nothing if a pending schedule with {@code scheduleId} does not exist.
          *
          * @throws InVehicleTaskSchedulerException if failed to unschedule the tasks.
-         *
-         * @hide
          */
         @SystemApi
         @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -989,8 +951,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
 
         /**
          * Unschedules all scheduled tasks for this client.
-         *
-         * @hide
          *
          * @throws InVehicleTaskSchedulerException if failed to unschedule the tasks.
          */
@@ -1013,8 +973,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
          * @param scheduleId The ID for the schedule.
          * @return {@code true} if the task was scheduled and pending to be executed.
          * @throws InVehicleTaskSchedulerException if failed to check whether the task is scheduled.
-         *
-         * @hide
          */
         @SystemApi
         @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)
@@ -1039,8 +997,6 @@ public final class CarRemoteAccessManager extends CarManagerBase {
          * @return A list of schedule info.
          *
          * @throws InVehicleTaskSchedulerException if unable to get the scheduled tasks.
-         *
-         * @hide
          */
         @SystemApi
         @FlaggedApi(FLAG_SERVERLESS_REMOTE_ACCESS)

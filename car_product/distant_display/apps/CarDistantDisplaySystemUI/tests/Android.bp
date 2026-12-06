@@ -22,7 +22,10 @@ package {
 android_test {
     name: "CarDistantDisplaySystemUITest",
 
-    dxflags: ["--multi-dex"],
+    dxflags: [
+        "--multi-dex",
+        "-JXmx8192M",
+    ],
     platform_apis: true,
     test_suites: [
         "device-tests",

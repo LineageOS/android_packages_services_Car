@@ -21,6 +21,7 @@ import static android.car.feature.Flags.carAudioFadeManagerConfiguration;
 import static android.media.AudioManager.AUDIOFOCUS_REQUEST_FAILED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -39,8 +40,6 @@ import java.util.Objects;
 
 /**
  * Class to encapsulate the audio focus result from the OEM audio service
- *
- * @hide
  */
 @SystemApi
 public final class OemCarAudioFocusResult implements Parcelable {
@@ -182,7 +181,7 @@ public final class OemCarAudioFocusResult implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @VisibleForTesting
     public OemCarAudioFocusResult(@NonNull Parcel in) {

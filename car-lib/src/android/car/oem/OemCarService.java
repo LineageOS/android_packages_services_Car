@@ -44,8 +44,6 @@ import java.util.Map;
  * <p>
  * OEM service implementation should have {@code android.car.permission.BIND_OEM_CAR_SERVICE} as
  * required permission in manifest to connect to the OEM service.
- *
- * @hide
  */
 @SystemApi
 public abstract class OemCarService extends Service {

@@ -56,7 +56,7 @@ import java.util.Objects;
 /* package */ final class CarAudioMirrorRequestHandler {
     private static final String TAG = CarLog.TAG_AUDIO;
 
-    private final HandlerThread mHandlerThread = CarServiceUtils.getHandlerThread(
+    private final HandlerThread mHandlerThread = CarServiceUtils.acquireHandlerThread(
             CarAudioService.REQUEST_HANDLER_THREAD_NAME);
     private final Handler mHandler = new Handler(mHandlerThread.getLooper());
 

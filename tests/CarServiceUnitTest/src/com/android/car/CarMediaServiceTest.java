@@ -18,13 +18,15 @@ package com.android.car;
 
 import static android.car.CarOccupantZoneManager.INVALID_USER_ID;
 import static android.car.CarOccupantZoneManager.OccupantZoneInfo.INVALID_ZONE_ID;
-import static android.car.feature.Flags.FLAG_CLEAR_USER_DATA_ON_STOPPED;
+import static android.car.feature.Flags.FLAG_BACKGROUND_AUDIO_WHILE_DRIVING_REFACTOR;
+import static android.car.feature.Flags.FLAG_INIT_USERS_PENDING_UNLOCK;
 import static android.car.media.CarMediaManager.MEDIA_SOURCE_MODE_BROWSE;
 import static android.car.media.CarMediaManager.MEDIA_SOURCE_MODE_PLAYBACK;
-import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_INVISIBLE;
 import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_STOPPED;
+import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_UNLOCKED;
 import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_VISIBLE;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.internal.util.Preconditions.checkState;
 
@@ -49,6 +51,7 @@ import static org.mockito.Mockito.when;
 import android.app.ActivityManager;
 import android.app.usage.UsageStatsManager;
 import android.car.Car;
+import android.car.builtin.app.NotificationHelper;
 import android.car.hardware.power.CarPowerPolicy;
 import android.car.hardware.power.ICarPowerPolicyListener;
 import android.car.hardware.power.PowerComponent;
@@ -75,11 +78,14 @@ import android.media.session.PlaybackState;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.KeyEvent;
 
@@ -128,6 +134,11 @@ public final class CarMediaServiceTest extends AbstractExtendedMockitoTestCase {
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
+    public final CheckFlagsRule mCheckFlagsRule =
+            DeviceFlagsValueProvider.createCheckFlagsRule();
+
+
+    @Rule
     public NoActiveHandlerThreadCheckerRule mNoActiveHandlerThreadCheckerRule =
             new NoActiveHandlerThreadCheckerRule();
 
@@ -158,13 +169,18 @@ public final class CarMediaServiceTest extends AbstractExtendedMockitoTestCase {
 
     @Override
     protected void onSessionBuilder(CustomMockitoSessionBuilder builder) {
-        builder.spyStatic(ActivityManager.class).spyStatic(Binder.class);
+        builder.spyStatic(ActivityManager.class)
+                .spyStatic(Binder.class)
+                .spyStatic(NotificationHelper.class);
     }
 
     @Before
     public void setUp() {
         when(mContext.checkCallingOrSelfPermission(anyString()))
                 .thenReturn(PackageManager.PERMISSION_GRANTED);
+        doNothing().when(() -> NotificationHelper.registerAsSystemService(
+                any(), any(), any(), anyInt()));
+        doNothing().when(() -> NotificationHelper.unregisterAsSystemService(any()));
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mContext.createContextAsUser(any(), anyInt())).thenReturn(mContext);
         doAnswer(invocation -> {
@@ -190,6 +206,8 @@ public final class CarMediaServiceTest extends AbstractExtendedMockitoTestCase {
                 .thenReturn(POWER_POLICY_MEDIA_ENABLED);
 
         doReturn(mResources).when(mContext).getResources();
+        when(mResources.getBoolean(R.bool.car_media_service_background_audio_while_driving))
+                .thenReturn(false);
         // config_mediaBootAutoplay = AUTOPLAY_CONFIG_RETAIN_PER_SOURCE
         when(mResources.getInteger(R.integer.config_mediaBootAutoplay)).thenReturn(2);
         doReturn(mUserManager).when(mContext).getSystemService(UserManager.class);
@@ -486,35 +504,6 @@ public final class CarMediaServiceTest extends AbstractExtendedMockitoTestCase {
                 .isEqualTo(MEDIA_COMPONENT);
     }
 
-    @DisableFlags(FLAG_CLEAR_USER_DATA_ON_STOPPED)
-    @Test
-    public void testDefaultMediaSource_userDataRemoved() {
-        mockGetCallingUserHandle(TEST_USER_ID);
-        initMediaService(MEDIA_CLASS);
-
-        // Set a different media source for another user.
-        mockGetCallingUserHandle(ANOTHER_TEST_USER_ID);
-        sendUserLifecycleEvent(new UserLifecycleEvent(USER_LIFECYCLE_EVENT_TYPE_VISIBLE,
-                ANOTHER_TEST_USER_ID));
-        mCarMediaService.setMediaSource(MEDIA_COMPONENT2, MEDIA_SOURCE_MODE_PLAYBACK,
-                ANOTHER_TEST_USER_ID);
-        assertThat(mCarMediaService.getMediaSource(MEDIA_SOURCE_MODE_PLAYBACK,
-                        ANOTHER_TEST_USER_ID))
-                .isEqualTo(MEDIA_COMPONENT2);
-
-        // Background user becomes invisible.
-        sendUserLifecycleEvent(new UserLifecycleEvent(USER_LIFECYCLE_EVENT_TYPE_INVISIBLE,
-                ANOTHER_TEST_USER_ID));
-
-        // Now returns the default media source.
-        assertThat(mCarMediaService.getMediaSource(MEDIA_SOURCE_MODE_BROWSE, ANOTHER_TEST_USER_ID))
-                .isEqualTo(MEDIA_COMPONENT);
-        assertThat(mCarMediaService.getMediaSource(MEDIA_SOURCE_MODE_PLAYBACK,
-                        ANOTHER_TEST_USER_ID))
-                .isEqualTo(MEDIA_COMPONENT);
-    }
-
-    @EnableFlags(FLAG_CLEAR_USER_DATA_ON_STOPPED)
     @Test
     public void testUserDataRemoved_onUserStopped() {
         mockGetCallingUserHandle(TEST_USER_ID);
@@ -530,14 +519,7 @@ public final class CarMediaServiceTest extends AbstractExtendedMockitoTestCase {
                 ANOTHER_TEST_USER_ID))
                 .isEqualTo(MEDIA_COMPONENT2);
 
-        // Background user becomes invisible. Flag is enabled, so it should NOT clear data.
-        sendUserLifecycleEvent(new UserLifecycleEvent(USER_LIFECYCLE_EVENT_TYPE_INVISIBLE,
-                ANOTHER_TEST_USER_ID));
-        assertThat(mCarMediaService.getMediaSource(MEDIA_SOURCE_MODE_PLAYBACK,
-                ANOTHER_TEST_USER_ID))
-                .isEqualTo(MEDIA_COMPONENT2);
-
-        // Background user stopped. Flag is enabled, so it should clear data.
+        // Background user stopped. Clear the user data.
         sendUserLifecycleEvent(new UserLifecycleEvent(USER_LIFECYCLE_EVENT_TYPE_STOPPED,
                 ANOTHER_TEST_USER_ID));
 
@@ -1104,5 +1086,315 @@ public final class CarMediaServiceTest extends AbstractExtendedMockitoTestCase {
     private PlaybackState createPlaybackState(
             @PlaybackState.State int state, @PlaybackState.Actions long actions) {
         return new PlaybackState.Builder().setState(state, 0, 0).setActions(actions).build();
+    }
+
+    private void enableBackgroundAudioFeature() {
+        when(mResources.getBoolean(R.bool.car_media_service_background_audio_while_driving))
+                .thenReturn(true);
+        when(mResources.getString(R.string.config_metadata_launchable))
+                .thenReturn("androidx.car.app.launchable");
+    }
+
+    private void setupCustomMediaPackages(String... packages) throws Exception {
+        Context mockPackageContext = mock(Context.class);
+        Resources mockPackageResources = mock(Resources.class);
+        when(mContext.createPackageContext(anyString(), anyInt())).thenReturn(mockPackageContext);
+        when(mockPackageContext.getResources()).thenReturn(mockPackageResources);
+
+        when(mResources.getString(R.string.serviceMediaConnection))
+                .thenReturn("com.android.car.media");
+        when(mockPackageResources.getIdentifier(
+                "custom_media_packages", "array", "com.android.car.media"))
+                .thenReturn(999);
+        when(mockPackageResources.getStringArray(999)).thenReturn(packages);
+    }
+
+    private void mockMbsMetadata(ComponentName componentName, Bundle metadata) {
+        ResolveInfo resolveInfo = new ResolveInfo();
+        ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.name = componentName.getClassName();
+        serviceInfo.metaData = metadata;
+        resolveInfo.serviceInfo = serviceInfo;
+
+        when(mPackageManager.queryIntentServicesAsUser(
+                argThat(intent -> intent != null && componentName.equals(intent.getComponent())),
+                anyInt(), any()))
+                .thenReturn(List.of(resolveInfo));
+    }
+
+    private void mockLauncherActivities(String packageName, List<ResolveInfo> activities) {
+        when(mPackageManager.queryIntentActivitiesAsUser(
+                argThat(intent -> intent != null && packageName.equals(intent.getPackage())
+                        && Intent.ACTION_MAIN.equals(intent.getAction())
+                        && intent.getCategories() != null
+                        && intent.getCategories().contains(Intent.CATEGORY_LAUNCHER)),
+                anyInt(), any()))
+                .thenReturn(activities);
+    }
+
+    @EnableFlags(FLAG_BACKGROUND_AUDIO_WHILE_DRIVING_REFACTOR)
+    @Test
+    public void testIsAudioMediaSource_customMediaPackage_returnsTrue() throws Exception {
+        enableBackgroundAudioFeature();
+        setupCustomMediaPackages("com.allowed.app/com.allowed.app.Service");
+        initMediaService();
+
+        ComponentName allowedComponent = new ComponentName(
+                "com.allowed.app", "com.allowed.app.Service");
+        boolean result = mCarMediaService.isAudioMediaSource(allowedComponent, TEST_USER_ID);
+        assertThat(result).isTrue();
+    }
+
+    @EnableFlags(FLAG_BACKGROUND_AUDIO_WHILE_DRIVING_REFACTOR)
+    @Test
+    public void testIsAudioMediaSource_launchableTemplate_returnsTrue() throws Exception {
+        enableBackgroundAudioFeature();
+        setupCustomMediaPackages();
+        initMediaService();
+
+        ComponentName templateComponent = new ComponentName(
+                "com.template.app", "com.template.app.Service");
+
+        Bundle metadata = new Bundle();
+        metadata.putBoolean("androidx.car.app.launchable", true);
+        mockMbsMetadata(templateComponent, metadata);
+
+        boolean result = mCarMediaService.isAudioMediaSource(templateComponent, TEST_USER_ID);
+        assertThat(result).isTrue();
+    }
+
+    @EnableFlags(FLAG_BACKGROUND_AUDIO_WHILE_DRIVING_REFACTOR)
+    @Test
+    public void testIsAudioMediaSource_nonLaunchableTemplate_noLauncherActivity_returnsTrue()
+            throws Exception {
+        enableBackgroundAudioFeature();
+        setupCustomMediaPackages();
+        initMediaService();
+
+        ComponentName noLauncherComponent = new ComponentName(
+                "com.nolauncher.app", "com.nolauncher.app.Service");
+
+        mockMbsMetadata(noLauncherComponent, null);
+        mockLauncherActivities("com.nolauncher.app", List.of());
+
+        boolean result = mCarMediaService.isAudioMediaSource(noLauncherComponent, TEST_USER_ID);
+        assertThat(result).isTrue();
+    }
+
+    @EnableFlags(FLAG_BACKGROUND_AUDIO_WHILE_DRIVING_REFACTOR)
+    @Test
+    public void testIsAudioMediaSource_videoApp_hasLauncherActivity_returnsFalse()
+            throws Exception {
+        enableBackgroundAudioFeature();
+        setupCustomMediaPackages();
+        initMediaService();
+
+        ComponentName videoComponent = new ComponentName(
+                "com.video.app", "com.video.app.Service");
+
+        Bundle metadata = new Bundle();
+        metadata.putBoolean("androidx.car.app.launchable", false);
+        mockMbsMetadata(videoComponent, metadata);
+
+        boolean result = mCarMediaService.isAudioMediaSource(videoComponent, TEST_USER_ID);
+        assertThat(result).isFalse();
+    }
+
+    @EnableFlags(FLAG_BACKGROUND_AUDIO_WHILE_DRIVING_REFACTOR)
+    @Test
+    public void testIsAudioMediaSource_hasLauncherActivityFallback_returnsFalse() throws Exception {
+        enableBackgroundAudioFeature();
+        setupCustomMediaPackages();
+        initMediaService();
+
+        ComponentName regularComponent = new ComponentName(
+                "com.regular.app", "com.regular.app.Service");
+
+        mockMbsMetadata(regularComponent, null);
+        mockLauncherActivities("com.regular.app", List.of(new ResolveInfo()));
+
+        boolean result = mCarMediaService.isAudioMediaSource(regularComponent, TEST_USER_ID);
+        assertThat(result).isFalse();
+    }
+
+    @EnableFlags(FLAG_BACKGROUND_AUDIO_WHILE_DRIVING_REFACTOR)
+    @Test
+    public void testIsAudioMediaSource_cachesPerUser() throws Exception {
+        enableBackgroundAudioFeature();
+        setupCustomMediaPackages();
+        initMediaService();
+
+        ComponentName component = new ComponentName("com.user.app", "com.user.app.Service");
+
+        Bundle metadataUser1 = new Bundle();
+        metadataUser1.putBoolean("androidx.car.app.launchable", true);
+
+        ResolveInfo resolveInfo1 = new ResolveInfo();
+        ServiceInfo serviceInfo1 = new ServiceInfo();
+        serviceInfo1.name = component.getClassName();
+        serviceInfo1.metaData = metadataUser1;
+        resolveInfo1.serviceInfo = serviceInfo1;
+
+        when(mPackageManager.queryIntentServicesAsUser(
+                argThat(intent -> intent != null && component.equals(intent.getComponent())),
+                anyInt(), eq(UserHandle.of(TEST_USER_ID))))
+                .thenReturn(List.of(resolveInfo1));
+
+        Bundle metadataUser2 = new Bundle();
+        metadataUser2.putBoolean("androidx.car.app.launchable", false);
+
+        ResolveInfo resolveInfo2 = new ResolveInfo();
+        ServiceInfo serviceInfo2 = new ServiceInfo();
+        serviceInfo2.name = component.getClassName();
+        serviceInfo2.metaData = metadataUser2;
+        resolveInfo2.serviceInfo = serviceInfo2;
+
+        when(mPackageManager.queryIntentServicesAsUser(
+                argThat(intent -> intent != null && component.equals(intent.getComponent())),
+                anyInt(), eq(UserHandle.of(ANOTHER_TEST_USER_ID))))
+                .thenReturn(List.of(resolveInfo2));
+
+        sendUserLifecycleEvent(new UserLifecycleEvent(
+                USER_LIFECYCLE_EVENT_TYPE_VISIBLE, ANOTHER_TEST_USER_ID));
+
+        assertThat(mCarMediaService.isAudioMediaSource(component, TEST_USER_ID)).isTrue();
+        assertThat(mCarMediaService.isAudioMediaSource(component, ANOTHER_TEST_USER_ID)).isFalse();
+    }
+
+    @EnableFlags(FLAG_BACKGROUND_AUDIO_WHILE_DRIVING_REFACTOR)
+    @Test
+    public void testPackageUpdateReceiver_evictsAudioSourceCache() throws Exception {
+        enableBackgroundAudioFeature();
+        setupCustomMediaPackages();
+        initMediaService();
+
+        ComponentName component = new ComponentName("com.evict.app", "com.evict.app.Service");
+
+        Bundle metadata = new Bundle();
+        metadata.putBoolean("androidx.car.app.launchable", true);
+        mockMbsMetadata(component, metadata);
+
+        assertThat(mCarMediaService.isAudioMediaSource(component, TEST_USER_ID)).isTrue();
+
+        metadata.putBoolean("androidx.car.app.launchable", false);
+        assertThat(mCarMediaService.isAudioMediaSource(component, TEST_USER_ID)).isTrue();
+
+        Intent intent = new Intent(Intent.ACTION_PACKAGE_REPLACED);
+        intent.setData(Uri.parse("package:com.evict.app"));
+        mPackageUpdateReceiver.onReceive(mContext, intent);
+
+        assertThat(mCarMediaService.isAudioMediaSource(component, TEST_USER_ID)).isFalse();
+    }
+
+    @Test
+    @EnableFlags(FLAG_INIT_USERS_PENDING_UNLOCK)
+    public void testInit_systemUserLocked_doesNotInitUserUntilSystemUserUnlocked() {
+        initializeMockPackageManager(MEDIA_CLASS);
+        when(mUserManager.isUserUnlocked(UserHandle.SYSTEM)).thenReturn(false);
+        when(mUserManager.isUserUnlocked(UserHandle.of(TEST_USER_ID))).thenReturn(true);
+
+        mCarMediaService.init();
+
+        // User should not be initialized yet because user 0 is locked
+        verify(mContext, never()).startForegroundService(any());
+
+        // Now user 0 is unlocked
+        when(mUserManager.isUserUnlocked(UserHandle.SYSTEM)).thenReturn(true);
+        sendUserLifecycleEvent(new UserLifecycleEvent(
+                USER_LIFECYCLE_EVENT_TYPE_UNLOCKED, UserHandle.SYSTEM.getIdentifier()));
+        flushCommonHandlerThread();
+
+        // Now the user should be initialized
+        verify(mContext).startForegroundService(any());
+    }
+
+    @Test
+    @DisableFlags(FLAG_INIT_USERS_PENDING_UNLOCK)
+    public void testInit_flagDisabled_initsUserWhenTargetUserUnlocked() {
+        initializeMockPackageManager(MEDIA_CLASS);
+        when(mUserManager.isUserUnlocked(UserHandle.SYSTEM)).thenReturn(false);
+        when(mUserManager.isUserUnlocked(UserHandle.of(TEST_USER_ID))).thenReturn(true);
+
+        mCarMediaService.init();
+
+        // When flag is disabled, target user is initialized immediately when unlocked
+        verify(mContext).startForegroundService(any());
+    }
+
+    @Test
+    @EnableFlags(FLAG_INIT_USERS_PENDING_UNLOCK)
+    public void testUserUnlocked_systemUserLocked_doesNotInitUserUntilSystemUserUnlocked() {
+        initializeMockPackageManager(MEDIA_CLASS);
+        when(mUserManager.isUserUnlocked(UserHandle.SYSTEM)).thenReturn(false);
+        when(mUserManager.isUserUnlocked(UserHandle.of(ANOTHER_TEST_USER_ID))).thenReturn(false);
+
+        mCarMediaService.init();
+        sendUserLifecycleEvent(new UserLifecycleEvent(
+                USER_LIFECYCLE_EVENT_TYPE_VISIBLE, ANOTHER_TEST_USER_ID));
+
+        // Unlock ANOTHER_TEST_USER_ID while user 0 is still locked
+        when(mUserManager.isUserUnlocked(UserHandle.of(ANOTHER_TEST_USER_ID))).thenReturn(true);
+        sendUserLifecycleEvent(new UserLifecycleEvent(
+                USER_LIFECYCLE_EVENT_TYPE_UNLOCKED, ANOTHER_TEST_USER_ID));
+        flushCommonHandlerThread();
+
+        // Should not be initialized because user 0 is still locked
+        verify(mContext, never()).createContextAsUser(
+                eq(UserHandle.of(ANOTHER_TEST_USER_ID)), anyInt());
+
+        // Now user 0 is unlocked
+        when(mUserManager.isUserUnlocked(UserHandle.SYSTEM)).thenReturn(true);
+        sendUserLifecycleEvent(new UserLifecycleEvent(
+                USER_LIFECYCLE_EVENT_TYPE_UNLOCKED, UserHandle.SYSTEM.getIdentifier()));
+        flushCommonHandlerThread();
+
+        // Now ANOTHER_TEST_USER_ID should be initialized
+        verify(mContext).createContextAsUser(
+                eq(UserHandle.of(ANOTHER_TEST_USER_ID)), anyInt());
+    }
+
+    @Test
+    @EnableFlags(FLAG_INIT_USERS_PENDING_UNLOCK)
+    public void testSystemUserUnlocked_userNotUnlocked_doesNotInitUser() {
+        initializeMockPackageManager(MEDIA_CLASS);
+        when(mUserManager.isUserUnlocked(UserHandle.SYSTEM)).thenReturn(false);
+        when(mUserManager.isUserUnlocked(UserHandle.of(ANOTHER_TEST_USER_ID))).thenReturn(false);
+
+        mCarMediaService.init();
+        sendUserLifecycleEvent(new UserLifecycleEvent(
+                USER_LIFECYCLE_EVENT_TYPE_VISIBLE, ANOTHER_TEST_USER_ID));
+
+        // User 0 unlocks, but ANOTHER_TEST_USER_ID is still locked
+        when(mUserManager.isUserUnlocked(UserHandle.SYSTEM)).thenReturn(true);
+        sendUserLifecycleEvent(new UserLifecycleEvent(
+                USER_LIFECYCLE_EVENT_TYPE_UNLOCKED, UserHandle.SYSTEM.getIdentifier()));
+        flushCommonHandlerThread();
+
+        // ANOTHER_TEST_USER_ID should still not be initialized
+        verify(mContext, never()).createContextAsUser(
+                eq(UserHandle.of(ANOTHER_TEST_USER_ID)), anyInt());
+
+        // Now ANOTHER_TEST_USER_ID unlocks
+        when(mUserManager.isUserUnlocked(UserHandle.of(ANOTHER_TEST_USER_ID))).thenReturn(true);
+        sendUserLifecycleEvent(new UserLifecycleEvent(
+                USER_LIFECYCLE_EVENT_TYPE_UNLOCKED, ANOTHER_TEST_USER_ID));
+        flushCommonHandlerThread();
+
+        // Now ANOTHER_TEST_USER_ID should be initialized
+        verify(mContext).createContextAsUser(
+                eq(UserHandle.of(ANOTHER_TEST_USER_ID)), anyInt());
+    }
+
+    private void flushCommonHandlerThread() {
+        HandlerThread thread = CarServiceUtils.getCommonHandlerThread();
+        try {
+            CarServiceUtils.runOnLooperSync(thread.getLooper(), () -> {});
+        } finally {
+            try {
+                CarServiceUtils.releaseCommonHandlerThread();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 }

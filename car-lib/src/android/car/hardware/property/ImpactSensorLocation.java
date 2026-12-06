@@ -19,6 +19,7 @@ package android.car.hardware.property;
 import static android.car.feature.Flags.FLAG_VEHICLE_PROPERTY_ENUMS_REMOVE_SYSTEM_API_TAGS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -79,7 +80,7 @@ public final class ImpactSensorLocation {
                 : "0x" + Integer.toHexString(impactSensorLocation);
     }
 
-    /** @hide */
+    @Hide
     @IntDef({OTHER, FRONT, FRONT_LEFT_DOOR_SIDE, FRONT_RIGHT_DOOR_SIDE, REAR_LEFT_DOOR_SIDE,
             REAR_RIGHT_DOOR_SIDE, REAR})
     @Retention(RetentionPolicy.SOURCE)

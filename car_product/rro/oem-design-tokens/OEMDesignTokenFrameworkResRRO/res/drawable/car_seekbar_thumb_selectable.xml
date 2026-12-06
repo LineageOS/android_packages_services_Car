@@ -18,14 +18,32 @@
         android:drawable="@drawable/car_seekbar_thumb"
         android:gravity="center" />
     <item
-        android:gravity="center"
-        android:width="@dimen/car_seekbar_thumb_size"
-        android:height="@dimen/car_seekbar_thumb_size">
-        <shape android:shape="oval">
-            <stroke
-                android:color="@color/car_seekbar_thumb_selected_stroke_color_selector"
-                android:width="@dimen/car_seekbar_thumb_selected_stroke_width" />
-            <solid android:color="@color/car_seekbar_thumb_selected_background_color_selector" />
-        </shape>
+        android:gravity="center">
+        <selector>
+            <item android:state_pressed="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/car_seekbar_thumb_radius"/>
+                    <stroke
+                        android:color="@color/car_seekbar_thumb_selected_stroke_color_selector"
+                        android:width="@dimen/car_seekbar_thumb_selected_stroke_width" />
+                    <solid android:color="@color/car_seekbar_thumb_selected_background_color_selector" />
+                    <size
+                        android:width="@dimen/car_seekbar_thumb_pressed_width"
+                        android:height="@dimen/car_seekbar_thumb_pressed_height" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/car_seekbar_thumb_radius"/>
+                    <stroke
+                        android:color="@color/car_seekbar_thumb_selected_stroke_color_selector"
+                        android:width="@dimen/car_seekbar_thumb_selected_stroke_width" />
+                    <solid android:color="@color/car_seekbar_thumb_selected_background_color_selector" />
+                    <size
+                        android:width="@dimen/car_seekbar_thumb_width"
+                        android:height="@dimen/car_seekbar_thumb_height" />
+                </shape>
+            </item>
+        </selector>
     </item>
 </layer-list>

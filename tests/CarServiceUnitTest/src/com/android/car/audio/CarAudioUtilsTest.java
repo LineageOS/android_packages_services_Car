@@ -27,11 +27,13 @@ import static android.media.AudioDeviceInfo.TYPE_BLE_BROADCAST;
 import static android.media.AudioDeviceInfo.TYPE_BLE_HEADSET;
 import static android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER;
 import static android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP;
+import static android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO;
 import static android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC;
 import static android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
 import static android.media.AudioDeviceInfo.TYPE_BUS;
 import static android.media.AudioDeviceInfo.TYPE_FM_TUNER;
 import static android.media.AudioDeviceInfo.TYPE_HDMI;
+import static android.media.AudioDeviceInfo.TYPE_HEARING_AID;
 import static android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY;
 import static android.media.AudioDeviceInfo.TYPE_USB_DEVICE;
 import static android.media.AudioDeviceInfo.TYPE_USB_HEADSET;
@@ -232,9 +234,9 @@ public class CarAudioUtilsTest extends AbstractExpectableTestCase {
     @Test
     public void isDynamicDeviceType_forDynamicDevices() {
         List<Integer> dynamicDevices = List.of(TYPE_WIRED_HEADSET, TYPE_WIRED_HEADPHONES,
-                TYPE_BLUETOOTH_A2DP, TYPE_HDMI, TYPE_USB_ACCESSORY, TYPE_USB_DEVICE,
-                TYPE_USB_HEADSET, TYPE_AUX_LINE, TYPE_BLE_HEADSET, TYPE_BLE_SPEAKER,
-                TYPE_BLE_BROADCAST);
+                TYPE_BLUETOOTH_A2DP, TYPE_BLUETOOTH_SCO, TYPE_HDMI, TYPE_USB_ACCESSORY,
+                TYPE_USB_DEVICE, TYPE_USB_HEADSET, TYPE_AUX_LINE, TYPE_BLE_HEADSET,
+                TYPE_BLE_SPEAKER, TYPE_BLE_BROADCAST, TYPE_HEARING_AID);
 
         for (int dynamicDeviceType : dynamicDevices) {
             expectWithMessage("Dynamic Audio device type %s", DebugUtils.constantToString(
@@ -252,6 +254,115 @@ public class CarAudioUtilsTest extends AbstractExpectableTestCase {
                     AudioDeviceInfo.class, /* prefix= */ "TYPE_", dynamicDeviceType))
                     .that(CarAudioUtils.isDynamicDeviceType(dynamicDeviceType)).isFalse();
         }
+    }
+
+    @Test
+    public void isUsbDeviceType_forUsbDevices() {
+        List<Integer> usbDevices = List.of(TYPE_USB_HEADSET, TYPE_USB_DEVICE, TYPE_USB_ACCESSORY);
+
+        for (int deviceType : usbDevices) {
+            expectWithMessage("USB audio device type %s", DebugUtils.constantToString(
+                    AudioDeviceInfo.class, /* prefix= */ "TYPE_", deviceType))
+                    .that(CarAudioUtils.isUsbDeviceType(deviceType)).isTrue();
+        }
+    }
+
+    @Test
+    public void isUsbDeviceType_forNonUsbDevices() {
+        List<Integer> nonUsbDevices = List.of(TYPE_BUILTIN_SPEAKER, TYPE_BUS, TYPE_BLUETOOTH_A2DP);
+
+        for (int deviceType : nonUsbDevices) {
+            expectWithMessage("Non USB audio device type %s", DebugUtils.constantToString(
+                    AudioDeviceInfo.class, /* prefix= */ "TYPE_", deviceType))
+                    .that(CarAudioUtils.isUsbDeviceType(deviceType)).isFalse();
+        }
+    }
+
+    @Test
+    public void isBluetoothClassicDeviceType_forClassicDevices() {
+        List<Integer> classicDevices = List.of(TYPE_BLUETOOTH_A2DP, TYPE_BLUETOOTH_SCO);
+
+        for (int deviceType : classicDevices) {
+            expectWithMessage("Classic Bluetooth audio device type %s",
+                    DebugUtils.constantToString(
+                            AudioDeviceInfo.class, /* prefix= */ "TYPE_", deviceType))
+                    .that(CarAudioUtils.isBluetoothClassicDeviceType(deviceType)).isTrue();
+        }
+    }
+
+    @Test
+    public void isBluetoothClassicDeviceType_forNonClassicDevices() {
+        List<Integer> nonClassicDevices = List.of(TYPE_BLE_HEADSET, TYPE_USB_HEADSET, TYPE_BUS);
+
+        for (int deviceType : nonClassicDevices) {
+            expectWithMessage("Non classic Bluetooth audio device type %s",
+                    DebugUtils.constantToString(
+                            AudioDeviceInfo.class, /* prefix= */ "TYPE_", deviceType))
+                    .that(CarAudioUtils.isBluetoothClassicDeviceType(deviceType)).isFalse();
+        }
+    }
+
+    @Test
+    public void isBluetoothLeDeviceType_forLeDevices() {
+        List<Integer> leDevices = List.of(TYPE_BLE_HEADSET, TYPE_BLE_SPEAKER,
+                TYPE_BLE_BROADCAST, TYPE_HEARING_AID);
+
+        for (int deviceType : leDevices) {
+            expectWithMessage("BLE audio device type %s", DebugUtils.constantToString(
+                    AudioDeviceInfo.class, /* prefix= */ "TYPE_", deviceType))
+                    .that(CarAudioUtils.isBluetoothLeDeviceType(deviceType)).isTrue();
+        }
+    }
+
+    @Test
+    public void isBluetoothLeDeviceType_forNonLeDevices() {
+        List<Integer> nonLeDevices = List.of(TYPE_BLUETOOTH_A2DP, TYPE_USB_HEADSET, TYPE_BUS);
+
+        for (int deviceType : nonLeDevices) {
+            expectWithMessage("Non BLE audio device type %s", DebugUtils.constantToString(
+                    AudioDeviceInfo.class, /* prefix= */ "TYPE_", deviceType))
+                    .that(CarAudioUtils.isBluetoothLeDeviceType(deviceType)).isFalse();
+        }
+    }
+
+    @Test
+    public void isBluetoothDeviceType_forBluetoothDevices() {
+        List<Integer> bluetoothDevices = List.of(TYPE_BLUETOOTH_A2DP, TYPE_BLUETOOTH_SCO,
+                TYPE_BLE_HEADSET, TYPE_BLE_SPEAKER, TYPE_BLE_BROADCAST, TYPE_HEARING_AID);
+
+        for (int deviceType : bluetoothDevices) {
+            expectWithMessage("Bluetooth audio device type %s", DebugUtils.constantToString(
+                    AudioDeviceInfo.class, /* prefix= */ "TYPE_", deviceType))
+                    .that(CarAudioUtils.isBluetoothDeviceType(deviceType)).isTrue();
+        }
+    }
+
+    @Test
+    public void isBluetoothDeviceType_forNonBluetoothDevices() {
+        List<Integer> nonBluetoothDevices = List.of(TYPE_USB_HEADSET, TYPE_BUILTIN_SPEAKER,
+                TYPE_BUS);
+
+        for (int deviceType : nonBluetoothDevices) {
+            expectWithMessage("Non Bluetooth audio device type %s", DebugUtils.constantToString(
+                    AudioDeviceInfo.class, /* prefix= */ "TYPE_", deviceType))
+                    .that(CarAudioUtils.isBluetoothDeviceType(deviceType)).isFalse();
+        }
+    }
+
+    @Test
+    public void isUsbDevice_forNullAttributesAndInfo() {
+        expectWithMessage("Null attributes for USB device")
+                .that(CarAudioUtils.isUsbDevice((AudioDeviceAttributes) null)).isFalse();
+        expectWithMessage("Null info for USB device")
+                .that(CarAudioUtils.isUsbDevice((AudioDeviceInfo) null)).isFalse();
+    }
+
+    @Test
+    public void isBluetoothDevice_forNullAttributesAndInfo() {
+        expectWithMessage("Null attributes for Bluetooth device")
+                .that(CarAudioUtils.isBluetoothDevice((AudioDeviceAttributes) null)).isFalse();
+        expectWithMessage("Null info for Bluetooth device")
+                .that(CarAudioUtils.isBluetoothDevice((AudioDeviceInfo) null)).isFalse();
     }
 
     @Test

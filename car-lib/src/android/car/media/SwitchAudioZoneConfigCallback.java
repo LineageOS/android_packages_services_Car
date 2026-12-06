@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * Callback to informed about car audio zone configuration request results
- *
- * @hide
  */
 @SystemApi
 public interface SwitchAudioZoneConfigCallback {

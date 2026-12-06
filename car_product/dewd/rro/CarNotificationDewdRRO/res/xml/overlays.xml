@@ -44,6 +44,7 @@
     <item target="attr/oemColorSurfaceContainerHighest" value="@attr/oemColorSurfaceContainerHighest" />
 
     <!-- Utilities & Effects -->
+    <item target="attr/oemColorOnSurfaceVariant" value="@attr/oemColorOnSurfaceVariant" />
     <item target="attr/oemColorOutline" value="@attr/oemColorOutline" />
 
     <!-- Custom Semantic Colors (Yellow) -->
@@ -51,6 +52,7 @@
 
     <item target="attr/oemTextAppearanceHeadlineSmall" value="@attr/oemTextAppearanceHeadlineSmall" />
     <item target="attr/oemTextAppearanceTitleMedium" value="@attr/oemTextAppearanceTitleMedium" />
+    <item target="attr/oemTextAppearanceTitleSmall" value="@attr/oemTextAppearanceTitleSmall" />
     <item target="attr/oemTextAppearanceLabelLarge" value="@attr/oemTextAppearanceLabelLarge" />
     <item target="attr/oemTextAppearanceBodyLarge" value="@attr/oemTextAppearanceBodyLarge" />
     <item target="attr/oemTextAppearanceBodySmall" value="@attr/oemTextAppearanceBodySmall" />
@@ -76,6 +78,7 @@
     <item target="color/clear_all_button_background_color" value="@color/clear_all_button_background_color"/>
     <item target="color/first_action_button_text_color" value="@color/first_action_button_text_color"/>
     <item target="color/group_notification_background_color" value="@color/group_notification_background_color"/>
+    <item target="color/secondary_text_color" value="@color/secondary_text_color"/>
     <item target="color/information_background_color" value="@color/information_background_color"/>
     <item target="color/notification_accent_color" value="@color/notification_accent_color"/>
     <item target="color/notification_background_color" value="@color/notification_background_color"/>
@@ -106,6 +109,14 @@
     <item target="dimen/config_olderNotificationsAlpha" value="@dimen/config_olderNotificationsAlpha" />
     <item target="dimen/expanded_package_name_margin" value="@dimen/expanded_package_name_margin" />
     <item target="dimen/headsup_container_height" value="@dimen/headsup_container_height"/>
+    <item target="dimen/magic_cue_container_padding_top" value="@dimen/magic_cue_container_padding_top"/>
+    <item target="dimen/magic_cue_detail_icon_size" value="@dimen/magic_cue_detail_icon_size"/>
+    <item target="dimen/magic_cue_detail_text_margin_start" value="@dimen/magic_cue_detail_text_margin_start"/>
+    <item target="dimen/magic_cue_pill_padding" value="@dimen/magic_cue_pill_padding"/>
+    <item target="dimen/magic_cue_prompt_icon_margin_end" value="@dimen/magic_cue_prompt_icon_margin_end"/>
+    <item target="dimen/magic_cue_prompt_icon_size" value="@dimen/magic_cue_prompt_icon_size"/>
+    <item target="dimen/magic_cue_source_margin_start" value="@dimen/magic_cue_source_margin_start"/>
+    <item target="dimen/magic_cue_subtitle_margin_top" value="@dimen/magic_cue_subtitle_margin_top"/>
     <item target="dimen/max_translation_headsup" value="@dimen/max_translation_headsup"/>
     <item target="dimen/mute_icon_height" value="@dimen/mute_icon_height"/>
     <item target="dimen/mute_icon_width" value="@dimen/mute_icon_width"/>
@@ -133,6 +144,15 @@
     <item target="id/headsup_content" value="@id/headsup_content"/>
     <item target="id/big_content_view" value="@id/big_content_view" />
     <item target="id/inner_template_view" value="@id/inner_template_view" />
+    <item target="id/magic_cue_buttons_container" value="@id/magic_cue_buttons_container" />
+    <item target="id/magic_cue_detail_icon" value="@id/magic_cue_detail_icon" />
+    <item target="id/magic_cue_detail_pill" value="@id/magic_cue_detail_pill" />
+    <item target="id/magic_cue_detail_source" value="@id/magic_cue_detail_source" />
+    <item target="id/magic_cue_detail_subtitle" value="@id/magic_cue_detail_subtitle" />
+    <item target="id/magic_cue_detail_title" value="@id/magic_cue_detail_title" />
+    <item target="id/magic_cue_prompt_icon" value="@id/magic_cue_prompt_icon" />
+    <item target="id/magic_cue_prompt_pill" value="@id/magic_cue_prompt_pill" />
+    <item target="id/magic_cue_prompt_text" value="@id/magic_cue_prompt_text" />
     <item target="id/notification_actions" value="@id/notification_actions" />
     <item target="id/notification_actions_wrapper" value="@id/notification_actions_wrapper" />
     <item target="id/notification_body" value="@id/notification_body"/>
@@ -148,6 +168,7 @@
     <item target="id/empty_notification_text" value="@id/empty_notification_text"/>
     <item target="id/exit_button_container" value="@id/exit_button_container"/>
     <item target="id/progress_bar" value="@id/progress_bar"/>
+    <item target="id/standard_actions_container" value="@id/standard_actions_container" />
 
     <item target="id/notification_list" value="@id/notification_list"/>
     <item target="id/group_toggle_icon" value="@id/group_toggle_icon"/>
@@ -212,7 +233,7 @@
     <item target="layout/car_headsup_notification_body_view" value="@layout/car_headsup_notification_body_view"/>
     <item target="id/notification_body_icon" value="@id/notification_body_icon"/>
     <item target="id/notification_body_title" value="@id/notification_body_title"/>
-    <item target="id/notification_body_title_icon" value="@id/notification_body_title_icon"/>
+    <item target="id/notification_body_small_icon" value="@id/notification_body_small_icon"/>
     <item target="id/notification_body_content" value="@id/notification_body_content"/>
 
     <item target="layout/call_headsup_notification_template" value="@layout/call_headsup_notification_template"/>

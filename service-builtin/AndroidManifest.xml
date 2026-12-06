@@ -110,6 +110,14 @@
         </service>
         <service android:name=".CarPerUserService"
             android:exported="false"/>
+        <service android:name=".CarMediaService$CarMediaNotificationListener"
+             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+             android:directBootAware="true"
+             android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <service
             android:name="com.android.car.pm.CarSafetyAccessibilityService"
             android:singleUser="true"

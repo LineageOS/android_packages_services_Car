@@ -18,6 +18,6 @@
     <item
         android:state_enabled="false"
         android:alpha="?android:attr/disabledAlpha"
-        android:color="?oemColorSurfaceVariant"/>
-    <item android:color="?oemColorSurfaceVariant"/>
+        android:color="?oemColorSecondaryContainer"/>
+    <item android:color="?oemColorSecondaryContainer"/>
 </selector>

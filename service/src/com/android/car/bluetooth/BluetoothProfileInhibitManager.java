@@ -309,7 +309,7 @@ public class BluetoothProfileInhibitManager {
      */
     public void start() {
         mHandlerRef.set(new Handler(
-                CarServiceUtils.getHandlerThread(HANDLER_THREAD_NAME).getLooper()));
+                CarServiceUtils.acquireHandlerThread(HANDLER_THREAD_NAME).getLooper()));
         load();
         removeRestoredProfileInhibits();
     }

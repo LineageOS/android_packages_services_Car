@@ -20,15 +20,16 @@ import static java.lang.annotation.ElementType.ANNOTATION_TYPE;
 import static java.lang.annotation.ElementType.FIELD;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.Target;
 
 /**
  * This is for optional features. Features marked with this should be first checked if it is
  * supported using {@link android.car.Car#isFeatureSupported(featureName)}.
- *
- * @hide
  */
+@Hide
 @Retention(SOURCE)
 @Target({ANNOTATION_TYPE, FIELD})
 public @interface OptionalFeature {

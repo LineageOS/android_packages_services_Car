@@ -20,6 +20,7 @@ import static android.car.CarOccupantZoneManager.DISPLAY_TYPE_INSTRUMENT_CLUSTER
 import static android.car.cluster.ClusterHomeManager.UI_TYPE_CLUSTER_HOME;
 import static android.car.cluster.ClusterHomeManager.UI_TYPE_CLUSTER_NONE;
 import static android.car.navigation.CarNavigationInstrumentCluster.CLUSTER_TYPE_IMAGE_CODES_ONLY;
+import static android.car.feature.Flags.FLAG_ROOT_TASK_CLUSTER;
 
 import static com.android.car.internal.common.CommonConstants.EMPTY_BYTE_ARRAY;
 
@@ -29,6 +30,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -51,6 +54,9 @@ import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.Display;
 
 import com.android.car.CarOccupantZoneService;
@@ -63,6 +69,7 @@ import com.google.protobuf.InvalidProtocolBufferException;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -78,6 +85,9 @@ public class ClusterHomeServiceUnitTest {
     private static final int UI_TYPE_CLUSTER_MAPS = UI_TYPE_CLUSTER_HOME + 1;
     private static final String NAV_STATE_PROTO_BUNDLE_KEY = "navstate2";
     private static final int USER_ID = 111;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private ClusterHomeService mClusterHomeService;
 
@@ -374,5 +384,82 @@ public class ClusterHomeServiceUnitTest {
 
         verify(mClusterHalService).sendHeartbeat(epochTimeNs, /* visibility= */ 0L,
                 EMPTY_BYTE_ARRAY);
+    }
+
+    private void recreateServiceWithConfig(String config, boolean lightMode) {
+        mClusterHomeService.release();
+        reset(mFixedActivityService);
+
+        // Restub occupant zone display ID to return CLUSTER_DISPLAY_ID consistently
+        when(mOccupantZoneService.getDisplayIdForDriver(DISPLAY_TYPE_INSTRUMENT_CLUSTER))
+                .thenReturn(CLUSTER_DISPLAY_ID);
+
+        // Setup mode
+        when(mClusterHalService.isLightMode()).thenReturn(lightMode);
+
+        // Setup config
+        when(mContext.getString(R.string.config_clusterHomeActivity)).thenReturn(config);
+
+        mClusterHomeService = new ClusterHomeService(mContext, mClusterHalService,
+                mNavigationService, mOccupantZoneService, mFixedActivityService);
+    }
+
+    @Test
+    @DisableFlags(FLAG_ROOT_TASK_CLUSTER)
+    public void init_flagDisabled_invalidConfig_returnsEarly() {
+        recreateServiceWithConfig("", /* lightMode= */ false);
+
+        mClusterHomeService.init();
+
+        // Verify activity was NOT launched
+        verify(mFixedActivityService, never()).startFixedActivityModeForDisplayAndUser(
+                any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ROOT_TASK_CLUSTER)
+    public void init_flagEnabled_lightMode_invalidConfig_serviceEnabled_noLaunch() {
+        recreateServiceWithConfig("", /* lightMode= */ true);
+
+        mClusterHomeService.init();
+
+        // Verify service IS enabled (callback set)
+        verify(mClusterHalService).setCallback(mClusterHomeService);
+        // Verify activity was NOT launched
+        verify(mFixedActivityService, never()).startFixedActivityModeForDisplayAndUser(
+                any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(FLAG_ROOT_TASK_CLUSTER)
+    public void init_flagEnabled_fullMode_invalidConfig_returnsEarly() {
+        recreateServiceWithConfig("", /* lightMode= */ false);
+
+        mClusterHomeService.init();
+
+        // Verify activity was NOT launched
+        verify(mFixedActivityService, never()).startFixedActivityModeForDisplayAndUser(
+                any(), any(), anyInt(), anyInt());
+        // Verify service is NOT enabled (callback NOT set on this new instance)
+        verify(mClusterHalService, never()).setCallback(mClusterHomeService);
+    }
+
+    @Test
+    @EnableFlags(FLAG_ROOT_TASK_CLUSTER)
+    public void init_flagEnabled_lightMode_validConfig_serviceEnabled_launches() {
+        recreateServiceWithConfig(mClusterHomeActivity.flattenToString(), /* lightMode= */ true);
+
+        mClusterHomeService.init();
+
+        // Verify service IS enabled
+        verify(mClusterHalService).setCallback(mClusterHomeService);
+        // Verify activity WAS launched
+        ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
+        ArgumentCaptor<ActivityOptions> activityOptionsCaptor = ArgumentCaptor.forClass(
+                ActivityOptions.class);
+        verify(mFixedActivityService).startFixedActivityModeForDisplayAndUser(
+                intentCaptor.capture(), activityOptionsCaptor.capture(),
+                eq(CLUSTER_DISPLAY_ID), eq(UserHandle.USER_SYSTEM));
+        assertThat(intentCaptor.getValue().getComponent()).isEqualTo(mClusterHomeActivity);
     }
 }

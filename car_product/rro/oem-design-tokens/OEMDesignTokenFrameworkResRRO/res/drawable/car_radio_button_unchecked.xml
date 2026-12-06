@@ -17,7 +17,6 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:bottom="@dimen/car_radio_button_focus_ring_padding"
-        android:gravity="center"
         android:left="@dimen/car_radio_button_focus_ring_padding"
         android:right="@dimen/car_radio_button_focus_ring_padding"
         android:top="@dimen/car_radio_button_focus_ring_padding">

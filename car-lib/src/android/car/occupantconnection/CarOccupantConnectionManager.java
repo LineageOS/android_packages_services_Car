@@ -18,6 +18,7 @@ package android.car.occupantconnection;
 
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -172,8 +173,6 @@ import java.util.concurrent.Executor;
  *        will be notified via {@link ConnectionRequestCallback#onDisconnected}, and sender1B will
  *        not be notified since it didn't register register the {@link ConnectionRequestCallback}.
  * </ul>
- *
- * @hide
  */
 @SystemApi
 public final class CarOccupantConnectionManager extends CarManagerBase {
@@ -227,9 +226,8 @@ public final class CarOccupantConnectionManager extends CarManagerBase {
 
     /**
      * Flags for the error type of connection request.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = false, prefix = {"CONNECTION_ERROR_"}, value = {
             CONNECTION_ERROR_NONE,
             CONNECTION_ERROR_UNKNOWN,
@@ -314,7 +312,7 @@ public final class CarOccupantConnectionManager extends CarManagerBase {
     private final IConnectionRequestCallback mBinderConnectionRequestCallback =
             new IConnectionRequestCallback.Stub() {
                 @Override
-                public void onConnected(OccupantZoneInfo receiverZone) {
+                public void onConnected(@NonNull OccupantZoneInfo receiverZone) {
                     synchronized (mLock) {
                         Pair<ConnectionRequestCallback, Executor> pair =
                                 mConnectionRequestMap.get(receiverZone.zoneId);
@@ -338,7 +336,7 @@ public final class CarOccupantConnectionManager extends CarManagerBase {
                 }
 
                 @Override
-                public void onFailed(OccupantZoneInfo receiverZone, int connectionError) {
+                public void onFailed(@NonNull OccupantZoneInfo receiverZone, int connectionError) {
                     synchronized (mLock) {
                         Pair<ConnectionRequestCallback, Executor> pair =
                                 mConnectionRequestMap.get(receiverZone.zoneId);
@@ -362,7 +360,7 @@ public final class CarOccupantConnectionManager extends CarManagerBase {
                 }
 
                 @Override
-                public void onDisconnected(OccupantZoneInfo receiverZone) {
+                public void onDisconnected(@NonNull OccupantZoneInfo receiverZone) {
                     synchronized (mLock) {
                         Pair<ConnectionRequestCallback, Executor> pair =
                                 mConnectionRequestMap.get(receiverZone.zoneId);
@@ -417,14 +415,14 @@ public final class CarOccupantConnectionManager extends CarManagerBase {
         }
     };
 
-    /** @hide */
+    @Hide
     public CarOccupantConnectionManager(Car car, IBinder service) {
         super(car);
         mService = ICarOccupantConnection.Stub.asInterface(service);
         mPackageName = mCar.getContext().getPackageName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         synchronized (mLock) {

@@ -16,6 +16,7 @@
 
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.car.annotation.OptionalFeature;
 import android.os.RemoteException;
@@ -37,13 +38,14 @@ import com.android.internal.annotations.GuardedBy;
  * <p>To define a subfeature, main feature should be already declared and sub feature name should
  * have the format of "main_feature/sub_feature_name". Note that feature name cannot use '/' and
  * should use only alphabet, digit, '_', '-' and '.'.
- *
- * @hide
  */
+@Hide
 public final class CarFeatures {
+
     /**
      * Service to show initial user notice screen. This feature has no API and thus defined here.
-     * @hide */
+     */
+    @Hide
     @OptionalFeature
     public static String FEATURE_CAR_USER_NOTICE_SERVICE =
             "com.android.car.user.CarUserNoticeService";
@@ -53,7 +55,7 @@ public final class CarFeatures {
     @GuardedBy("mCachedFeatures")
     private final ArrayMap<String, Boolean> mCachedFeatures = new ArrayMap<>();
 
-    /** @hide */
+    @Hide
     boolean isFeatureEnabled(@NonNull ICar service, @NonNull String featureName) {
         synchronized (mCachedFeatures) {
             Boolean supported = mCachedFeatures.get(featureName);
@@ -74,7 +76,7 @@ public final class CarFeatures {
         return false;
     }
 
-    /** @hide */
+    @Hide
     void resetCache() {
         synchronized (mCachedFeatures) {
             mCachedFeatures.clear();

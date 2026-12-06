@@ -267,7 +267,7 @@ public final class AndroidMockitoHelperTest {
     public void testMockUmIsVisibleBackgroundUsersSupported_true() {
         mockUmIsVisibleBackgroundUsersSupported(mMockedUserManager, true);
 
-        assertThat(mMockedUserManager.isVisibleBackgroundUsersSupported()).isTrue();
+        assertThat(mMockedUserManager.isVisibleBackgroundFullUsersSupported()).isTrue();
     }
 
     @Test
@@ -275,7 +275,7 @@ public final class AndroidMockitoHelperTest {
     public void testMockUmIsVisibleBackgroundUsersSupported_false() {
         mockUmIsVisibleBackgroundUsersSupported(mMockedUserManager, false);
 
-        assertThat(mMockedUserManager.isVisibleBackgroundUsersSupported()).isFalse();
+        assertThat(mMockedUserManager.isVisibleBackgroundFullUsersSupported()).isFalse();
     }
 
     @Test
@@ -283,7 +283,8 @@ public final class AndroidMockitoHelperTest {
     public void testMockUmIsVisibleBackgroundUsersOnDefaultDisplaySupported_true() {
         mockUmIsVisibleBackgroundUsersOnDefaultDisplaySupported(mMockedUserManager, true);
 
-        assertThat(mMockedUserManager.isVisibleBackgroundUsersOnDefaultDisplaySupported()).isTrue();
+        assertThat(mMockedUserManager.isVisibleBackgroundFullUsersOnDefaultDisplaySupported())
+                .isTrue();
     }
 
     @Test
@@ -291,7 +292,7 @@ public final class AndroidMockitoHelperTest {
     public void testMockUmIsVisibleBackgroundUsersOnDefaultDisplaySupported_false() {
         mockUmIsVisibleBackgroundUsersOnDefaultDisplaySupported(mMockedUserManager, false);
 
-        assertThat(mMockedUserManager.isVisibleBackgroundUsersOnDefaultDisplaySupported())
+        assertThat(mMockedUserManager.isVisibleBackgroundFullUsersOnDefaultDisplaySupported())
                 .isFalse();
     }
 

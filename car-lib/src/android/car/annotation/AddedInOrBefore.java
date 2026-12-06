@@ -22,6 +22,8 @@ import static java.lang.annotation.ElementType.METHOD;
 import static java.lang.annotation.ElementType.TYPE;
 import static java.lang.annotation.RetentionPolicy.RUNTIME;
 
+import android.annotation.Hide;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.Target;
 
@@ -33,9 +35,8 @@ import java.lang.annotation.Target;
  * {@code majorVersion = 33, minorVersion = 0}.
  *
  * @deprecated - use {@code ApiRequirements} instead.
- *
- * @hide
  */
+@Hide
 @Deprecated
 @Retention(RUNTIME)
 @Target({ANNOTATION_TYPE, FIELD, TYPE, METHOD})

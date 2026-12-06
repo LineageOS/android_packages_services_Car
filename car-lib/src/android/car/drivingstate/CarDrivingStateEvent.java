@@ -18,7 +18,9 @@ package android.car.drivingstate;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -31,8 +33,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Driving State related events.  Driving State of a car conveys if the car is currently parked,
  * idling or moving.
- *
- * @hide
  */
 @SystemApi
 public final class CarDrivingStateEvent implements Parcelable {
@@ -55,7 +55,7 @@ public final class CarDrivingStateEvent implements Parcelable {
      */
     public static final int DRIVING_STATE_MOVING = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({DRIVING_STATE_UNKNOWN,
             DRIVING_STATE_PARKED,
             DRIVING_STATE_IDLING,
@@ -84,7 +84,7 @@ public final class CarDrivingStateEvent implements Parcelable {
     }
 
     @Override
-    public void writeToParcel(Parcel dest, int flags) {
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(eventValue);
         dest.writeLong(timeStamp);
     }

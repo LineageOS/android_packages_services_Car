@@ -31,6 +31,7 @@
 
 #include <inttypes.h>
 
+#include <memory>
 #include <string>
 
 namespace android {
@@ -147,12 +148,14 @@ public:
         mCollector->mUidIoStatsCollector = uidIoStatsCollector;
     }
 
-    void setUidProcStatsCollector(const sp<UidProcStatsCollectorInterface>& uidProcStatsCollector) {
-        mCollector->mUidProcStatsCollector = uidProcStatsCollector;
+    void setUidProcStatsCollector(
+            std::unique_ptr<UidProcStatsCollectorInterface> uidProcStatsCollector) {
+        mCollector->mUidProcStatsCollector = std::move(uidProcStatsCollector);
     }
 
-    void setUidCpuStatsCollector(const sp<UidCpuStatsCollectorInterface>& uidCpuStatsCollector) {
-        mCollector->mUidCpuStatsCollector = uidCpuStatsCollector;
+    void setUidCpuStatsCollector(
+            std::unique_ptr<UidCpuStatsCollectorInterface> uidCpuStatsCollector) {
+        mCollector->mUidCpuStatsCollector = std::move(uidCpuStatsCollector);
     }
 
 private:
@@ -168,11 +171,14 @@ protected:
         mUidStatsCollector = sp<UidStatsCollector>::make(mMockPackageInfoResolver);
         mUidStatsCollectorPeer = sp<internal::UidStatsCollectorPeer>::make(mUidStatsCollector);
         mMockUidIoStatsCollector = sp<MockUidIoStatsCollector>::make();
-        mMockUidProcStatsCollector = sp<MockUidProcStatsCollector>::make();
-        mMockUidCpuStatsCollector = sp<MockUidCpuStatsCollector>::make();
+        mMockUidCpuStatsCollector = new MockUidCpuStatsCollector();
+        mMockUidProcStatsCollector = new MockUidProcStatsCollector();
+
         mUidStatsCollectorPeer->setUidIoStatsCollector(mMockUidIoStatsCollector);
-        mUidStatsCollectorPeer->setUidProcStatsCollector(mMockUidProcStatsCollector);
-        mUidStatsCollectorPeer->setUidCpuStatsCollector(mMockUidCpuStatsCollector);
+        mUidStatsCollectorPeer->setUidProcStatsCollector(
+                std::unique_ptr<UidProcStatsCollectorInterface>(mMockUidProcStatsCollector));
+        mUidStatsCollectorPeer->setUidCpuStatsCollector(
+                std::unique_ptr<UidCpuStatsCollectorInterface>(mMockUidCpuStatsCollector));
     }
 
     virtual void TearDown() {
@@ -180,16 +186,16 @@ protected:
         mUidStatsCollectorPeer.clear();
         mMockPackageInfoResolver.reset();
         mMockUidIoStatsCollector.clear();
-        mMockUidProcStatsCollector.clear();
-        mMockUidCpuStatsCollector.clear();
+        mMockUidProcStatsCollector = nullptr;
+        mMockUidCpuStatsCollector = nullptr;
     }
 
     sp<UidStatsCollector> mUidStatsCollector;
     sp<internal::UidStatsCollectorPeer> mUidStatsCollectorPeer;
     std::shared_ptr<MockPackageInfoResolver> mMockPackageInfoResolver;
     sp<MockUidIoStatsCollector> mMockUidIoStatsCollector;
-    sp<MockUidProcStatsCollector> mMockUidProcStatsCollector;
-    sp<MockUidCpuStatsCollector> mMockUidCpuStatsCollector;
+    MockUidProcStatsCollector* mMockUidProcStatsCollector;
+    MockUidCpuStatsCollector* mMockUidCpuStatsCollector;
 };
 
 TEST_F(UidStatsCollectorTest, TestInit) {

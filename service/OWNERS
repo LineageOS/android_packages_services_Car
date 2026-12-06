@@ -8,9 +8,9 @@ per-file src/com/android/car/am/* = gauravbhola@google.com
 per-file src/com/android/car/systeminterface/ActivityManagerInterface.java = gauravbhola@google.com
 
 # Audio
-per-file proto/android/car/audio/* = hubertmis@google.com
-per-file src/com/android/car/audio/* = hubertmis@google.com
-per-file src/com/android/car/audio/hal/* = hubertmis@google.com
+per-file proto/android/car/audio/* = hubertmis@google.com,lbienczyk@google.com,pdunaj@google.com
+per-file src/com/android/car/audio/* = hubertmis@google.com,lbienczyk@google.com,pdunaj@google.com
+per-file src/com/android/car/audio/hal/* = hubertmis@google.com,lbienczyk@google.com,pdunaj@google.com
 
 # Bluetooth
 per-file src/com/android/car/bluetooth/* = salsavage@google.com
@@ -31,7 +31,7 @@ per-file src/com/android/car/CarInputService.java = kanant@google.com
 per-file src/com/android/car/hal/InputHalService.java = kanant@google.com
 
 # Oem services
-per-file src/com/android/car/oem/* = pdunaj@google.com,hubertmis@google.com
+per-file src/com/android/car/oem/* = pdunaj@google.com,hubertmis@google.com,alysaleh@google.com
 
 # PackageManager
 per-file src/com/android/car/pm/AppBlockingPolicyProxy.java = gauravbhola@google.com
@@ -41,12 +41,12 @@ per-file src/com/android/car/pm/Vendor*.java = gauravbhola@google.com
 per-file src/com/android/car/pm/WindowDumpParser.java = gauravbhola@google.com
 
 # Power
-per-file src/com/android/car/garagemode/* = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/car/hal/PowerHalService.java = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/car/power/* = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/car/systeminterface/SystemPowerControlHelper.java = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/car/systeminterface/SystemStateInterface.java = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/car/systeminterface/WakeLockInterface.java = pdunaj@google.com,hubertmis@google.com
+per-file src/com/android/car/garagemode/* = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/car/hal/PowerHalService.java = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/car/power/* = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/car/systeminterface/SystemPowerControlHelper.java = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/car/systeminterface/SystemStateInterface.java = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/car/systeminterface/WakeLockInterface.java = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
 
 # Property
 per-file src/com/android/car/CarPropertyService.java = file:platform/hardware/interfaces:/automotive/vehicle/OWNERS
@@ -55,18 +55,21 @@ per-file src/com/android/car/hal/property/*.java = file:platform/hardware/interf
 per-file src/com/android/car/property/*.java = file:platform/hardware/interfaces:/automotive/vehicle/OWNERS
 
 # RemoteAccess
-per-file src/com/android/car/remoteaccess/* = pdunaj@google.com,hubertmis@google.com
+per-file src/com/android/car/remoteaccess/* = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
 
 # StorageMonitor
 per-file src/com/android/car/CarStorageMonitoringService.java = jahdiel@google.com
 per-file src/com/android/car/systeminterface/StorageMonitoringInterface.java = jahdiel@google.com
 
 # System interface
-per-file src/com/android/systeminterface/DisplayHelperInterface.java = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/systeminterface/DisplayInterface.java = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/systeminterface/SystemPowerControlHelper.java = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/systeminterface/SystemStateInterface.java = pdunaj@google.com,hubertmis@google.com
-per-file src/com/android/systeminterface/WakeLockInterface.java = pdunaj@google.com,hubertmis@google.com
+per-file src/com/android/systeminterface/DisplayHelperInterface.java = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/systeminterface/DisplayInterface.java = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/systeminterface/SystemPowerControlHelper.java = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/systeminterface/SystemStateInterface.java = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+per-file src/com/android/systeminterface/WakeLockInterface.java = pdunaj@google.com,alysaleh@google.com,hubertmis@google.com
+
+# Telemetry
+per-file src/com/android/car/telemetry/* = file:platform/system/software_defined_vehicle/telemetry:/OWNERS
 
 # VHAL
 per-file src/com/android/car/*VehicleStub.java = file:platform/hardware/interfaces:/automotive/vehicle/OWNERS

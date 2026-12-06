@@ -1504,8 +1504,8 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testScheduleTask_RemoteException() throws Exception {
-        prepareTaskSchedule();
         doThrow(new RemoteException()).when(mRemoteAccessHalWrapper).scheduleTask(any());
+        prepareTaskSchedule();
 
         TaskScheduleInfo testTaskScheduleInfo = getTestTaskScheduleInfo();
         ServiceSpecificException e = assertThrows(ServiceSpecificException.class, () ->
@@ -1515,9 +1515,9 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testScheduleTask_serviceSpecificException() throws Exception {
-        prepareTaskSchedule();
         doThrow(new ServiceSpecificException(1234)).when(mRemoteAccessHalWrapper)
                 .scheduleTask(any());
+        prepareTaskSchedule();
 
         TaskScheduleInfo testTaskScheduleInfo = getTestTaskScheduleInfo();
         ServiceSpecificException e = assertThrows(ServiceSpecificException.class, () ->
@@ -1543,8 +1543,8 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testUnscheduleTask_RemoteException() throws Exception {
-        prepareTaskSchedule();
         doThrow(new RemoteException()).when(mRemoteAccessHalWrapper).unscheduleTask(any(), any());
+        prepareTaskSchedule();
 
         ServiceSpecificException e = assertThrows(ServiceSpecificException.class, () ->
                 mService.unscheduleTask(TEST_SCHEDULE_ID));
@@ -1553,9 +1553,9 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testUnscheduleTask_serviceSpecificException() throws Exception {
-        prepareTaskSchedule();
         doThrow(new ServiceSpecificException(1234)).when(mRemoteAccessHalWrapper)
                 .unscheduleTask(any(), any());
+        prepareTaskSchedule();
 
         ServiceSpecificException e = assertThrows(ServiceSpecificException.class, () ->
                 mService.unscheduleTask(TEST_SCHEDULE_ID));
@@ -1580,8 +1580,8 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testUnscheduleAllTasks_RemoteException() throws Exception {
-        prepareTaskSchedule();
         doThrow(new RemoteException()).when(mRemoteAccessHalWrapper).unscheduleAllTasks(any());
+        prepareTaskSchedule();
 
         ServiceSpecificException e = assertThrows(ServiceSpecificException.class, () ->
                 mService.unscheduleAllTasks());
@@ -1590,9 +1590,9 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testUnscheduleAllTasks_serviceSpecificException() throws Exception {
-        prepareTaskSchedule();
         doThrow(new ServiceSpecificException(1234)).when(mRemoteAccessHalWrapper)
                 .unscheduleAllTasks(any());
+        prepareTaskSchedule();
 
         ServiceSpecificException e = assertThrows(ServiceSpecificException.class, () ->
                 mService.unscheduleAllTasks());
@@ -1601,10 +1601,9 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testIsTaskScheduled() throws Exception {
-        prepareTaskSchedule();
-
         when(mRemoteAccessHalWrapper.isTaskScheduled(CLIENT_ID_SERVERLESS, TEST_SCHEDULE_ID))
                 .thenReturn(true);
+        prepareTaskSchedule();
 
         assertThat(mService.isTaskScheduled(TEST_SCHEDULE_ID)).isTrue();
     }
@@ -1619,8 +1618,8 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testIsTaskScheduled_RemoteException() throws Exception {
-        prepareTaskSchedule();
         doThrow(new RemoteException()).when(mRemoteAccessHalWrapper).isTaskScheduled(any(), any());
+        prepareTaskSchedule();
 
         ServiceSpecificException e = assertThrows(ServiceSpecificException.class, () ->
                 mService.isTaskScheduled(TEST_SCHEDULE_ID));
@@ -1629,9 +1628,9 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testIsTaskScheduled_serviceSpecificException() throws Exception {
-        prepareTaskSchedule();
         doThrow(new ServiceSpecificException(1234)).when(mRemoteAccessHalWrapper)
                 .isTaskScheduled(any(), any());
+        prepareTaskSchedule();
 
         ServiceSpecificException e = assertThrows(ServiceSpecificException.class, () ->
                 mService.isTaskScheduled(TEST_SCHEDULE_ID));
@@ -1640,7 +1639,6 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testGetAllPendingScheduledTasks() throws Exception {
-        prepareTaskSchedule();
         ScheduleInfo scheduleInfo = new ScheduleInfo();
         scheduleInfo.scheduleId = TEST_SCHEDULE_ID;
         scheduleInfo.taskType = TaskType.CUSTOM;
@@ -1650,6 +1648,7 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
         scheduleInfo.periodicInSeconds = TEST_PERIODIC;
         when(mRemoteAccessHalWrapper.getAllPendingScheduledTasks(CLIENT_ID_SERVERLESS))
                 .thenReturn(List.of(scheduleInfo));
+        prepareTaskSchedule();
 
         List<TaskScheduleInfo> taskScheduleInfoList = mService.getAllPendingScheduledTasks();
 
@@ -1660,7 +1659,6 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testGetAllPendingScheduledTasks_convertUnknownTaskType() throws Exception {
-        prepareTaskSchedule();
         ScheduleInfo scheduleInfo = new ScheduleInfo();
         scheduleInfo.scheduleId = TEST_SCHEDULE_ID;
         // This task type is unknown and should be converted to CUSTOM.
@@ -1668,6 +1666,7 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
         scheduleInfo.taskData = TEST_TASK_DATA;
         when(mRemoteAccessHalWrapper.getAllPendingScheduledTasks(CLIENT_ID_SERVERLESS))
                 .thenReturn(List.of(scheduleInfo));
+        prepareTaskSchedule();
 
         List<TaskScheduleInfo> taskScheduleInfoList = mService.getAllPendingScheduledTasks();
 
@@ -1685,9 +1684,9 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testGetAllPendingScheduledTasks_remoteException() throws Exception {
-        prepareTaskSchedule();
         when(mRemoteAccessHalWrapper.getAllPendingScheduledTasks(CLIENT_ID_SERVERLESS))
                 .thenThrow(new RemoteException());
+        prepareTaskSchedule();
 
         ServiceSpecificException e = assertThrows(ServiceSpecificException.class, () ->
                 mService.getAllPendingScheduledTasks());
@@ -1696,9 +1695,9 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testGetAllPendingScheduledTasks_serviceSpecificException() throws Exception {
-        prepareTaskSchedule();
         when(mRemoteAccessHalWrapper.getAllPendingScheduledTasks(CLIENT_ID_SERVERLESS))
                 .thenThrow(new ServiceSpecificException(1234));
+        prepareTaskSchedule();
 
         ServiceSpecificException e = assertThrows(ServiceSpecificException.class, () ->
                 mService.getAllPendingScheduledTasks());
@@ -1707,9 +1706,9 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testGetSupportedTaskTypesForScheduling() throws Exception {
-        prepareTaskSchedule();
         when(mRemoteAccessHalWrapper.getSupportedTaskTypesForScheduling()).thenReturn(
                 new int[]{TaskType.CUSTOM, TaskType.ENTER_GARAGE_MODE});
+        prepareTaskSchedule();
 
         assertThat(mService.getSupportedTaskTypesForScheduling()).isEqualTo(
                 new int[]{TASK_TYPE_CUSTOM, TASK_TYPE_ENTER_GARAGE_MODE});
@@ -1717,9 +1716,9 @@ public final class CarRemoteAccessServiceUnitTest extends AbstractExpectableTest
 
     @Test
     public void testGetSupportedTaskTypesForScheduling_unsupportedTypeIgnored() throws Exception {
-        prepareTaskSchedule();
         when(mRemoteAccessHalWrapper.getSupportedTaskTypesForScheduling()).thenReturn(
                 new int[]{TaskType.CUSTOM, -1234});
+        prepareTaskSchedule();
 
         assertThat(mService.getSupportedTaskTypesForScheduling()).isEqualTo(
                 new int[]{TASK_TYPE_CUSTOM});

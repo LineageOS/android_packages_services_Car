@@ -32,6 +32,11 @@ public final class MockedUserHandleBuilder {
         // enabled by default
         when(mUserHandleHelper.isEnabledUser(mUser)).thenReturn(true);
         when(mUserHandleHelper.getExistingUserHandle(userId)).thenReturn(mUser);
+        when(mUserHandleHelper.isAdminUser(mUser)).thenReturn(false);
+        when(mUserHandleHelper.isGuestUser(mUser)).thenReturn(false);
+        when(mUserHandleHelper.isEphemeralUser(mUser)).thenReturn(false);
+        when(mUserHandleHelper.isManagedProfile(mUser)).thenReturn(false);
+        when(mUserHandleHelper.hasAcceptSharedTokens(mUser)).thenReturn(false);
     }
 
     private MockedUserHandleBuilder setAdmin() {
@@ -41,6 +46,11 @@ public final class MockedUserHandleBuilder {
 
     private MockedUserHandleBuilder setGuest() {
         when(mUserHandleHelper.isGuestUser(mUser)).thenReturn(true);
+        return this;
+    }
+
+    private MockedUserHandleBuilder setAcceptSharedTokens(boolean acceptSharedTokens) {
+        when(mUserHandleHelper.hasAcceptSharedTokens(mUser)).thenReturn(acceptSharedTokens);
         return this;
     }
 
@@ -201,6 +211,8 @@ public final class MockedUserHandleBuilder {
      *     </li>
      *     <li>{@link UserHandleHelper#isEphemeralUser(UserHandle)} will return {@code isEphemeral}.
      *     </li>
+     *     <li>{@link UserHandleHelper#hasAcceptSharedTokens(UserHandle)} will return
+     *     {@code true}.</li>
      * </ul>
      *
      * @param userHandleHelper The {@link UserHandleHelper} mock to configure.
@@ -210,10 +222,28 @@ public final class MockedUserHandleBuilder {
      */
     public static UserHandle expectGuestUserExists(@NonNull UserHandleHelper userHandleHelper,
             @UserIdInt int userId, boolean isEphemeral) {
+        return expectGuestUserExists(userHandleHelper, userId, isEphemeral,
+                /* acceptSharedTokens= */ true);
+    }
+
+    /**
+     * Creates a mocked {@link UserHandle} that represents a guest user with specified
+     * acceptSharedTokens property.
+     *
+     * @param userHandleHelper The {@link UserHandleHelper} mock to configure.
+     * @param userId The user id of the guest user.
+     * @param isEphemeral Whether the guest user is ephemeral.
+     * @param acceptSharedTokens Whether the guest user can accept shared tokens.
+     * @return A {@link UserHandle} object representing the guest user.
+     */
+    public static UserHandle expectGuestUserExists(@NonNull UserHandleHelper userHandleHelper,
+            @UserIdInt int userId, boolean isEphemeral, boolean acceptSharedTokens) {
+        MockedUserHandleBuilder builder = new MockedUserHandleBuilder(userHandleHelper, userId)
+                .setGuest()
+                .setAcceptSharedTokens(acceptSharedTokens);
         if (isEphemeral) {
-            return new MockedUserHandleBuilder(userHandleHelper, userId).setGuest()
-                    .setEphemeral().build();
+            builder.setEphemeral();
         }
-        return new MockedUserHandleBuilder(userHandleHelper, userId).setGuest().build();
+        return builder.build();
     }
 }

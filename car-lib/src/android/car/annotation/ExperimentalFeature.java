@@ -21,6 +21,8 @@ import static java.lang.annotation.ElementType.FIELD;
 import static java.lang.annotation.ElementType.TYPE;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.Target;
 
@@ -30,9 +32,8 @@ import java.lang.annotation.Target;
  * to mark it in separate library, which will be typically static library.
  *
  * <p>Note that experimental feature can become official feature later.
- *
- * @hide
  */
+@Hide
 @Retention(SOURCE)
 @Target({ANNOTATION_TYPE, FIELD, TYPE})
 public @interface ExperimentalFeature {

@@ -25,8 +25,6 @@ import java.io.PrintWriter;
  *
  * <p>This is to enforce structure on the OEM Service components. {link OemCarService} would call
  * these methods.
- *
- * @hide
  */
 @SystemApi
 @SuppressWarnings("[NotCloseable]")

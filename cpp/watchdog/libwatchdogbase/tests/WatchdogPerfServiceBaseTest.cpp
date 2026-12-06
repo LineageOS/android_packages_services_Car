@@ -152,7 +152,7 @@ class WatchdogPerfServiceBaseTest : public ::testing::Test {
 protected:
     virtual void SetUp() {
         mMockUidStatsCollectorBase = sp<MockUidStatsCollectorBase>::make();
-        mMockWatchdogServiceHelperBase = sp<MockWatchdogServiceHelperBase>::make();
+        mMockWatchdogServiceHelperBase = std::make_shared<MockWatchdogServiceHelperBase>();
         mMockIoOveruseMonitorBase = sp<MockIoOveruseMonitorBase>::make();
         mMockProcDiskStatsCollector = sp<NiceMock<MockProcDiskStatsCollector>>::make();
         mLooperStub = sp<LooperStub>::make();
@@ -174,7 +174,7 @@ protected:
         mLooperStub.clear();
         mLooper.clear();
         mMockUidStatsCollectorBase.clear();
-        mMockWatchdogServiceHelperBase.clear();
+        mMockWatchdogServiceHelperBase.reset();
         mMockIoOveruseMonitorBase.clear();
         mMockProcDiskStatsCollector.clear();
     }
@@ -267,7 +267,7 @@ protected:
     sp<Looper> mLooper;
     sp<MockUidStatsCollectorBase> mMockUidStatsCollectorBase;
     sp<MockProcDiskStatsCollector> mMockProcDiskStatsCollector;
-    sp<MockWatchdogServiceHelperBase> mMockWatchdogServiceHelperBase;
+    std::shared_ptr<MockWatchdogServiceHelperBase> mMockWatchdogServiceHelperBase;
     sp<MockIoOveruseMonitorBase> mMockIoOveruseMonitorBase;
     std::thread mHandlerLooperThread;
 };

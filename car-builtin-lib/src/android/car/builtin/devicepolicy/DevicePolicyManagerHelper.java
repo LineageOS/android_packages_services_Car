@@ -23,8 +23,6 @@ import android.os.UserHandle;
 
 /**
  * Helper for accessing hidden API of {@link DevicePolicyManager}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class DevicePolicyManagerHelper {

@@ -59,7 +59,12 @@ public class PairSparseArray<E> implements Cloneable {
 
     private PairSparseArray(PairSparseArray<E> other) {
         mValues = other.mValues.clone();
-        mSecondKeysByFirstKey = other.mSecondKeysByFirstKey.clone();
+        mSecondKeysByFirstKey = new SparseArray<>(other.mSecondKeysByFirstKey.size());
+        for (int i = 0; i < other.mSecondKeysByFirstKey.size(); i++) {
+            mSecondKeysByFirstKey.append(
+                    other.mSecondKeysByFirstKey.keyAt(i),
+                    new ArraySet<>(other.mSecondKeysByFirstKey.valueAt(i)));
+        }
     }
 
     /** Creates a clone. */

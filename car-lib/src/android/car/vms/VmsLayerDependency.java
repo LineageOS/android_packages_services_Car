@@ -18,6 +18,7 @@ package android.car.vms;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.car.builtin.os.ParcelHelper;
@@ -37,8 +38,6 @@ import java.util.Set;
  *
  * Dependencies are treated as <b>hard</b> dependencies, meaning that an offered layer will not be
  * reported as available until all dependent layers are also available.
- *
- * @hide
  */
 @SystemApi
 public final class VmsLayerDependency implements Parcelable {
@@ -161,7 +160,7 @@ public final class VmsLayerDependency implements Parcelable {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     /* package-private */ VmsLayerDependency(@NonNull Parcel in) {
         // You can override field unparcelling by defining methods like:

@@ -16,6 +16,7 @@
 
 package android.car.hardware;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.car.Car;
 import android.car.CarManagerBase;
@@ -37,7 +38,6 @@ import java.util.List;
  * <p>
  * System permission {@link Car#PERMISSION_VENDOR_EXTENSION} is required to get this manager.
  * </p>
- * @hide
  * @deprecated consider using {@link CarPropertyManager} instead.
  */
 @Deprecated
@@ -80,8 +80,8 @@ public final class CarVendorExtensionManager extends CarManagerBase {
      * Creates an instance of the {@link CarVendorExtensionManager}.
      *
      * <p>Should not be obtained directly by clients, use {@link Car#getCarManager(String)} instead.
-     * @hide
      */
+    @Hide
     public CarVendorExtensionManager(Car car, IBinder service) {
         super(car);
         ICarProperty mCarPropertyService = ICarProperty.Stub.asInterface(service);
@@ -202,7 +202,7 @@ public final class CarVendorExtensionManager extends CarManagerBase {
         mPropertyManager.setProperty(propertyClass, propId, area, value);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         synchronized (mLock) {

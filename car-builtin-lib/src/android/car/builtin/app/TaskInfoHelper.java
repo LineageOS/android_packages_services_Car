@@ -26,7 +26,6 @@ import android.os.IBinder;
 
 /**
  * Provides the access to the hidden fields of {@code android.app.TaskInfo}.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class TaskInfoHelper {
@@ -57,7 +56,7 @@ public class TaskInfoHelper {
     }
 
     /** Returns parent's task id of a task.*/
-    public static int geParentTaskId(@NonNull TaskInfo task) {
+    public static int getParentTaskId(@NonNull TaskInfo task) {
         return task.parentTaskId;
     }
 

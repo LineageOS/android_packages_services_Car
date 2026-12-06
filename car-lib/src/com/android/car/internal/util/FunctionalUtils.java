@@ -98,7 +98,11 @@ public final class FunctionalUtils {
     @FunctionalInterface
     @SuppressWarnings("FunctionalInterfaceMethodChanged")
     public interface ThrowingRunnable extends Runnable {
-        /** TODO add javadoc */
+        /**
+         * Runs the action, potentially throwing a checked exception.
+         *
+         * @throws Exception if an error occurs
+         */
         void runOrThrow() throws Exception;
 
         @Override
@@ -122,7 +126,12 @@ public final class FunctionalUtils {
     @FunctionalInterface
     @SuppressWarnings("FunctionalInterfaceMethodChanged")
     public interface ThrowingSupplier<T> extends Supplier<T> {
-        /** TODO add javadoc */
+        /**
+         * Gets the result, potentially throwing a checked exception.
+         *
+         * @return the result
+         * @throws Exception if an error occurs
+         */
         T getOrThrow() throws Exception;
 
         @Override
@@ -145,7 +154,12 @@ public final class FunctionalUtils {
     @FunctionalInterface
     @SuppressWarnings("FunctionalInterfaceMethodChanged")
     public interface ThrowingConsumer<T> extends Consumer<T> {
-        /** TODO add javadoc */
+        /**
+         * Performs this operation on the given argument, potentially throwing a checked exception.
+         *
+         * @param t the input argument
+         * @throws Exception if an error occurs
+         */
         void acceptOrThrow(T t) throws Exception;
 
         @Override
@@ -168,7 +182,13 @@ public final class FunctionalUtils {
     @FunctionalInterface
     @SuppressWarnings("FunctionalInterfaceMethodChanged")
     public interface RemoteExceptionIgnoringConsumer<T> extends Consumer<T> {
-        /** TODO add javadoc */
+        /**
+         * Performs this operation on the given argument, potentially throwing a
+         * {@link RemoteException}.
+         *
+         * @param t the input argument
+         * @throws RemoteException if a binder communication error occurs
+         */
         void acceptOrThrow(T t) throws RemoteException;
 
         @Override
@@ -267,7 +287,13 @@ public final class FunctionalUtils {
      */
     @FunctionalInterface
     public interface ThrowingCheckedConsumer<Input, ExceptionType extends Exception> {
-        /** TODO add javadoc */
+        /**
+         * Performs this operation on the given argument, potentially throwing a custom
+         * checked exception.
+         *
+         * @param input the input argument
+         * @throws ExceptionType if an error occurs
+         */
         void accept(Input input) throws ExceptionType;
     }
 
@@ -283,7 +309,14 @@ public final class FunctionalUtils {
     @FunctionalInterface
     public interface ThrowingChecked2Consumer<Input, ExceptionOne extends Exception,
             ExceptionTwo extends Exception> {
-        /** TODO add javadoc */
+        /**
+         * Performs this operation on the given argument, potentially throwing one of two
+         * custom checked exceptions.
+         *
+         * @param input the input argument
+         * @throws ExceptionOne if the first type of error occurs
+         * @throws ExceptionTwo if the second type of error occurs
+         */
         void accept(Input input) throws ExceptionOne, ExceptionTwo;
     }
 
@@ -298,7 +331,14 @@ public final class FunctionalUtils {
      */
     @FunctionalInterface
     public interface ThrowingCheckedFunction<Input, Output, ExceptionType extends Exception> {
-        /** TODO add javadoc */
+        /**
+         * Applies this function to the given argument, potentially throwing a custom
+         * checked exception.
+         *
+         * @param input the input argument
+         * @return the function result
+         * @throws ExceptionType if an error occurs
+         */
         Output apply(Input input) throws ExceptionType;
     }
 

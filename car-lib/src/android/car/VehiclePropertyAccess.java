@@ -19,7 +19,6 @@ import android.annotation.SystemApi;
 
 /**
  * Define value for getAccess() in {@link android.car.hardware.CarPropertyConfig}
- * @hide
  */
 @SystemApi
 public final class VehiclePropertyAccess {

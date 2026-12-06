@@ -25,8 +25,6 @@ import com.android.internal.widget.LockPatternUtils;
 
 /**
  * This class provides access to {@link com.android.internal.widget.LockPatternUtils} calls.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class LockPatternHelper {

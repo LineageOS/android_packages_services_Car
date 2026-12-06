@@ -41,8 +41,6 @@ import java.util.Objects;
 /**
  * Wraps around {@link android.hardware.HardwareBuffer} to embed additional metadata of the buffer
  * from the Extended View System service.
- *
- * @hide
  * @deprecated EVS functionality and APIs are deprecated. Applications should use the standard
  *     Android <a href="https://developer.android.com/media/camera/camera2">Camera2 API
  *     (android.hardware.camera2)</a> for camera access and management. Use either the Camera2 NDK

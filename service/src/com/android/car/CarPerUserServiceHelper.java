@@ -18,7 +18,7 @@ package com.android.car;
 
 import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_SWITCHING;
 
-import static com.android.car.CarServiceUtils.getHandlerThread;
+import static com.android.car.CarServiceUtils.acquireHandlerThread;
 import static com.android.car.CarServiceUtils.isEventOfType;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DUMP_INFO;
 
@@ -71,7 +71,7 @@ public class CarPerUserServiceHelper implements CarServiceBase {
         mContext = context;
         mServiceCallbacks = new ArrayList<>();
         mUserService = userService;
-        mHandler = new Handler(getHandlerThread(CLASS_NAME).getLooper());
+        mHandler = new Handler(acquireHandlerThread(CLASS_NAME).getLooper());
         UserLifecycleEventFilter userSwitchingEventFilter = new UserLifecycleEventFilter.Builder()
                 .addEventType(USER_LIFECYCLE_EVENT_TYPE_SWITCHING).build();
         mUserService.addUserLifecycleListener(userSwitchingEventFilter, mUserLifecycleListener);

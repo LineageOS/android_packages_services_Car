@@ -15,6 +15,18 @@
   -->
 
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/abc_spinner_mtrl_am_alpha"/>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="?attr/oemColorSurfaceContainer"/>
+            <corners android:radius="?attr/oemShapeCornerMedium"/>
+            <stroke android:width="1dp" android:color="?attr/oemColorOutline"/>
+        </shape>
+    </item>
+    <item
+        android:gravity="center_vertical|end"
+        android:width="24dp"
+        android:height="24dp"
+        android:end="12dp"
+        android:drawable="@drawable/ic_spinner_arrow"/>
     <item android:drawable="@drawable/focus_highlight_background"/>
 </layer-list>

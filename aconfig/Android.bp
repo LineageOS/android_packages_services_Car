@@ -24,6 +24,8 @@ java_defaults {
         "aconfig-annotations-lib",
         // Add aconfig new storage reader library for flag reading in flag codegen.
         "aconfig_storage_stub",
+        "checks-sdk-int-at-least-annotation",
+        "framework-annotations-lib",
         // TODO(b/303773055): Remove the annotation after access issue is resolved.
         "unsupportedappusage",
         "framework-configinfrastructure.stubs.module_lib",

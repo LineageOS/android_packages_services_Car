@@ -16,6 +16,7 @@
 
 package android.car.hardware.property;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -105,7 +106,7 @@ public class LocationCharacterization {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef({PRIOR_LOCATIONS, GYROSCOPE_FUSION, ACCELEROMETER_FUSION, COMPASS_FUSION,
             WHEEL_SPEED_FUSION, STEERING_ANGLE_FUSION, CAR_SPEED_FUSION, DEAD_RECKONED,
             RAW_GNSS_ONLY})

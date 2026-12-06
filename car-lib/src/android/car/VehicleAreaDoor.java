@@ -20,7 +20,6 @@ import android.annotation.SystemApi;
 /**
  * VehicleAreaDoor is an abstraction for a door in a car. Some car APIs may provide control per
  * door and values defined here should be used to distinguish different doors.
- * @hide
  */
 @SystemApi
 public final class VehicleAreaDoor {

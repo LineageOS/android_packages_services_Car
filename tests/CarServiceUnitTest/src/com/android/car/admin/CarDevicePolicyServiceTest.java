@@ -58,6 +58,7 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.car.BuiltinPackageDependency;
 import com.android.car.CarServiceUtils;
 import com.android.car.internal.ResultCallbackImpl;
+import com.android.car.notification.NotificationHelper;
 import com.android.car.user.CarUserService;
 
 import org.junit.Before;

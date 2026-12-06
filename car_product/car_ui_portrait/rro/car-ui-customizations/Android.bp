@@ -106,14 +106,6 @@ override_runtime_resource_overlay {
 }
 
 override_runtime_resource_overlay {
-    name: "generated_caruiportrait_customization-com-android-car-dialer",
-    base: "GoogleCarUiPortraitBase",
-    package_name: "com.android.car.dialer.googlecaruiportrait.rro",
-    target_package_name: "com.android.car.dialer",
-    category: "caruiportrait.dialer",
-}
-
-override_runtime_resource_overlay {
     name: "generated_caruiportrait_customization-com-android-car-linkviewer",
     base: "GoogleCarUiPortraitBase",
     package_name: "com.android.car.linkviewer.googlecaruiportrait.rro",

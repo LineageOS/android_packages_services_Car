@@ -88,6 +88,8 @@ public:
             const std::vector<std::string>& disabledComponents);
     android::base::Result<void> definePowerPolicyGroup(
             const std::string& policyGroupId, const std::vector<std::string>& powerPolicyPerState);
+    android::base::Result<void> removePowerPolicy(const std::string& policyId);
+    android::base::Result<void> removePowerPolicyGroup(const std::string& policyGroupId);
     android::base::Result<void> dump(int fd, const android::Vector<String16>& args);
     std::string getDefaultPolicyGroup() const;
     std::vector<int32_t> getCustomComponents() const;
@@ -100,6 +102,7 @@ private:
     void readPowerPolicyConfiguration();
     void readPowerPolicyFromXml(const tinyxml2::XMLDocument& xmlDoc);
     void reconstructNoUserInteractionPolicy(const std::vector<CarPowerPolicyPtr>& policyOverrides);
+    bool isPolicyReferencedByAnyGroup(const std::string& policyId) const;
 
 private:
     std::unordered_map<std::string, CarPowerPolicyPtr> mRegisteredPowerPolicies;

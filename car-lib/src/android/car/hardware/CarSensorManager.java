@@ -16,6 +16,7 @@
 
 package android.car.hardware;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -46,7 +47,8 @@ import java.util.List;
 public final class CarSensorManager extends CarManagerBase {
     private static final String TAG = "CarSensorManager";
     private final CarPropertyManager mCarPropertyMgr;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED1                   = 1;
     /**
      * This sensor represents vehicle speed in m/s.
@@ -87,7 +89,8 @@ public final class CarSensorManager extends CarManagerBase {
      * This requires {@link Car#PERMISSION_POWERTRAIN} permission.
      */
     public static final int SENSOR_TYPE_GEAR                        = 0x11400400;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED8                   = 8;
     /**
      * Day/night sensor. Sensor data is intValues[0].
@@ -99,29 +102,41 @@ public final class CarSensorManager extends CarManagerBase {
      * This requires {@link Car#PERMISSION_EXTERIOR_ENVIRONMENT} permission.
      */
     public static final int SENSOR_TYPE_ENV_OUTSIDE_TEMPERATURE     = 0x11600703;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED10                  = 10;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED11                  = 11;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED12                  = 12;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED13                  = 13;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED14                  = 14;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED15                  = 15;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED16                  = 16;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED17                  = 17;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED18                  = 18;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED19                  = 19;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED20                  = 20;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED21                  = 21;
     /**
      * Represents ignition state. The value should be one of the constants that starts with
@@ -145,7 +160,8 @@ public final class CarSensorManager extends CarManagerBase {
      * Set to true when traction control is active.  This sensor is event driven.
      */
     public static final int SENSOR_TYPE_TRACTION_CONTROL_ACTIVE     = 0x1120040b;
-    /** @hide */
+
+    @Hide
     public static final int SENSOR_TYPE_RESERVED26                  = 26;
     /**
      * Set to true if the fuel door is open.
@@ -183,7 +199,7 @@ public final class CarSensorManager extends CarManagerBase {
     public static final int SENSOR_TYPE_ENGINE_OIL_LEVEL            = 0x11400303;
 
 
-    /** @hide */
+    @Hide
     @IntDef({
             SENSOR_TYPE_CAR_SPEED,
             SENSOR_TYPE_RPM,
@@ -237,7 +253,7 @@ public final class CarSensorManager extends CarManagerBase {
     /** Read sensor at the maximum rate. Actual rate will be different depending on the sensor. */
     public static final int SENSOR_RATE_FASTEST = 100;
 
-    /** @hide */
+    @Hide
     @IntDef({
             SENSOR_RATE_ONCHANGE,
             SENSOR_RATE_NORMAL,
@@ -296,14 +312,14 @@ public final class CarSensorManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     public CarSensorManager(Car car, IBinder service) {
         super(car);
         ICarProperty mCarPropertyService = ICarProperty.Stub.asInterface(service);
         mCarPropertyMgr = new CarPropertyManager(car, mCarPropertyService);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         synchronized (mListenerMap) {
@@ -356,8 +372,8 @@ public final class CarSensorManager extends CarManagerBase {
      * @param sensorList
      * @param sensorType
      * @return true if sensor is supported.
-     * @hide
      */
+    @Hide
     public static boolean isSensorSupported(int[] sensorList, @SensorType int sensorType) {
         for (int sensorSupported: sensorList) {
             if (sensorType == sensorSupported) {
@@ -493,8 +509,8 @@ public final class CarSensorManager extends CarManagerBase {
      *
      * @param type sensor type to request
      * @return CarSensorConfig object
-     * @hide
      */
+    @Hide
     public CarSensorConfig getSensorConfig(@SensorType int type) {
         Bundle b = null;
         switch (type) {

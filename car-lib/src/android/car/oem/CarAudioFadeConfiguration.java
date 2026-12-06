@@ -19,6 +19,7 @@ package android.car.oem;
 import static android.car.feature.Flags.FLAG_CAR_AUDIO_FADE_MANAGER_CONFIGURATION;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.media.FadeManagerConfiguration;
@@ -30,8 +31,6 @@ import java.util.Objects;
 
 /**
  * Class to encapsulate the fade configuration settings from a car oem audio service
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CAR_AUDIO_FADE_MANAGER_CONFIGURATION)
@@ -81,9 +80,7 @@ public final class CarAudioFadeConfiguration implements Parcelable {
         return 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @VisibleForTesting
     public CarAudioFadeConfiguration(@NonNull android.os.Parcel in) {

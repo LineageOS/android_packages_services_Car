@@ -20,5 +20,5 @@
     <string name="app_name" msgid="8781877640168164420">"प्यानो म्यानेजर"</string>
     <string name="reorder_text" msgid="7608420601224723391">"क्रम पुनः मिलाउन ड्र्याग एन्ड ड्रप गर्नुहोस्"</string>
     <string name="add_replace_button" msgid="2626543395053145392">"हाल्नुहोस् वा बदल्नुहोस्"</string>
-    <string name="done_button" msgid="3285551876610127365">"सम्पन्न भयो"</string>
+    <string name="done_button" msgid="3285551876610127365">"भयो"</string>
 </resources>

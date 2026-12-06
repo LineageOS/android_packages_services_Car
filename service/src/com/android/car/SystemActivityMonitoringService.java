@@ -68,7 +68,7 @@ public class SystemActivityMonitoringService implements CarServiceBase {
     private final ProcessObserverCallback mProcessObserver = new ProcessObserver();
 
     private final String mClassName = getClass().getSimpleName();
-    private final HandlerThread mMonitorHandlerThread = CarServiceUtils.getHandlerThread(
+    private final HandlerThread mMonitorHandlerThread = CarServiceUtils.acquireHandlerThread(
             mClassName);
     private final ActivityMonitorHandler mHandler = new ActivityMonitorHandler(
             mMonitorHandlerThread.getLooper(), this);

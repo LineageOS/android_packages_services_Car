@@ -22,7 +22,6 @@ import android.view.DisplayAddress;
 
 /**
  * Provide access to {@code android.view.Display} calls.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class DisplayHelper {

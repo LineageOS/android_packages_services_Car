@@ -75,7 +75,7 @@ public abstract class VehicleStubWrapper extends VehicleStub {
             PairSparseArray<HalPropValue>> propConfigsByPropIdPropValuesByPropIdAreaIdPair) {
         mClassName = getClass().getSimpleName();
         mRealVehicle = vehicleStub;
-        mHandlerThread = CarServiceUtils.getHandlerThread(mClassName);
+        mHandlerThread = CarServiceUtils.acquireHandlerThread(mClassName);
         mHandler = new Handler(mHandlerThread.getLooper());
         mPropConfigsByPropId = propConfigsByPropIdPropValuesByPropIdAreaIdPair.first;
         mPropValuesByPropIdAreaId = propConfigsByPropIdPropValuesByPropIdAreaIdPair.second;

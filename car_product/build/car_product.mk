@@ -48,9 +48,11 @@ PRODUCT_PACKAGES += \
     messaging \
     PhotoTable \
     preinstalled-packages-platform-aosp-product.xml \
+    CarMapsPlaceholder \
 
 PRODUCT_PACKAGES_DEBUG += \
     KitchenSinkServerlessRemoteTaskClientRRO \
+    KitchenSinkCamera2SplitOverlay \
 
 PRODUCT_PUBLIC_SEPOLICY_DIRS += packages/services/Car/car_product/sepolicy/public
 PRODUCT_PRIVATE_SEPOLICY_DIRS += packages/services/Car/car_product/sepolicy/private
@@ -72,15 +74,16 @@ endif
 
 ifeq ($(DISABLE_CAR_PRODUCT_CONFIG_OVERLAY),)
 PRODUCT_PACKAGES += \
-    CarFrameworkResConfigRRO \
+    OEMDesignTokenFrameworkResRRO \
     CarCertInstallerConfigRRO \
     CarSettingsProviderConfigRRO \
-    CarTelecommConfigRRO
+    CarTelecommConfigRRO \
+    CarVirtualDeviceManagerRRO \
+    CarCompanionDeviceManagerRRO
 endif
 
 ifeq ($(DISABLE_CAR_PRODUCT_VISUAL_OVERLAY),)
 PRODUCT_PACKAGE_OVERLAYS += packages/services/Car/car_product/overlay-visual
-PRODUCT_PACKAGES += CarFrameworkResVisualRRO
 endif
 
 # CarSystemUIPassengerOverlay is an RRO package required for enabling unique look
@@ -107,3 +110,8 @@ $(call inherit-product-if-exists, packages/apps/Car/SystemUI/samples/systemui_sa
 
 # Displaycompat
 $(call inherit-product, packages/services/Car/car_product/displaycompat/display_compat_product.mk)
+
+# Scalable UI configuration
+ifneq ($(FORCE_SKIP_DEWD_LANDSCAPE_CONFIG), true)
+$(call inherit-product, packages/services/Car/car_product/dewd/car_dewd_landscape_common.mk)
+endif

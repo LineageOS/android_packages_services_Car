@@ -19,17 +19,21 @@ package android.car.app;
 
 import static android.Manifest.permission.INTERACT_ACROSS_USERS;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
+import android.annotation.UserIdInt;
 import android.annotation.UiContext;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.car.Car;
 import android.car.CarManagerBase;
+import android.car.feature.Flags;
 import android.car.user.CarUserManager;
 import android.car.view.MirroredSurfaceView;
 import android.content.ActivityNotFoundException;
@@ -59,8 +63,6 @@ import java.util.concurrent.Executor;
 
 /**
  * API to manage {@link android.app.Activity} in Car.
- *
- * @hide
  */
 @SystemApi
 public final class CarActivityManager extends CarManagerBase {
@@ -76,7 +78,7 @@ public final class CarActivityManager extends CarManagerBase {
      */
     public static final int RESULT_INVALID_USER = -2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "RESULT_", value = {
             RESULT_SUCCESS,
@@ -88,21 +90,21 @@ public final class CarActivityManager extends CarManagerBase {
 
     /**
      * Internal error code for throwing {@link ActivityNotFoundException} from service.
-     * @hide
      */
+    @Hide
     public static final int ERROR_CODE_ACTIVITY_NOT_FOUND = -101;
 
     /**
      * For a root task with no special behavior, new tasks are routed to the default root task.
-     * @hide
      */
+    @Hide
     public static final int LAUNCH_BEHAVIOR_DEFAULT = 0;
 
     /**
      * For a root task using this behavior, the new tasks launched from within this root task
      * remain in this root task.
-     * @hide
      */
+    @Hide
     public static final int LAUNCH_BEHAVIOR_REMAIN_IN_SOURCE_ROOT_TASK = 1;
 
     /**
@@ -110,12 +112,11 @@ public final class CarActivityManager extends CarManagerBase {
      * 1. all the new tasks launched form within this root task remain in this root task.
      * <p>1. if a launch from this root task leads to opening of an existing task in some other
      * root task, that task is reparented (moved) to this root task.
-     *
-     * @hide
      */
+    @Hide
     public static final int LAUNCH_BEHAVIOR_REPARENT_TO_SOURCE_ROOT_TASK = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "LAUNCH_BEHAVIOR_" }, value = {
             LAUNCH_BEHAVIOR_DEFAULT,
@@ -129,16 +130,12 @@ public final class CarActivityManager extends CarManagerBase {
     private IBinder mTaskMonitorToken;
     private CarTaskViewControllerSupervisor mCarTaskViewControllerSupervisor;
 
-    /**
-     * @hide
-     */
+    @Hide
     public CarActivityManager(@NonNull Car car, @NonNull IBinder service) {
         this(car, ICarActivityService.Stub.asInterface(service));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public CarActivityManager(@NonNull Car car, @NonNull ICarActivityService service) {
         super(car);
@@ -180,12 +177,10 @@ public final class CarActivityManager extends CarManagerBase {
     }
 
     /**
-     * Designates the given {@code activities} to be launched in the root task associated with the
-     * given {@code rootTaskToken}.
-     * <p>Note: If an activity is already persisted on a root task, it will be overridden by the
-     * {@code rootTaskToken} supplied in the latest call.
-     * <p>Note: If {@code rootTaskToken} is null, the designation will be removed and the given
-     * activities will follow default behavior.
+     * Same as {@link #setPersistentActivitiesOnRootTaskAsUser(List, IBinder, int)} with the current
+     * user specified. This method operates only on the currently active user. For managing
+     * persistent activities for a specific user, use
+     * {@link #setPersistentActivitiesOnRootTaskAsUser(List, IBinder, int)}.
      *
      * @param activities list of {@link ComponentName} of activities to be designated on the
      *                   root task.
@@ -194,8 +189,32 @@ public final class CarActivityManager extends CarManagerBase {
     @RequiresPermission(Car.PERMISSION_CONTROL_CAR_APP_LAUNCH)
     public void setPersistentActivitiesOnRootTask(@NonNull List<ComponentName> activities,
             @Nullable IBinder rootTaskToken) {
+        setPersistentActivitiesOnRootTaskAsUser(activities, rootTaskToken,
+                getContext().getUser().getIdentifier());
+    }
+
+    /**
+     * Designates the given {@code activities} to be launched in the root task associated with the
+     * given {@code rootTaskToken} and given {@code userId}.
+     * <p>Note: If an activity is already persisted on a root task, it will be overridden by the
+     * {@code rootTaskToken} supplied in the latest call.
+     * <p>Note: If {@code rootTaskToken} is null, the designation will be removed and the given
+     * activities will follow default behavior.
+     *
+     * TODO(b/531969534): Remove this API once the launch params interaction API is evolved to be
+     * rule based.
+     *
+     * @param activities list of {@link ComponentName} of activities to be designated on the
+     *                   root task.
+     * @param rootTaskToken the binder token of the root task.
+     * @param userId the user id for the root task.
+     */
+    @Hide
+    @RequiresPermission(Car.PERMISSION_CONTROL_CAR_APP_LAUNCH)
+    public void setPersistentActivitiesOnRootTaskAsUser(@NonNull List<ComponentName> activities,
+            @Nullable IBinder rootTaskToken, @UserIdInt int userId) {
         try {
-            mService.setPersistentActivitiesOnRootTask(activities, rootTaskToken);
+            mService.setPersistentActivitiesOnRootTask(activities, rootTaskToken, userId);
         } catch (IllegalArgumentException | IllegalStateException | SecurityException e) {
             throw e;
         }  catch (RemoteException | RuntimeException e) {
@@ -203,7 +222,7 @@ public final class CarActivityManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void onCarDisconnected() {
         mTaskMonitorToken = null;
@@ -222,8 +241,8 @@ public final class CarActivityManager extends CarManagerBase {
      * Registers the caller as TaskMonitor, which can provide Task lifecycle events to CarService.
      * The caller should provide a binder token, which is used to check if the given TaskMonitor is
      * live and the reported events are from the legitimate TaskMonitor.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public boolean registerTaskMonitor() {
         Preconditions.checkState(
@@ -242,8 +261,8 @@ public final class CarActivityManager extends CarManagerBase {
     /**
      * Reports that a Task is created.
      * @deprecated Use {@link #onTaskAppeared(ActivityManager.RunningTaskInfo, SurfaceControl)}
-     * @hide
      */
+    @Hide
     @Deprecated
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void onTaskAppeared(ActivityManager.RunningTaskInfo taskInfo) {
@@ -252,8 +271,8 @@ public final class CarActivityManager extends CarManagerBase {
 
     /**
      * Reports that a Task is created.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void onTaskAppeared(ActivityManager.RunningTaskInfo taskInfo,
                 @Nullable SurfaceControl leash) {
@@ -272,8 +291,8 @@ public final class CarActivityManager extends CarManagerBase {
 
     /**
      * Reports that a Task is vanished.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void onTaskVanished(ActivityManager.RunningTaskInfo taskInfo) {
         if (!hasValidToken()) return;
@@ -286,8 +305,8 @@ public final class CarActivityManager extends CarManagerBase {
 
     /**
      * Reports that some Task's states are changed.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void onTaskInfoChanged(ActivityManager.RunningTaskInfo taskInfo) {
         if (!hasValidToken()) return;
@@ -300,8 +319,8 @@ public final class CarActivityManager extends CarManagerBase {
 
     /**
      * Unregisters the caller from TaskMonitor.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
     public void unregisterTaskMonitor() {
         if (!hasValidToken()) return;
@@ -398,9 +417,8 @@ public final class CarActivityManager extends CarManagerBase {
      * @param token  The token to access the Surface.
      * @return A Pair of {@link SurfaceControl} and the bounds of the mirrored Task,
      *     or {code null} if it can't find the target Surface to mirror.
-     *
-     * @hide Used by {@link MirroredSurfaceView} only.
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_ACCESS_MIRRORRED_SURFACE)
     @Nullable
     public Pair<SurfaceControl, Rect> getMirroredSurface(@NonNull IBinder token) {
@@ -427,13 +445,13 @@ public final class CarActivityManager extends CarManagerBase {
      * @param carSystemUIProxy the implementation of the {@link CarSystemUIProxy}.
      * @throws UnsupportedOperationException when called more than once for the same SystemUi
      *         process.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_REGISTER_CAR_SYSTEM_UI_PROXY)
     public void registerCarSystemUIProxy(@NonNull CarSystemUIProxy carSystemUIProxy) {
         try {
-            mService.registerCarSystemUIProxy(new CarSystemUIProxyAidlWrapper(carSystemUIProxy));
+            mService.registerCarSystemUIProxy(
+                    new CarSystemUIProxyAidlWrapper(carSystemUIProxy, getContext()));
         } catch (RemoteException e) {
             handleRemoteExceptionFromCarService(e);
         }
@@ -441,8 +459,6 @@ public final class CarActivityManager extends CarManagerBase {
 
     /**
      * Returns true if the {@link CarSystemUIProxy} is registered, false otherwise.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isCarSystemUIProxyRegistered() {
@@ -464,8 +480,10 @@ public final class CarActivityManager extends CarManagerBase {
      * @param carTaskViewControllerCallback the callback which the client can use to monitor the
      *                                      lifecycle of the {@link CarTaskViewController}.
      * @param hostActivity the activity that will host the taskviews.
-     * @hide
+     *
+     * @deprecated Use <a href="https://source.android.com/docs/automotive/scalableui">Scalable UI</a> instead.
      */
+    @Deprecated
     @SystemApi
     @RequiresPermission(allOf = {Car.PERMISSION_MANAGE_CAR_SYSTEM_UI, INTERACT_ACROSS_USERS})
     @MainThread
@@ -493,8 +511,8 @@ public final class CarActivityManager extends CarManagerBase {
      * @param callbackExecutor the executor which the {@code carTaskViewControllerCallback} will be
      *                         executed on.
      * @param carTaskViewControllerHostLifecycle the lifecycle of the container (host).
-     * @hide
      */
+    @Hide
     // TODO(b/293297847): Expose this as system API
     @RequiresPermission(allOf = {Car.PERMISSION_MANAGE_CAR_SYSTEM_UI, INTERACT_ACROSS_USERS})
     @MainThread
@@ -532,13 +550,40 @@ public final class CarActivityManager extends CarManagerBase {
      * @throws IllegalArgumentException if the given {@code taskId} or {@code displayId} is invalid
      * @throws IllegalArgumentException if the given {@code RootTask} is already in the given
      *     {@code Display}
+     * @deprecated {@link CarActivityManager#moveTaskToDisplay(int, int)} should be used
      * Note: the operation can be failed if the given {@code Display} doesn't allow for the type of
      * the given {@code RootTask} to be launched.
      */
     @RequiresPermission(Car.PERMISSION_CONTROL_CAR_APP_LAUNCH)
+    @Deprecated
     public void moveRootTaskToDisplay(int taskId, int displayId) {
         try {
             mService.moveRootTaskToDisplay(taskId, displayId);
+        } catch (RemoteException e) {
+            handleRemoteExceptionFromCarService(e);
+        }
+    }
+
+    /**
+     * Moves the given {@code Task}, or @{@code RootTask}, with its child {@code Activities} to the
+     * specified {@code Display}.
+     * @param taskId the id of the target {@code Task} to move
+     * @param displayId the displayId to move the {@code Task} to
+     * Note: the difference between this and {@link #moveRootTaskToDisplay(int, int)} is that this
+     * will allow either {@code Task} or {@code RootTask} to be moved
+     * Note: the operation can be failed if the given {@code Display} doesn't allow for the type of
+     * the given {@code Task} to be launched.
+     */
+    @RequiresPermission(Car.PERMISSION_CONTROL_CAR_APP_LAUNCH)
+    @FlaggedApi(android.car.feature.Flags.FLAG_MOVE_TASK_TO_DISPLAY)
+    public void moveTaskToDisplay(int taskId, int displayId) {
+        if (!Flags.moveTaskToDisplay()) {
+            Slog.e(TAG, "Unable to moveTaskToDisplay, flag "
+                    + "android.car.feature.move_task_to_display disabled");
+            return;
+        }
+        try {
+            mService.moveTaskToDisplay(taskId, displayId);
         } catch (RemoteException e) {
             handleRemoteExceptionFromCarService(e);
         }
@@ -555,9 +600,8 @@ public final class CarActivityManager extends CarManagerBase {
 
     /**
      * Updates CarService that a rootTask is removed.
-     *
-     * @hide
      */
+    @Hide
     public void onRootTaskVanished(int taskId) {
         try {
             mService.onRootTaskVanished(taskId);
@@ -568,9 +612,8 @@ public final class CarActivityManager extends CarManagerBase {
 
     /**
      * Updates CarService that a rootTask is created.
-     *
-     * @hide
      */
+    @Hide
     public void onRootTaskCreated(String name, ActivityManager.RunningTaskInfo taskInfo,
             IBinder token) {
         try {
@@ -582,9 +625,8 @@ public final class CarActivityManager extends CarManagerBase {
 
     /**
      * Updates CarService that a rootTask is appeared.
-     *
-     * @hide
      */
+    @Hide
     public void onRootTaskAppeared(String name, ActivityManager.RunningTaskInfo taskInfo,
             IBinder rootTaskToken) {
         try {
@@ -602,9 +644,8 @@ public final class CarActivityManager extends CarManagerBase {
      *
      * @param rootTaskToken the token of the root task.
      * @param behavior the launch behavior of the root task.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_CONTROL_CAR_APP_LAUNCH)
     public void setLaunchBehaviorForRootTask(@NonNull IBinder rootTaskToken,
             @LaunchBehavior int behavior) {

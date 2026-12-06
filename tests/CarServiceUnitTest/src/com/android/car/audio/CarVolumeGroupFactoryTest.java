@@ -22,6 +22,7 @@ import static android.media.AudioAttributes.USAGE_MEDIA;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.when;
 
+import android.app.ActivityManager;
 import android.os.UserHandle;
 
 import com.google.common.truth.Expect;
@@ -244,8 +245,9 @@ public final class CarVolumeGroupFactoryTest {
 
     @Test
     public void factoryBuild_withNoStoredGain_usesDefaultGain() {
+        int currentUser = ActivityManager.getCurrentUser();
         mFactory.setDeviceInfoForContext(TEST_MEDIA_CONTEXT_ID, mMediaDeviceInfo);
-        when(mSettingsMock.getStoredVolumeGainIndexForUser(UserHandle.USER_CURRENT, ZONE_ID,
+        when(mSettingsMock.getStoredVolumeGainIndexForUser(currentUser, ZONE_ID,
                 CONFIG_ID, GROUP_ID)).thenReturn(-1);
 
 
@@ -257,8 +259,9 @@ public final class CarVolumeGroupFactoryTest {
 
     @Test
     public void factoryBuild_withTooLargeStoredGain_usesDefaultGain() {
+        int currentUser = ActivityManager.getCurrentUser();
         mFactory.setDeviceInfoForContext(TEST_MEDIA_CONTEXT_ID, mMediaDeviceInfo);
-        when(mSettingsMock.getStoredVolumeGainIndexForUser(UserHandle.USER_CURRENT, ZONE_ID,
+        when(mSettingsMock.getStoredVolumeGainIndexForUser(currentUser, ZONE_ID,
                 CONFIG_ID, GROUP_ID)).thenReturn(MAX_GAIN_INDEX + 1);
 
         CarVolumeGroup carVolumeGroup = mFactory.getCarVolumeGroup(/* useCoreAudioVolume= */ false);
@@ -269,8 +272,9 @@ public final class CarVolumeGroupFactoryTest {
 
     @Test
     public void factoryBuild_withTooSmallStoredGain_usesDefaultGain() {
+        int currentUser = ActivityManager.getCurrentUser();
         mFactory.setDeviceInfoForContext(TEST_MEDIA_CONTEXT_ID, mMediaDeviceInfo);
-        when(mSettingsMock.getStoredVolumeGainIndexForUser(UserHandle.USER_CURRENT, ZONE_ID,
+        when(mSettingsMock.getStoredVolumeGainIndexForUser(currentUser, ZONE_ID,
                 CONFIG_ID, GROUP_ID)).thenReturn(MIN_GAIN_INDEX - 1);
 
         CarVolumeGroup carVolumeGroup = mFactory.getCarVolumeGroup(/* useCoreAudioVolume= */ false);
@@ -281,8 +285,9 @@ public final class CarVolumeGroupFactoryTest {
 
     @Test
     public void factoryBuild_withValidStoredGain_usesStoredGain() {
+        int currentUser = ActivityManager.getCurrentUser();
         mFactory.setDeviceInfoForContext(TEST_MEDIA_CONTEXT_ID, mMediaDeviceInfo);
-        when(mSettingsMock.getStoredVolumeGainIndexForUser(UserHandle.USER_CURRENT, ZONE_ID,
+        when(mSettingsMock.getStoredVolumeGainIndexForUser(currentUser, ZONE_ID,
                 CONFIG_ID, GROUP_ID)).thenReturn(MAX_GAIN_INDEX - 1);
 
         CarVolumeGroup carVolumeGroup = mFactory.getCarVolumeGroup(/* useCoreAudioVolume= */ false);

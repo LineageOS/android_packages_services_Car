@@ -40,8 +40,6 @@ using ::aidl::android::automotive::watchdog::internal::PackageMetadata;
 using ::aidl::android::automotive::watchdog::internal::ResourceOveruseConfiguration;
 using ::aidl::android::automotive::watchdog::internal::ResourceSpecificConfiguration;
 using ::aidl::android::automotive::watchdog::internal::UidType;
-using ::android::RefBase;
-using ::android::sp;
 using ::android::base::Error;
 using ::android::base::Result;
 using ::android::base::StringAppendF;
@@ -220,8 +218,8 @@ ResourceOveruseConfiguration sampleUpdateThirdPartyConfig() {
                                           thirdPartyIoConfig);
 }
 
-sp<IoOveruseConfigs> sampleIoOveruseConfigs() {
-    sp<IoOveruseConfigs> ioOveruseConfigs = sp<IoOveruseConfigs>::make();
+std::shared_ptr<IoOveruseConfigs> sampleIoOveruseConfigs() {
+    auto ioOveruseConfigs = std::make_shared<IoOveruseConfigs>();
     EXPECT_RESULT_OK(
             ioOveruseConfigs->update({sampleUpdateSystemConfig(), sampleUpdateVendorConfig(),
                                       sampleUpdateThirdPartyConfig()}));
@@ -232,7 +230,7 @@ sp<IoOveruseConfigs> sampleIoOveruseConfigs() {
 
 namespace internal {
 
-class IoOveruseConfigsPeer final : virtual public RefBase {
+class IoOveruseConfigsPeer final {
 public:
     IoOveruseConfigsPeer() {
         IoOveruseConfigs::sParseXmlFile =
@@ -266,10 +264,10 @@ public:
 
 class IoOveruseConfigsTest : public ::testing::Test {
 public:
-    virtual void SetUp() { mPeer = sp<internal::IoOveruseConfigsPeer>::make(); }
-    virtual void TearDown() { mPeer.clear(); }
+    virtual void SetUp() { mPeer = std::make_shared<internal::IoOveruseConfigsPeer>(); }
+    virtual void TearDown() { mPeer.reset(); }
 
-    sp<internal::IoOveruseConfigsPeer> mPeer;
+    std::shared_ptr<internal::IoOveruseConfigsPeer> mPeer;
 };
 
 TEST_F(IoOveruseConfigsTest, TestConstructWithBuildConfigs) {
@@ -921,7 +919,7 @@ TEST_F(IoOveruseConfigsTest, TestIsSafeToKillSharedSystemPackages) {
     auto sampleSystemConfig = sampleUpdateSystemConfig();
     sampleSystemConfig.safeToKillPackages.push_back("sharedUidSystemPackageC");
     sampleSystemConfig.safeToKillPackages.push_back("shared:systemSharedPackageD");
-    sp<IoOveruseConfigs> ioOveruseConfigs = sp<IoOveruseConfigs>::make();
+    auto ioOveruseConfigs = std::make_shared<IoOveruseConfigs>();
 
     EXPECT_RESULT_OK(ioOveruseConfigs->update({sampleSystemConfig}));
 
@@ -964,7 +962,7 @@ TEST_F(IoOveruseConfigsTest, TestIsSafeToKillSharedVendorPackages) {
     auto sampleSystemConfig = sampleUpdateSystemConfig();
     sampleSystemConfig.safeToKillPackages.push_back("sharedUidSystemPackageC");
 
-    sp<IoOveruseConfigs> ioOveruseConfigs = sp<IoOveruseConfigs>::make();
+    auto ioOveruseConfigs = std::make_shared<IoOveruseConfigs>();
 
     EXPECT_RESULT_OK(ioOveruseConfigs->update({sampleSystemConfig, sampleVendorConfig}));
 
@@ -1045,7 +1043,7 @@ TEST_F(IoOveruseConfigsTest, TestVendorPackagePrefixesWithSharedPackages) {
     ioConfig.packageSpecificThresholds.push_back(
             toPerStateIoOveruseThreshold("shared:vndrSharedPkgH", VENDOR_PACKAGE_A_THRESHOLDS));
 
-    sp<IoOveruseConfigs> ioOveruseConfigs = sp<IoOveruseConfigs>::make();
+    auto ioOveruseConfigs = std::make_shared<IoOveruseConfigs>();
 
     EXPECT_RESULT_OK(ioOveruseConfigs->update({sampleVendorConfig}));
 

@@ -18,7 +18,7 @@ package android.car.watchdoglib;
 
 import static android.car.test.mocks.AndroidMockitoHelper.mockQueryService;
 
-import static com.android.car.CarServiceUtils.getHandlerThread;
+import static com.android.car.CarServiceUtils.acquireHandlerThread;
 import static com.android.car.CarServiceUtils.releaseHandlerThread;
 import static com.android.car.CarServiceUtils.runEmptyRunnableOnLooperSync;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
@@ -104,7 +104,7 @@ public class CarWatchdogDaemonHelperTest {
         when(mFakeCarWatchdog.asBinder()).thenReturn(mBinder);
         mockQueryService(CAR_WATCHDOG_DAEMON_INTERFACE, mBinder, mFakeCarWatchdog);
 
-        mHandlerThread = getHandlerThread(TAG);
+        mHandlerThread = acquireHandlerThread(TAG);
         mHandler = new Handler(mHandlerThread.getLooper());
 
         mCarWatchdogDaemonHelper = new CarWatchdogDaemonHelper(mHandler);

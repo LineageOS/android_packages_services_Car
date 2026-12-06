@@ -38,6 +38,7 @@ import static org.mockito.Mockito.when;
 
 import static java.util.Collections.EMPTY_LIST;
 
+import android.car.builtin.os.UserManagerHelper;
 import android.car.media.CarAudioZoneConfigInfo;
 import android.car.media.CarVolumeGroupEvent;
 import android.car.media.CarVolumeGroupInfo;
@@ -317,7 +318,7 @@ public final class CarAudioZoneConfigUnitTest extends AbstractExpectableTestCase
     }
 
     @Test
-    public void validateCanUseDynamicMixRouting_addressSharedAmongGroups_forbidUseDynamicRouting() {
+    public void validateDynamicMixRouting_addressSharedAmongGroups_fails() {
         CarAudioDeviceInfo musicCarAudioDeviceInfo = Mockito.mock(CarAudioDeviceInfo.class);
         CarVolumeGroup mockMusicGroup = new VolumeGroupBuilder()
                 .addDeviceAddressAndContexts(TEST_MEDIA_CONTEXT, MUSIC_ADDRESS)
@@ -328,14 +329,13 @@ public final class CarAudioZoneConfigUnitTest extends AbstractExpectableTestCase
         CarAudioZoneConfig zoneConfig = buildZoneConfig(
                 List.of(mockMusicGroup, mockNavGroupRoutingOnMusic));
 
-        expectWithMessage("Zone configuration does not validate when not using core routing "
-                + "and usage is shared among context")
-                .that(zoneConfig.validateCanUseDynamicMixRouting(/* useCoreAudioRouting= */ false))
+        expectWithMessage("Zone configuration does not validate when usage is shared among context")
+                .that(zoneConfig.validateDynamicMixRouting())
                 .isFalse();
     }
 
     @Test
-    public void validateCanUseDynamicMixRouting_whenUseCoreRouting_disablesDynamicRouting() {
+    public void resetDynamicMixRouting_resetsDevices() {
         CarAudioDeviceInfo musicCarAudioDeviceInfo = Mockito.mock(CarAudioDeviceInfo.class);
         CarVolumeGroup mockMusicGroup = new VolumeGroupBuilder()
                 .addDeviceAddressAndContexts(TEST_MEDIA_CONTEXT, MUSIC_ADDRESS)
@@ -346,15 +346,13 @@ public final class CarAudioZoneConfigUnitTest extends AbstractExpectableTestCase
         CarAudioZoneConfig zoneConfig = buildZoneConfig(
                 List.of(mockMusicGroup, mockNavGroupRoutingOnMusic));
 
-        expectWithMessage("Zone configuration validates when using core routing and addresses "
-                + "shared among volume groups")
-                .that(zoneConfig.validateCanUseDynamicMixRouting(/* useCoreAudioRouting= */ true))
-                .isTrue();
+        zoneConfig.resetDynamicMixRouting();
+
         verify(musicCarAudioDeviceInfo, times(2)).resetCanBeRoutedWithDynamicPolicyMix();
     }
 
     @Test
-    public void validateZoneWhenUsageSharedAmongContext_forbidUseDynamicRouting() {
+    public void validateDynamicMixRouting_usageSharedAmongContext_fails() {
         CarAudioDeviceInfo musicCarAudioDeviceInfo = Mockito.mock(CarAudioDeviceInfo.class);
         CarAudioDeviceInfo navCarAudioDeviceInfo = Mockito.mock(CarAudioDeviceInfo.class);
         when(musicCarAudioDeviceInfo.getAddress()).thenReturn(MUSIC_ADDRESS);
@@ -370,14 +368,13 @@ public final class CarAudioZoneConfigUnitTest extends AbstractExpectableTestCase
         CarAudioZoneConfig zoneConfig = buildZoneConfig(
                 List.of(mockMusicGroup, mockNavGroupRoutingOnMusic));
 
-        expectWithMessage("Zone configuration does not validate when not using core routing and "
-                + "usage is shared among context")
-                .that(zoneConfig.validateCanUseDynamicMixRouting(/* useCoreAudioRouting= */ false))
+        expectWithMessage("Zone configuration does not validate when usage is shared among context")
+                .that(zoneConfig.validateDynamicMixRouting())
                 .isFalse();
     }
 
     @Test
-    public void validateZoneWhenUsageSharedAmongContext_usingCoreRouting_disablesDynamicRouting() {
+    public void resetDynamicMixRouting_resetsAllDevices() {
         CarAudioDeviceInfo musicCarAudioDeviceInfo = Mockito.mock(CarAudioDeviceInfo.class);
         CarAudioDeviceInfo navCarAudioDeviceInfo = Mockito.mock(CarAudioDeviceInfo.class);
         when(musicCarAudioDeviceInfo.getAddress()).thenReturn(MUSIC_ADDRESS);
@@ -393,16 +390,14 @@ public final class CarAudioZoneConfigUnitTest extends AbstractExpectableTestCase
         CarAudioZoneConfig zoneConfig = buildZoneConfig(
                 List.of(mockMusicGroup, mockNavGroupRoutingOnMusic));
 
-        expectWithMessage("Zone configuration validates when using core routing and usage is "
-                + "shared among context")
-                .that(zoneConfig.validateCanUseDynamicMixRouting(/* useCoreAudioRouting= */ true))
-                .isTrue();
-        verify(musicCarAudioDeviceInfo, times(2)).resetCanBeRoutedWithDynamicPolicyMix();
+        zoneConfig.resetDynamicMixRouting();
+
+        verify(musicCarAudioDeviceInfo).resetCanBeRoutedWithDynamicPolicyMix();
         verify(navCarAudioDeviceInfo).resetCanBeRoutedWithDynamicPolicyMix();
     }
 
     @Test
-    public void validateZoneWhenUsageSharedAmongContext_notUsingCoreRouting_fails() {
+    public void validateDynamicMixRouting_usageSharedAmongContext_doesNotResetDevices() {
         CarAudioDeviceInfo musicCarAudioDeviceInfo = Mockito.mock(CarAudioDeviceInfo.class);
         CarAudioDeviceInfo navCarAudioDeviceInfo = Mockito.mock(CarAudioDeviceInfo.class);
         when(musicCarAudioDeviceInfo.getAddress()).thenReturn(MUSIC_ADDRESS);
@@ -418,9 +413,9 @@ public final class CarAudioZoneConfigUnitTest extends AbstractExpectableTestCase
         CarAudioZoneConfig zoneConfig = buildZoneConfig(
                 List.of(mockMusicGroup, mockNavGroupRoutingOnMusic));
 
-        expectWithMessage("Zone configuration does not validate when not using core routing and "
-                + "usage is shared among contexts")
-                .that(zoneConfig.validateCanUseDynamicMixRouting(/* useCoreAudioRouting= */ false))
+        expectWithMessage("Zone configuration does not validate when usage is shared among "
+                + "contexts")
+                .that(zoneConfig.validateDynamicMixRouting())
                 .isFalse();
         verify(musicCarAudioDeviceInfo, never()).resetCanBeRoutedWithDynamicPolicyMix();
         verify(navCarAudioDeviceInfo, never()).resetCanBeRoutedWithDynamicPolicyMix();
@@ -659,6 +654,64 @@ public final class CarAudioZoneConfigUnitTest extends AbstractExpectableTestCase
 
         expectWithMessage("Valid audio device info").that(
                 zoneConfig.isAudioDeviceInfoValidForZone(nullAddressDeviceInfo)).isTrue();
+    }
+
+    @Test
+    public void isAudioDeviceInfoValidForZone_withDynamicDeviceAddressAdded_returnsTrue() {
+        AudioDeviceInfo dynamicDeviceInfo = Mockito.mock(AudioDeviceInfo.class);
+        when(dynamicDeviceInfo.getAddress()).thenReturn("DA:4C:10:DE:00:01");
+
+        // Mock mMockMusicGroup to return false initially, then true on devices added,
+        // and return dynamic address list on subsequent getAddresses() call.
+        when(mMockInactiveMusicGroup.audioDevicesAdded(any())).thenReturn(true);
+        when(mMockInactiveMusicGroup.getAddresses()).thenReturn(List.of(MUSIC_ADDRESS))
+                .thenReturn(List.of(MUSIC_ADDRESS, "DA:4C:10:DE:00:01"));
+
+        CarAudioZoneConfig zoneConfig = mTestAudioZoneConfigBuilder
+                .addVolumeGroup(mMockInactiveMusicGroup).build();
+
+        // 1. Initially, the dynamic MAC address is not valid for the zone config
+        expectWithMessage("Dynamic address initially invalid")
+                .that(zoneConfig.isAudioDeviceInfoValidForZone(dynamicDeviceInfo)).isFalse();
+
+        // 2. Dynamically connect/hot-plug the A2DP device
+        boolean updated = zoneConfig.audioDevicesAdded(List.of(dynamicDeviceInfo));
+
+        // 3. Assert that the configuration was updated and the MAC address is now valid!
+        expectWithMessage("Added device status").that(updated).isTrue();
+        expectWithMessage("Dynamic address successfully validated after hot-plug")
+                .that(zoneConfig.isAudioDeviceInfoValidForZone(dynamicDeviceInfo)).isTrue();
+    }
+
+    @Test
+    public void isAudioDeviceInfoValidForZone_withDynamicDeviceAddressRemoved_returnsFalse() {
+        AudioDeviceInfo dynamicDeviceInfo = Mockito.mock(AudioDeviceInfo.class);
+        when(dynamicDeviceInfo.getAddress()).thenReturn("DA:4C:10:DE:00:01");
+
+        when(mMockInactiveMusicGroup.audioDevicesAdded(any())).thenReturn(true);
+        when(mMockInactiveMusicGroup.audioDevicesRemoved(any()))
+                .thenReturn(List.of("DA:4C:10:DE:00:01"));
+        when(mMockInactiveMusicGroup.getAddresses())
+                .thenReturn(List.of(MUSIC_ADDRESS))
+                .thenReturn(List.of(MUSIC_ADDRESS, "DA:4C:10:DE:00:01"))
+                .thenReturn(List.of(MUSIC_ADDRESS, "DA:4C:10:DE:00:01"))
+                .thenReturn(List.of(MUSIC_ADDRESS));
+
+        CarAudioZoneConfig zoneConfig = mTestAudioZoneConfigBuilder
+                .addVolumeGroup(mMockInactiveMusicGroup).build();
+
+        // 1. Dynamically connect/hot-plug the A2DP device
+        zoneConfig.audioDevicesAdded(List.of(dynamicDeviceInfo));
+        expectWithMessage("Dynamic address valid after hot-plug")
+                .that(zoneConfig.isAudioDeviceInfoValidForZone(dynamicDeviceInfo)).isTrue();
+
+        // 2. Dynamically disconnect/hot-unplug the A2DP device
+        boolean updated = zoneConfig.audioDevicesRemoved(List.of(dynamicDeviceInfo));
+
+        // 3. Assert that the configuration was updated and the MAC address is invalid again!
+        expectWithMessage("Removed device status").that(updated).isTrue();
+        expectWithMessage("Dynamic address invalid after hot-unplug")
+                .that(zoneConfig.isAudioDeviceInfoValidForZone(dynamicDeviceInfo)).isFalse();
     }
 
     @Test
@@ -1124,6 +1177,29 @@ public final class CarAudioZoneConfigUnitTest extends AbstractExpectableTestCase
 
         expectWithMessage("Transient car audio fade configurations when feature is disabled")
                 .that(zoneConfig.getAllTransientCarAudioFadeConfigurations()).isEmpty();
+    }
+
+    @Test
+    public void getUserId_withEmptyVolumeGroups_returnsUserNull() {
+        CarAudioZoneConfig config =
+                new CarAudioZoneConfig.Builder("Test", 0, 0, /* isDefault= */ true).build();
+
+        expectWithMessage("User ID for empty volume groups")
+                .that(config.getUserId()).isEqualTo(UserManagerHelper.USER_NULL);
+    }
+
+    @Test
+    public void getUserId_withVolumeGroups_returnsAssignedUserId() {
+        CarVolumeGroup mockGroup = Mockito.mock(CarVolumeGroup.class);
+        Mockito.when(mockGroup.getUserId()).thenReturn(10);
+
+        CarAudioZoneConfig config =
+                new CarAudioZoneConfig.Builder("Test", 0, 0, /* isDefault= */ true)
+                        .addVolumeGroup(mockGroup)
+                        .build();
+
+        expectWithMessage("User ID from volume group")
+                .that(config.getUserId()).isEqualTo(10);
     }
 
     private CarAudioZoneConfig buildZoneConfig(List<CarVolumeGroup> volumeGroups) {

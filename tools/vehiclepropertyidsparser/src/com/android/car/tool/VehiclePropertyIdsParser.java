@@ -36,9 +36,9 @@ import com.github.javaparser.javadoc.JavadocBlockTag;
 import com.github.javaparser.javadoc.description.JavadocDescription;
 import com.github.javaparser.javadoc.description.JavadocDescriptionElement;
 import com.github.javaparser.javadoc.description.JavadocInlineTag;
+import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.resolution.declarations.ResolvedFieldDeclaration;
 import com.github.javaparser.resolution.declarations.ResolvedReferenceTypeDeclaration;
-import com.github.javaparser.resolution.TypeSolver;
 import com.github.javaparser.symbolsolver.JavaSymbolSolver;
 import com.github.javaparser.symbolsolver.javaparsermodel.declarations.JavaParserFieldDeclaration;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.CombinedTypeSolver;
@@ -247,7 +247,7 @@ public final class VehiclePropertyIdsParser {
      */
     private static boolean isInternal(FieldDeclaration fieldDecl) {
         Optional<Comment> maybeComment = fieldDecl.getComment();
-        boolean hide = false;
+        boolean hide = fieldDecl.isAnnotationPresent("Hide");
         boolean systemApi = false;
         if (maybeComment.isPresent()) {
             Javadoc doc = maybeComment.get().asJavadocComment().parse();
@@ -475,7 +475,7 @@ public final class VehiclePropertyIdsParser {
             Javadoc doc = maybeComment.get().asJavadocComment().parse();
             List<JavadocBlockTag> blockTags = doc.getBlockTags();
             boolean deprecated = false;
-            boolean hide = false;
+            boolean hide = propertyDef.isAnnotationPresent("Hide");
             Set<Integer> dataEnums = new TreeSet<>();
             Set<Integer> dataFlag = new TreeSet<>();
             for (int j = 0; j < blockTags.size(); j++) {

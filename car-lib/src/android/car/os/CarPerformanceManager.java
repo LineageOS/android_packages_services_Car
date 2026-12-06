@@ -20,6 +20,7 @@ package android.car.os;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DEPRECATED_CODE;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -38,8 +39,6 @@ import java.util.concurrent.Executor;
 /**
  * CarPerformanceManager allows applications to tweak performance settings for their
  * processes/threads and listen for CPU available change notifications.
- *
- * @hide
  */
 @SystemApi
 public final class CarPerformanceManager extends CarManagerBase {
@@ -48,8 +47,6 @@ public final class CarPerformanceManager extends CarManagerBase {
 
     /**
      * An exception type thrown when {@link setThreadPriority} failed.
-     *
-     * @hide
      */
     @SystemApi
     public static final class SetSchedulerFailedException extends Exception {
@@ -58,13 +55,13 @@ public final class CarPerformanceManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     public CarPerformanceManager(Car car, IBinder service) {
         super(car);
         mService = ICarPerformanceService.Stub.asInterface(service);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         // nothing to do
@@ -83,10 +80,8 @@ public final class CarPerformanceManager extends CarManagerBase {
      * <li>Handle the CPU availability timeout.
      * </ul>
      * </p>
-     *
-     * @hide
-     * @removed API not used since Android U. Must be removed in Android W (release 35).
      */
+    @Hide
     public interface CpuAvailabilityChangeListener {
         /**
          * Called on one of the following events:
@@ -114,10 +109,8 @@ public final class CarPerformanceManager extends CarManagerBase {
      * interface.
      *
      * @throws IllegalStateException if {@code listener} is already added.
-     *
-     * @hide
-     * @removed API not used since Android U. Must be removed in Android W (release 35).
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_COLLECT_CAR_CPU_INFO)
     @ExcludeFromCodeCoverageGeneratedReport(reason = DEPRECATED_CODE)
     public void addCpuAvailabilityChangeListener(
@@ -137,10 +130,8 @@ public final class CarPerformanceManager extends CarManagerBase {
      *
      * @param listener Listener implementing {@link CpuAvailabilityChangeListener}
      * interface.
-     *
-     * @hide
-     * @removed API not used since Android U. Must be removed in Android W (release 35).
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_COLLECT_CAR_CPU_INFO)
     @ExcludeFromCodeCoverageGeneratedReport(reason = DEPRECATED_CODE)
     public void removeCpuAvailabilityChangeListener(
@@ -167,8 +158,6 @@ public final class CarPerformanceManager extends CarManagerBase {
      *         {@link ThreadPolicyWithPriority#PRIORITY_MAX}.
      * @throws SetSchedulerFailedException If failed to set the scheduling policy and priority.
      * @throws SecurityException If permission check failed.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_MANAGE_THREAD_PRIORITY)
@@ -195,8 +184,6 @@ public final class CarPerformanceManager extends CarManagerBase {
      *
      * @throws IllegalStateException If failed to get policy or priority.
      * @throws SecurityException If permission check failed.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Car.PERMISSION_MANAGE_THREAD_PRIORITY)

@@ -18,7 +18,6 @@
 # Include generated RROs
 PRODUCT_PACKAGES += \
     generated_caruiportrait_toolbar-com-android-car-media \
-    generated_caruiportrait_toolbar-com-android-car-dialer \
     generated_caruiportrait_toolbar-com-android-car-radio \
     generated_caruiportrait_toolbar-com-android-car-messenger \
 

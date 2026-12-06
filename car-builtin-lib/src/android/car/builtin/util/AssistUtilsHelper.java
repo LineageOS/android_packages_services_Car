@@ -35,7 +35,6 @@ import java.util.Objects;
 
 /**
  * Class to wrap {@link AssistUtils}.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class AssistUtilsHelper {

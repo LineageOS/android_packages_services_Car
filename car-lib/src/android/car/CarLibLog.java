@@ -15,9 +15,11 @@
  */
 
 package android.car;
+import android.annotation.Hide;
 
 
-/** @hide */
+
+@Hide
 public class CarLibLog {
     public static final String TAG_CAR = "CAR.L";
     public static final String TAG_CLUSTER = TAG_CAR + ".CLUSTER";

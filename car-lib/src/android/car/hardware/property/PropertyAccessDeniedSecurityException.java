@@ -18,15 +18,15 @@ package android.car.hardware.property;
 
 import static com.android.car.internal.util.DebugUtils.toAreaIdString;
 
+import android.annotation.Hide;
 import android.car.VehiclePropertyIds;
 
 /**
  * Exception thrown when cars denied the access of properties.
  */
 public class PropertyAccessDeniedSecurityException extends SecurityException {
-    /**
-     * @hide
-     */
+
+    @Hide
     public PropertyAccessDeniedSecurityException(int propertyId, int areaId) {
         super("Cars denied the access of property ID: " + VehiclePropertyIds.toString(propertyId)
                 + " in area ID: " + toAreaIdString(propertyId, areaId));

@@ -28,7 +28,6 @@
 #include <aidl/android/frameworks/automotive/power/ICarPowerStateChangeListener.h>
 #include <aidl/android/frameworks/automotive/power/ICarPowerStateChangeListenerWithCompletion.h>
 #include <aidl/android/frameworks/automotive/powerpolicy/BnCarPowerPolicyServer.h>
-#include <aidl/android/frameworks/automotive/powerpolicy/internal/BnCarPowerPolicySystemNotification.h>
 #include <android-base/result.h>
 #include <binder/IBinder.h>
 #include <binder/Status.h>
@@ -114,30 +113,6 @@ private:
     CarPowerPolicyServer* mService;
 };
 
-// TODO(b/301025020): Remove CarServiceNotificationHandler once CarPowerPolicyDelegate is ready.
-class CarServiceNotificationHandler :
-      public aidl::android::frameworks::automotive::powerpolicy::internal::
-              BnCarPowerPolicySystemNotification {
-public:
-    explicit CarServiceNotificationHandler(CarPowerPolicyServer* server);
-
-    binder_status_t dump(int fd, const char** args, uint32_t numArgs) override EXCLUDES(mMutex);
-    ndk::ScopedAStatus notifyCarServiceReady(
-            aidl::android::frameworks::automotive::powerpolicy::internal::PolicyState* policyState)
-            override EXCLUDES(mMutex);
-    ndk::ScopedAStatus notifyPowerPolicyChange(const std::string& policyId, bool force) override
-            EXCLUDES(mMutex);
-    ndk::ScopedAStatus notifyPowerPolicyDefinition(
-            const std::string& policyId, const std::vector<std::string>& enabledComponents,
-            const std::vector<std::string>& disabledComponents) override EXCLUDES(mMutex);
-
-    void terminate() EXCLUDES(mMutex);
-
-private:
-    std::mutex mMutex;
-    CarPowerPolicyServer* mService GUARDED_BY(mMutex);
-};
-
 class CarPowerManagementDelegate final :
       public aidl::android::automotive::power::internal::BnCarPowerManagementDelegate {
 public:
@@ -157,15 +132,19 @@ public:
             const std::vector<std::string>& disabledComponents) override EXCLUDES(mMutex);
     ndk::ScopedAStatus notifyPowerPolicyGroupDefinition(
             const std::string& policyGroupId,
-            const std::vector<std::string>& powerPolicyPerState) override;
+            const std::vector<std::string>& powerPolicyPerState) override EXCLUDES(mMutex);
+    ndk::ScopedAStatus notifyPowerPolicyRemoval(const std::string& policyId) override
+            EXCLUDES(mMutex);
+    ndk::ScopedAStatus notifyPowerPolicyGroupRemoval(const std::string& policyGroupId) override
+            EXCLUDES(mMutex);
     ndk::ScopedAStatus applyPowerPolicyPerPowerStateChangeAsync(
             int32_t requestId,
             aidl::android::automotive::power::internal::ICarPowerManagementDelegate::PowerState
-                    state) override;
-    ndk::ScopedAStatus setSilentMode(const std::string& silentMode) override;
+                    state) override EXCLUDES(mMutex);
+    ndk::ScopedAStatus setSilentMode(const std::string& silentMode) override EXCLUDES(mMutex);
     ndk::ScopedAStatus notifyPowerStateChange(
             int32_t changeId, aidl::android::frameworks::automotive::power::CarPowerState newState,
-            int64_t expirationTimeMs) override;
+            int64_t expirationTimeMs) override EXCLUDES(mMutex);
 
     void terminate() EXCLUDES(mMutex);
     ndk::ScopedAStatus runWithService(
@@ -187,7 +166,7 @@ public:
             EXCLUDES(mMutex);
     ndk::ScopedAStatus getPowerComponentState(
             aidl::android::frameworks::automotive::powerpolicy::PowerComponent componentId,
-            bool* aidlReturn) override;
+            bool* aidlReturn) override EXCLUDES(mMutex);
     ndk::ScopedAStatus registerPowerPolicyChangeCallback(
             const std::shared_ptr<aidl::android::frameworks::automotive::powerpolicy::
                                           ICarPowerPolicyChangeCallback>& callback,
@@ -198,7 +177,8 @@ public:
                                           ICarPowerPolicyChangeCallback>& callback) override
             EXCLUDES(mMutex);
     ndk::ScopedAStatus applyPowerPolicy(const std::string& policyId) override EXCLUDES(mMutex);
-    ndk::ScopedAStatus setPowerPolicyGroup(const std::string& policyGroupId) override;
+    ndk::ScopedAStatus setPowerPolicyGroup(const std::string& policyGroupId) override
+            EXCLUDES(mMutex);
     ndk::ScopedAStatus registerPowerStateListener(
             const std::shared_ptr<
                     aidl::android::frameworks::automotive::power::ICarPowerStateChangeListener>&
@@ -290,15 +270,6 @@ public:
             const std::shared_ptr<aidl::android::frameworks::automotive::power::
                                           ICarPowerStateChangeListenerWithCompletion>& listener);
 
-    // Implements ICarPowerPolicySystemNotification.aidl.
-    ndk::ScopedAStatus notifyCarServiceReady(
-            aidl::android::frameworks::automotive::powerpolicy::internal::PolicyState* policyState)
-            EXCLUDES(mMutex);
-    ndk::ScopedAStatus notifyPowerPolicyChange(const std::string& policyId, bool force);
-    ndk::ScopedAStatus notifyPowerPolicyDefinition(
-            const std::string& policyId, const std::vector<std::string>& enabledComponents,
-            const std::vector<std::string>& disabledComponents);
-
     // Internal implementation of ICarPowerManagementDelegate.aidl.
     ndk::ScopedAStatus notifyCarServiceReadyInternal(
             const std::shared_ptr<aidl::android::automotive::power::internal::
@@ -306,8 +277,14 @@ public:
             aidl::android::automotive::power::internal::PowerPolicyInitData* aidlReturn);
     ndk::ScopedAStatus applyPowerPolicyAsync(int32_t requestId, const std::string& policyId,
                                              bool force);
+    ndk::ScopedAStatus notifyPowerPolicyDefinition(
+            const std::string& policyId, const std::vector<std::string>& enabledComponents,
+            const std::vector<std::string>& disabledComponents);
     ndk::ScopedAStatus notifyPowerPolicyGroupDefinition(
             const std::string& policyGroupId, const std::vector<std::string>& powerPolicyPerState);
+    ndk::ScopedAStatus notifyPowerPolicyRemoval(const std::string& policyId) EXCLUDES(mMutex);
+    ndk::ScopedAStatus notifyPowerPolicyGroupRemoval(const std::string& policyGroupId)
+            EXCLUDES(mMutex);
     ndk::ScopedAStatus applyPowerPolicyPerPowerStateChangeAsync(
             int32_t requestId,
             aidl::android::automotive::power::internal::ICarPowerManagementDelegate::PowerState
@@ -318,7 +295,7 @@ public:
     ndk::ScopedAStatus setSilentMode(const std::string& silentMode);
 
     // Implements ISilentModeChangeHandler.
-    void notifySilentModeChange(const bool isSilent);
+    void notifySilentModeChange(const bool isSilent) override;
 
     /**
      * Applies the given power policy.
@@ -431,8 +408,6 @@ private:
             EXCLUDES(mMutex);
     ndk::ScopedAStatus enqueuePowerPolicyRequest(int32_t requestId, const std::string& policyId,
                                                  bool force) EXCLUDES(mMutex);
-    void notifySilentModeChangeInternal(const bool isSilent) EXCLUDES(mMutex);
-    void notifySilentModeChangeLegacy(const bool isSilent) EXCLUDES(mMutex);
     void setOnUnlinked();
     void handleClientDeathRecipientUnlinked(const AIBinder* clientId);
     void handleCarServiceDeathRecipientUnlinked();
@@ -492,7 +467,7 @@ private:
     android::sp<EventHandler> mEventHandler;
     android::sp<RequestIdHandler> mRequestIdHandler;
     PowerComponentHandler mComponentHandler;
-    PolicyManager mPolicyManager;
+    PolicyManager mPolicyManager GUARDED_BY(mMutex);
     SilentModeHandler mSilentModeHandler;
     std::mutex mMutex;
     CarPowerPolicyMeta mCurrentPowerPolicyMeta GUARDED_BY(mMutex);
@@ -516,8 +491,6 @@ private:
     // Thread-safe because only initialized once.
     std::shared_ptr<PropertyChangeListener> mPropertyChangeListener;
     std::unique_ptr<android::frameworks::automotive::vhal::ISubscriptionClient> mSubscriptionClient;
-    std::shared_ptr<CarServiceNotificationHandler> mCarServiceNotificationHandler
-            GUARDED_BY(mMutex);
     size_t mRemainingConnectionRetryCount;
     // A stub for link/unlink operation. Can be replaced with mock implementation for testing.
     // Thread-safe because only initialized once or modified in test.

@@ -18,6 +18,7 @@ package android.car.watchdog;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.UserIdInt;
@@ -29,8 +30,6 @@ import com.android.car.internal.util.DataClass;
 
 /**
  * Killable state for a package.
- *
- * @hide
  */
 @SystemApi
 @DataClass(genToString = true, genHiddenConstructor = true, genHiddenConstDefs = true)
@@ -83,7 +82,7 @@ public final class PackageKillableState implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(prefix = "KILLABLE_STATE_", value = {
         KILLABLE_STATE_YES,
         KILLABLE_STATE_NO,
@@ -93,7 +92,7 @@ public final class PackageKillableState implements Parcelable {
     @DataClass.Generated.Member
     public @interface KillableState {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String killableStateToString(@KillableState int value) {
         switch (value) {
@@ -116,8 +115,8 @@ public final class PackageKillableState implements Parcelable {
      *   Id of the user.
      * @param killableState
      *   Killable state of the user's package.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public PackageKillableState(
             @NonNull String packageName,
@@ -198,7 +197,7 @@ public final class PackageKillableState implements Parcelable {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ PackageKillableState(@NonNull android.os.Parcel in) {

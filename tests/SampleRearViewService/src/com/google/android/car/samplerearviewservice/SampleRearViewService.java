@@ -16,11 +16,11 @@
 
 package com.google.android.car.samplerearviewservice;
 
+import android.annotation.NonNull;
 import android.app.Service;
 import android.car.Car;
 import android.car.VehicleGear;
 import android.car.VehiclePropertyIds;
-import android.car.feature.Flags;
 import android.car.hardware.CarPropertyValue;
 import android.car.hardware.property.CarPropertyManager;
 import android.car.hardware.property.CarPropertyManager.CarPropertyEventCallback;
@@ -29,6 +29,7 @@ import android.car.user.CarUserManager.UserLifecycleListener;
 import android.car.user.UserLifecycleEventFilter;
 import android.content.Intent;
 import android.os.IBinder;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.util.Log;
 
@@ -37,6 +38,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class SampleRearViewService extends Service {
 
     private static final String TAG = "SampleRearViewService";
+    private static final String PROPERTY_REAR_VIEW_SERVICE_ENABLED =
+            "persist.car.rear_view_service_enabled";
     private Car mCar;
     private CarPropertyManager mCarPropertyManager;
     private CarUserManager mCarUserManager;
@@ -74,16 +77,49 @@ public class SampleRearViewService extends Service {
                 }
             };
 
+    private final Car.CarServiceLifecycleListener mCarLifecycleListener =
+            new Car.CarServiceLifecycleListener() {
+                @Override
+                public void onLifecycleChanged(@NonNull Car car, boolean ready) {
+                    if (ready) {
+                        onCarServiceReady(car);
+                    } else {
+                        cleanupCarManagers();
+                    }
+                }
+            };
+
     @Override
     public void onCreate() {
         super.onCreate();
-        if (!Flags.camera2SampleRearViewService()) {
-            Log.w(TAG, "Feature camera2_sample_rear_view_service is disabled, stopping service.");
+
+        boolean defaultEnabled = getResources().getBoolean(
+                R.bool.config_defaultRearViewServiceEnabled);
+
+        // Read the persistent property
+        boolean isServiceEnabled = SystemProperties.getBoolean(
+                PROPERTY_REAR_VIEW_SERVICE_ENABLED, defaultEnabled);
+
+        if (!isServiceEnabled) {
+            Log.i(TAG, PROPERTY_REAR_VIEW_SERVICE_ENABLED
+                    + " property is disabled. Gracefully exiting.");
             stopSelf();
             return;
         }
-        mCar = Car.createCar(this);
-        mCarPropertyManager = (CarPropertyManager) mCar.getCarManager(Car.PROPERTY_SERVICE);
+
+        initialize();
+    }
+
+    private void initialize() {
+        Log.i(TAG, "Initializing SampleRearViewService (async)...");
+        mCar = Car.createCar(this, /* handler= */ null,
+                Car.CAR_WAIT_TIMEOUT_DO_NOT_WAIT, mCarLifecycleListener);
+    }
+
+    private void onCarServiceReady(Car car) {
+        Log.i(TAG, "Car service is ready. Setting up managers...");
+        mCar = car;
+        mCarPropertyManager = (CarPropertyManager) car.getCarManager(Car.PROPERTY_SERVICE);
         if (mCarPropertyManager != null) {
             try {
                 int currentGear = mCarPropertyManager.getIntProperty(
@@ -98,12 +134,32 @@ public class SampleRearViewService extends Service {
             mCarPropertyManager.registerCallback(
                     mGearCallback, VehiclePropertyIds.GEAR_SELECTION, /* updateRateHz= */ 0);
         }
-        mCarUserManager = mCar.getCarManager(CarUserManager.class);
+        mCarUserManager = car.getCarManager(CarUserManager.class);
         if (mCarUserManager != null) {
             UserLifecycleEventFilter filter = new UserLifecycleEventFilter.Builder()
                     .addEventType(CarUserManager.USER_LIFECYCLE_EVENT_TYPE_UNLOCKED)
                     .build();
             mCarUserManager.addListener(getMainExecutor(), filter, mUserLifecycleListener);
+        }
+    }
+
+    private void cleanupCarManagers() {
+        Log.i(TAG, "Cleaning up Car managers...");
+        if (mCarUserManager != null) {
+            try {
+                mCarUserManager.removeListener(mUserLifecycleListener);
+            } catch (IllegalStateException e) {
+                Log.w(TAG, "Failed to remove user lifecycle listener", e);
+            }
+            mCarUserManager = null;
+        }
+        if (mCarPropertyManager != null) {
+            try {
+                mCarPropertyManager.unregisterCallback(mGearCallback);
+            } catch (IllegalStateException e) {
+                Log.w(TAG, "Failed to unregister gear callback", e);
+            }
+            mCarPropertyManager = null;
         }
     }
 
@@ -129,12 +185,7 @@ public class SampleRearViewService extends Service {
 
     @Override
     public void onDestroy() {
-        if (mCarUserManager != null) {
-            mCarUserManager.removeListener(mUserLifecycleListener);
-        }
-        if (mCarPropertyManager != null) {
-            mCarPropertyManager.unregisterCallback(mGearCallback);
-        }
+        cleanupCarManagers();
         if (mCar != null) {
             mCar.disconnect();
         }

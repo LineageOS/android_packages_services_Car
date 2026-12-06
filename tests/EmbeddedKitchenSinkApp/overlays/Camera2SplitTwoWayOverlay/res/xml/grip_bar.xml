@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (C) 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<DecorPanel xmlns:android="http://schemas.android.com/apk/res/android"
+    id="grip_bar"
+    defaultVariant="@id/halfway_split_breakpoint"
+    controller="@com.google.android.car.kitchensink.camera2.split.overlay:xml/grip_bar_controller">
+
+    <Variant id="@+id/one_third_split_breakpoint">
+        <Bounds left="32%"
+            bottom="100%"
+            width="2%"
+            top="@*android:dimen/status_bar_height"
+            bottomOffset="@*android:dimen/navigation_bar_height"/>
+    </Variant>
+
+    <Variant id="@+id/halfway_split_breakpoint">
+        <Bounds left="49%"
+            bottom="100%"
+            width="2%"
+            top="@*android:dimen/status_bar_height"
+            bottomOffset="@*android:dimen/navigation_bar_height"/>
+    </Variant>
+
+    <Variant id="@+id/two_thirds_split_breakpoint">
+        <Bounds left="65%"
+            bottom="100%"
+            width="2%"
+            top="@*android:dimen/status_bar_height"
+            bottomOffset="@*android:dimen/navigation_bar_height"/>
+    </Variant>
+
+    <Variant id="@+id/hidden">
+        <Bounds left="100%"
+            bottom="100%"
+            width="2%"
+            top="@*android:dimen/status_bar_height"
+            bottomOffset="@*android:dimen/navigation_bar_height"/>
+        <Visibility isVisible="false"/>
+    </Variant>
+
+    <KeyFrameVariant id="@+id/drag">
+        <KeyFrame frame="0" variant="@id/one_third_split_breakpoint" />
+        <KeyFrame frame="52" variant="@id/halfway_split_breakpoint" />
+        <KeyFrame frame="100" variant="@id/two_thirds_split_breakpoint" />
+    </KeyFrameVariant>
+
+    <Transitions>
+        <Transition fromVariant="@id/hidden" toVariant="@id/halfway_split_breakpoint">
+            <Event id="activate_kitchensink_split" panel="kitchensink_panel"/>
+        </Transition>
+        <Transition toVariant="@id/hidden">
+            <Event id="deactivate_kitchensink_split" panel="kitchensink_panel"/>
+            <Event id="_System_HomeEvent"/>
+        </Transition>
+
+        <!-- Drag -->
+        <Transition toVariant="@id/drag">
+            <Event id="_Drag_PanelDragEvent" panelId="grip_bar" />
+        </Transition>
+        <Transition toVariant="@id/one_third_split_breakpoint">
+            <Event id="_Drag_PanelOneThirdSplitEvent" panelId="grip_bar" />
+        </Transition>
+        <Transition toVariant="@id/halfway_split_breakpoint">
+            <Event id="_Drag_PanelHalfwaySplitEvent" panelId="grip_bar" />
+        </Transition>
+        <Transition toVariant="@id/two_thirds_split_breakpoint">
+            <Event id="_Drag_PanelTwoThirdsSplitEvent" panelId="grip_bar" />
+        </Transition>
+    </Transitions>
+</DecorPanel>

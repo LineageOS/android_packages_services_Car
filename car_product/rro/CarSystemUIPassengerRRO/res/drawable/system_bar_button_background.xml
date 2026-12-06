@@ -17,20 +17,20 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true" android:state_pressed="true">
         <shape android:shape="oval">
-            <solid android:color="@color/car_ui_rotary_focus_pressed_fill_color"/>
-            <stroke android:width="@dimen/car_ui_rotary_focus_pressed_stroke_width"
-                    android:color="@color/car_ui_rotary_focus_pressed_stroke_color"/>
+            <solid android:color="@color/car_rotary_focus_pressed_fill_color"/>
+            <stroke android:width="@dimen/car_rotary_focus_pressed_stroke_width"
+                    android:color="@color/car_rotary_focus_stroke_color"/>
         </shape>
     </item>
     <item android:state_focused="true">
         <shape android:shape="oval">
-            <solid android:color="@color/car_ui_rotary_focus_fill_color"/>
-            <stroke android:width="@dimen/car_ui_rotary_focus_stroke_width"
-                    android:color="@color/car_ui_rotary_focus_stroke_color"/>
+            <solid android:color="@color/car_rotary_focus_fill_color"/>
+            <stroke android:width="@dimen/car_rotary_focus_stroke_width"
+                    android:color="@color/car_rotary_focus_stroke_color"/>
         </shape>
     </item>
     <item>
-        <ripple android:color="@color/car_ui_ripple_color">
+        <ripple android:color="?android:attr/colorControlHighlight">
             <item android:id="@android:id/mask">
                 <shape android:shape="oval">
                     <solid android:color="?android:colorAccent"/>
@@ -39,4 +39,3 @@
         </ripple>
     </item>
 </selector>
-

@@ -1,0 +1,24 @@
+;; new_objects - a collection of types that have been introduced with ToT policy
+;;   that have no analogue in 202504 policy. Thus, we do not need to map these types to
+;;   previous ones. Add here to pass checkapi tests.
+(type new_objects)
+(typeattribute new_objects)
+(typeattributeset new_objects
+  ( new_objects
+    car_boot_prop
+    car_bootuser_prop
+    carpowerpolicyd
+    carpowerpolicyd_service
+    carservice_app
+    carservice_service
+    cartelemetryd
+    cartelemetryd_service
+    carwatchdogd
+    carwatchdogd_service
+    evs_ais_app
+    procfsinspector_service
+    qsguard
+    sysfs_fs_lifetime_write
+    system_car_data_file
+    system_io_watchdog_data_file
+  ))

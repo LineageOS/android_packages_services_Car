@@ -48,8 +48,6 @@ import java.util.Arrays;
  *
  * Simplified version of com.android.server.policy.keyguard.KeyguardServiceDelegate. If something
  * is not working, check for oversimplification from that class.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class KeyguardServiceDelegate {
@@ -90,7 +88,6 @@ public final class KeyguardServiceDelegate {
                 mKeyguardStateMonitor = new KeyguardStateMonitor(mKeyguardService, mUserId,
                         mStateCallback);
 
-                mKeyguardService.setSwitchingUser(false);
                 mKeyguardService.onBootCompleted();
                 mKeyguardService.onStartedWakingUp(PowerManager.WAKE_REASON_UNKNOWN, false);
                 mKeyguardService.onFinishedWakingUp();

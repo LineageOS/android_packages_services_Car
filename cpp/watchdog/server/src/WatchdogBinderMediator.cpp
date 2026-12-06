@@ -54,7 +54,7 @@ ScopedAStatus toScopedAStatus(const int32_t exceptionCode, const std::string& me
 WatchdogBinderMediator::WatchdogBinderMediator(
         const android::sp<WatchdogProcessServiceInterface>& watchdogProcessService,
         const android::sp<WatchdogPerfServiceInterface>& watchdogPerfService,
-        const android::sp<WatchdogServiceHelperInterface>& watchdogServiceHelper,
+        const std::shared_ptr<WatchdogServiceHelperInterface>& watchdogServiceHelper,
         const android::sp<IoOveruseMonitorInterface>& ioOveruseMonitor,
         const AddServiceFunction& addServiceHandler) :
       WatchdogBinderMediatorBase(watchdogPerfService, watchdogServiceHelper, ioOveruseMonitor,

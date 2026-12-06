@@ -23,8 +23,6 @@ import android.os.PowerManager.WakeLock;
 
 /**
  * Helper for PowerManager related operations.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class PowerManagerHelper {

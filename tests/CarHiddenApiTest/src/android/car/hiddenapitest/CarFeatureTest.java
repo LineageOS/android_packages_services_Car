@@ -21,7 +21,6 @@ import static com.google.common.truth.Truth.assertThat;
 import android.car.Car;
 import android.car.CarFeatures;
 import android.car.extendedapitest.testbase.CarApiTestBase;
-import android.car.feature.Flags;
 import android.util.ArraySet;
 
 import androidx.test.filters.SmallTest;
@@ -99,9 +98,6 @@ public final class CarFeatureTest extends CarApiTestBase {
     private static final ArraySet<String> FLAGGED_OPTIONAL_FEATURES = new ArraySet<>();
 
     static {
-        if (Flags.displayCompatibility()) {
-            FLAGGED_OPTIONAL_FEATURES.add(Car.CAR_DISPLAY_COMPAT_SERVICE);
-        }
 
         // Note: if a new entry is added here, the capacity of FLAGGED_OPTIONAL_FEATURES
         // should also be increased.

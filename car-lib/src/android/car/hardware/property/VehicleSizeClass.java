@@ -19,6 +19,7 @@ package android.car.hardware.property;
 import static android.car.feature.Flags.FLAG_ANDROID_B_VEHICLE_PROPERTIES;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -235,7 +236,7 @@ public final class VehicleSizeClass {
                 : "0x" + Integer.toHexString(vehicleSizeClass);
     }
 
-    /** @hide */
+    @Hide
     @IntDef({EPA_TWO_SEATER, EPA_MINICOMPACT, EPA_SUBCOMPACT, EPA_COMPACT, EPA_MIDSIZE, EPA_LARGE,
             EPA_SMALL_STATION_WAGON, EPA_MIDSIZE_STATION_WAGON, EPA_LARGE_STATION_WAGON,
             EPA_SMALL_PICKUP_TRUCK, EPA_STANDARD_PICKUP_TRUCK, EPA_VAN, EPA_MINIVAN, EPA_SMALL_SUV,

@@ -16,6 +16,7 @@
 package android.car;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.car.feature.Flags;
 
@@ -59,7 +60,7 @@ public final class VehicleAreaType {
 
     private VehicleAreaType() {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"VEHICLE_AREA_TYPE_"}, value = {
         VEHICLE_AREA_TYPE_GLOBAL,
         VEHICLE_AREA_TYPE_WINDOW,

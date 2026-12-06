@@ -32,13 +32,10 @@ import androidx.annotation.Nullable;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.common.DisplayController;
-import com.android.wm.shell.dagger.WMSingleton;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 
 import java.io.PrintWriter;
 import java.util.Objects;
-
-import javax.inject.Inject;
 
 /**
  * Manages the creation, addition, and deletion of AutoDecor objects.
@@ -46,7 +43,6 @@ import javax.inject.Inject;
  * <p>AutoDecor objects are used to decorate surfaces, providing control over
  * their bounds, Z-order, and associated view.
  */
-@WMSingleton
 public class AutoDecorManager {
     private final Context mContext;
     private final DisplayController mDisplayController;
@@ -54,8 +50,7 @@ public class AutoDecorManager {
     private final RootTaskDisplayAreaOrganizer mRootTaskDisplayAreaOrganizer;
     private final AutoTaskRepository mAutoTaskRepository;
 
-    @Inject
-    AutoDecorManager(Context context, DisplayController displayController,
+    public AutoDecorManager(Context context, DisplayController displayController,
             RootTaskDisplayAreaOrganizer rootTdaOrganizer,
             AutoTaskRepository autoTaskRepository) {
         mContext = context;

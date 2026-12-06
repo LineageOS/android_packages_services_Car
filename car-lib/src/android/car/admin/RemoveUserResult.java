@@ -16,6 +16,7 @@
 
 package android.car.admin;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.car.user.UserRemovalResult;
@@ -28,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Result of a {@link CarDevicePolicyManager#removeUser(android.os.UserHandle)} operation.
- *
- * @hide
  */
 @SystemApi
 public final class RemoveUserResult {
@@ -72,7 +71,7 @@ public final class RemoveUserResult {
      */
     public static final int STATUS_FAILURE_GENERIC = 100;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STATUS_", value = {
             STATUS_SUCCESS,
             STATUS_SUCCESS_LAST_ADMIN_REMOVED,
@@ -91,9 +90,8 @@ public final class RemoveUserResult {
     /**
      * Must mark as public even though unit test is on the same package, as actual classes are
      * provided by different jar files.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public RemoveUserResult(@UserRemovalResult.Status int status) {
         switch (status) {
@@ -149,7 +147,7 @@ public final class RemoveUserResult {
         return "RemoveUserResult[" + statusToString(mStatus) + "]";
     }
 
-    /** @hide */
+    @Hide
     public static String statusToString(@Status int status) {
         return DebugUtils.constantToString(RemoveUserResult.class, "STATUS_", status);
     }

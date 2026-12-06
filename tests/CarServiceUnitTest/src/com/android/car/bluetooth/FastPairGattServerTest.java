@@ -211,7 +211,7 @@ public class FastPairGattServerTest {
     public void setUp() {
         MockitoAnnotations.initMocks(this);
 
-        mHandlerThread = CarServiceUtils.getHandlerThread(HANDLER_THREAD_NAME);
+        mHandlerThread = CarServiceUtils.acquireHandlerThread(HANDLER_THREAD_NAME);
 
         mTargetContext = InstrumentationRegistry.getTargetContext();
         BluetoothManager btManager = mTargetContext.getSystemService(BluetoothManager.class);

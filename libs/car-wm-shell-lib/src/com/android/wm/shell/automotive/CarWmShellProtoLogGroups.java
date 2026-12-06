@@ -39,6 +39,7 @@ public enum CarWmShellProtoLogGroups implements IProtoLogGroup {
     CAR_WM_SHELL_TASK_STACK_CONTROLLER(Consts.ENABLE_DEBUG, true,
             Consts.TAG_AUTO_TASK_STACK_CONTROLLER),
     CAR_WM_SHELL_VISIBILITY_BARRIER(Consts.ENABLE_DEBUG, true, Consts.TAG_AUTO_VISIBILITY_BARRIER),
+    CAR_WM_SHELL_UTILS(Consts.ENABLE_DEBUG, true, Consts.TAG_AUTO_WM_SHELL_UTILS),
     TEST_GROUP(true, false, "CarWmShellProtoLogTest");
 
     private final boolean mEnabled;
@@ -87,6 +88,7 @@ public enum CarWmShellProtoLogGroups implements IProtoLogGroup {
         private static final String TAG_AUTO_DECOR = "AutoDecor";
         private static final String TAG_AUTO_TASK_STACK_CONTROLLER = "AutoTaskStackController";
         private static final String TAG_AUTO_VISIBILITY_BARRIER = "AutoVisibilityBarrier";
+        private static final String TAG_AUTO_WM_SHELL_UTILS = "AutoWmShellUtils";
 
         private static final boolean ENABLE_DEBUG = true;
 

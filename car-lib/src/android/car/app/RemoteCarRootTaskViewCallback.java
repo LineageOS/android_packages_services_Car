@@ -16,13 +16,16 @@
 
 package android.car.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * A callback interface for {@link ControlledRemoteCarTaskView}.
  *
- * @hide
+ * @deprecated Use <a href="https://source.android.com/docs/automotive/scalableui">Scalable UI</a> instead.
  */
+@Deprecated
+@Hide
 public interface RemoteCarRootTaskViewCallback
         extends RemoteCarTaskViewCallback<RemoteCarRootTaskView> {
     /**

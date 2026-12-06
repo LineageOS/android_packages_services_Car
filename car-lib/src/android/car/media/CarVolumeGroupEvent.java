@@ -22,6 +22,7 @@ import static android.media.AudioManager.FLAG_SHOW_UI;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -42,8 +43,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Class to encapsulate car volume group event information.
- *
- * @hide
  */
 @SystemApi
 public final class CarVolumeGroupEvent implements Parcelable {
@@ -116,7 +115,7 @@ public final class CarVolumeGroupEvent implements Parcelable {
      */
     public static final int EVENT_TYPE_ZONE_CONFIGURATION_CHANGED = 1 << 6;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = "EVENT_TYPE", value = {
             EVENT_TYPE_VOLUME_GAIN_INDEX_CHANGED,
@@ -521,9 +520,8 @@ public final class CarVolumeGroupEvent implements Parcelable {
 
     /**
      * Creates volume group event from parcel
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public CarVolumeGroupEvent(Parcel in) {
         List<CarVolumeGroupInfo> volumeGroupInfos = new ArrayList<>();

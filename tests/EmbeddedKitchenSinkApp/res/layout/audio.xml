@@ -69,21 +69,22 @@
             android:layout_height="match_parent" />
     </LinearLayout>
     <include android:id="@+id/audio_zone_configuration_layout"
-        android:layout_width="fill_parent"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         layout="@layout/audio_configuration_select_layout" />
     <ScrollView
-        android:layout_width="fill_parent"
-        android:layout_height="wrap_content">
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
         <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="vertical" >
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_weight="1"
                 android:visibility="gone"
                 android:id="@+id/audio_select_device_address_layout">
                 <TextView
@@ -126,8 +127,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_weight="1" >
+                android:orientation="horizontal" >
                 <TextView
                     android:id="@+id/zone_selection_title"
                     android:layout_width="wrap_content"
@@ -142,8 +142,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_weight="1" >
+                android:orientation="horizontal" >
                 <TextView
                     android:id="@+id/activity_current_zone_id_title"
                     android:layout_width="wrap_content"
@@ -159,8 +158,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_weight="1" >
+                android:orientation="vertical" >
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -190,34 +188,38 @@
                         android:id="@+id/focus_gain"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:textSize="@dimen/audio_radio_button_text_size"
                         android:text="@string/focus_gain" />
                     <RadioButton
                         android:id="@+id/focus_gain_transient"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:textSize="@dimen/audio_radio_button_text_size"
                         android:text="@string/focus_gain_transient" />
                     <RadioButton
                         android:id="@+id/focus_gain_transient_duck"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:textSize="@dimen/audio_radio_button_text_size"
                         android:text="@string/focus_gain_transient_duck" />
                     <RadioButton
                         android:id="@+id/focus_gain_transient_exclusive"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:textSize="@dimen/audio_radio_button_text_size"
                         android:text="@string/focus_gain_transient_exclusive" />
                     <RadioButton
                         android:id="@+id/focus_release"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:textSize="@dimen/audio_radio_button_text_size"
                         android:text="@string/focus_release" />
                 </RadioGroup>
             </LinearLayout>
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_weight="1" >
+                android:orientation="horizontal" >
                 <TextView
                     android:id="@+id/nav_play_title"
                     android:layout_width="wrap_content"
@@ -228,6 +230,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/play_pcm_once" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" >
                 <TextView
                     android:id="@+id/vr_play_title"
                     android:layout_width="wrap_content"
@@ -238,6 +245,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/play_pcm_once" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" >
                 <TextView
                     android:id="@+id/system_play_title"
                     android:layout_width="wrap_content"
@@ -253,8 +265,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_weight="1" >
+                android:orientation="horizontal" >
                 <TextView
                     android:id="@+id/media_play_title"
                     android:layout_width="wrap_content"
@@ -275,6 +286,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/stop" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" >
                 <Button
                     android:id="@+id/button_speaker_phone_on"
                     android:layout_width="wrap_content"
@@ -289,8 +305,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_weight="1" >
+                android:orientation="horizontal" >
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -315,8 +330,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_weight="1" >
+                android:orientation="horizontal" >
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -362,8 +376,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_weight="1" >
+                android:orientation="horizontal" >
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -382,8 +395,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_weight="1" >
+                android:orientation="horizontal" >
                 <Button
                     android:id="@+id/button_microphone_on"
                     android:layout_width="wrap_content"
@@ -408,8 +420,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_weight="1" >
+                android:orientation="horizontal" >
                 <Button
                     android:id="@+id/button_nav_start"
                     android:layout_width="wrap_content"
@@ -420,6 +431,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/nav_end" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" >
                 <Button
                     android:id="@+id/button_vr_start"
                     android:layout_width="wrap_content"
@@ -430,6 +446,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/vr_end" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" >
                 <Button
                     android:id="@+id/button_radio_start"
                     android:layout_width="wrap_content"
@@ -444,8 +465,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_weight="1" >
+                android:orientation="horizontal" >
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"

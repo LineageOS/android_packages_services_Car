@@ -18,6 +18,7 @@ package android.car.projection;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -39,8 +40,6 @@ import java.util.List;
  *
  * <p>Since the number of connected devices expected to be small we include information about
  * connected devices in every status update.
- *
- * @hide
  */
 @SystemApi
 public final class ProjectionStatus implements Parcelable {
@@ -82,7 +81,7 @@ public final class ProjectionStatus implements Parcelable {
 
     private static final int PROJECTION_TRANSPORT_MAX = PROJECTION_TRANSPORT_WIFI;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             PROJECTION_TRANSPORT_NONE,
             PROJECTION_TRANSPORT_USB,
@@ -91,7 +90,7 @@ public final class ProjectionStatus implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ProjectionTransport {}
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             PROJECTION_STATE_INACTIVE,
             PROJECTION_STATE_READY_TO_PROJECT,
@@ -146,7 +145,7 @@ public final class ProjectionStatus implements Parcelable {
     }
 
     @Override
-    public void writeToParcel(Parcel dest, int flags) {
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString(mPackageName);
         dest.writeInt(mState);
         dest.writeInt(mTransport);
@@ -196,7 +195,7 @@ public final class ProjectionStatus implements Parcelable {
      * @param state current projection state, must be one of the {@code PROJECTION_STATE_*}
      */
     @NonNull
-    public static Builder builder(String packageName, @ProjectionState int state) {
+    public static Builder builder(@NonNull String packageName, @ProjectionState int state) {
         return new Builder(packageName, state);
     }
 
@@ -237,7 +236,7 @@ public final class ProjectionStatus implements Parcelable {
          * @param mobileDevice connected mobile device
          * @return this builder
          */
-        public @NonNull Builder addMobileDevice(MobileDevice mobileDevice) {
+        public @NonNull Builder addMobileDevice(@NonNull MobileDevice mobileDevice) {
             mMobileDevices.add(mobileDevice);
             return this;
         }
@@ -249,7 +248,7 @@ public final class ProjectionStatus implements Parcelable {
          * app to the projection status listeners
          * @return this builder
          */
-        public @NonNull Builder setExtras(Bundle extras) {
+        public @NonNull Builder setExtras(@NonNull Bundle extras) {
             mExtras = extras;
             return this;
         }
@@ -315,7 +314,7 @@ public final class ProjectionStatus implements Parcelable {
         }
 
         @Override
-        public void writeToParcel(Parcel dest, int flags) {
+        public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeInt(mId);
             dest.writeString(mName);
             dest.writeIntArray(mAvailableTransports);
@@ -366,7 +365,7 @@ public final class ProjectionStatus implements Parcelable {
          * @param name name of the connected device
          * @return the instance of {@link Builder}
          */
-        public static @NonNull Builder builder(int id, String name) {
+        public static @NonNull Builder builder(int id, @NonNull String name) {
             return new Builder(id, name);
         }
 
@@ -429,7 +428,7 @@ public final class ProjectionStatus implements Parcelable {
              * @param extras provides an arbitrary extra information about this mobile device
              * @return this builder
              */
-            public @NonNull Builder setExtras(Bundle extras) {
+            public @NonNull Builder setExtras(@NonNull Bundle extras) {
                 mExtras = extras;
                 return this;
             }

@@ -33,10 +33,16 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.os.Handler;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.util.Pair;
 import android.view.View;
+import android.widget.Button;
 import android.widget.EditText;
+import android.widget.GridLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -48,13 +54,13 @@ import com.android.car.ui.recyclerview.CarUiContentListItem;
 import com.android.car.ui.recyclerview.CarUiRecyclerView;
 import com.android.car.ui.toolbar.MenuItem;
 import com.android.car.ui.toolbar.NavButtonMode;
-import com.android.car.ui.toolbar.SearchMode;
 import com.android.car.ui.toolbar.ToolbarController;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -64,8 +70,20 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
     private static final String LAST_FRAGMENT_TAG = "lastFragmentTag";
     private static final String PREFERENCES_NAME = "fragment_item_prefs";
     private static final String KEY_PINNED_ITEMS_LIST = "key_pinned_items_list";
-    private static final String KEY_COLLAPSE_STATE = "key_collapse_state";
     private static final String DELIMITER = "::"; // A unique delimiter
+
+    public static final String CATEGORY_ALL = "All";
+    public static final String CATEGORY_AUDIO_MEDIA = "Audio & Media";
+    public static final String CATEGORY_CONNECTIVITY = "Connectivity";
+    public static final String CATEGORY_DISPLAY_UI = "Display & UI";
+    public static final String CATEGORY_HARDWARE_SENSORS = "Hardware & Sensors";
+    public static final String CATEGORY_SYSTEM_OS = "System & OS";
+    public static final String CATEGORY_OTHER = "Other";
+
+    public static final List<String> CATEGORIES = List.of(
+            CATEGORY_ALL, CATEGORY_AUDIO_MEDIA, CATEGORY_CONNECTIVITY,
+            CATEGORY_DISPLAY_UI, CATEGORY_HARDWARE_SENSORS, CATEGORY_SYSTEM_OS, CATEGORY_OTHER);
+
     @Nullable
     private Fragment mLastFragment;
     private int mNotificationId = 1000;
@@ -84,14 +102,12 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
      */
     private List<FragmentListItem> mFilteredData;
     private boolean mIsSinglePane = false;
-    private ToolbarController mGlobalToolbar, mMiniToolbar;
-    private View mWrapper;
+    private ToolbarController mMiniToolbar;
     private CarUiRecyclerView mRV;
     private CharSequence mLastFragmentTitle;
     private MenuItem mFavButton;
-    private MenuItem mCollapsibleButton;
-    private boolean mIsSearching;
-    private int mPinnedItemsCount;
+    private String mCurrentCategory = CATEGORY_ALL;
+
     private SharedPreferences mSharedPreferences;
     public static final String DUMP_ARG_CMD = "cmd";
     public static final String DUMP_ARG_FRAGMENT = "fragment";
@@ -171,7 +187,8 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
      */
     private int getFragmentIndexFromTitle(String title) {
         for (int i = 0; i < mFilteredData.size(); i++) {
-            String targetText = mFilteredData.get(i).getTitle().getPreferredText().toString();
+            FragmentListItem item = mFilteredData.get(i);
+            String targetText = item.getTitle().getPreferredText().toString();
             if (targetText.equalsIgnoreCase(title)) {
                 return i;
             }
@@ -200,6 +217,23 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
                 fragmentListItem.isFavourite()
                         ? getDrawable(R.drawable.ic_item_unpin)
                         : getDrawable(R.drawable.ic_item_pin));
+
+        // Single-pane transitions
+        findViewById(R.id.top_level_menu_container).setVisibility(View.GONE);
+        findViewById(R.id.fragment_container_wrapper).setVisibility(View.VISIBLE);
+    }
+
+    private void showDashboard() {
+        findViewById(R.id.top_level_menu_container).setVisibility(View.VISIBLE);
+        findViewById(R.id.fragment_container_wrapper).setVisibility(View.GONE);
+        mLastFragmentTitle = EMPTY_STRING;
+        mAdapter.requestHighlight(EMPTY_STRING, NO_INDEX);
+        // Clear search if any when going back to dashboard
+        EditText mSearchText = findViewById(R.id.search_bar);
+        if (mSearchText != null) {
+            mSearchText.getText().clear();
+        }
+        onQueryChanged(EMPTY_STRING);
     }
 
     @Override
@@ -212,8 +246,6 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
         mKsHelperImpl.initCarApiIfAutomotive(this);
 
         mRV = findViewById(R.id.list_pane);
-        mWrapper = findViewById(R.id.wrapper);
-        mWrapper.setVisibility(mSharedPreferences.getInt(KEY_COLLAPSE_STATE, View.VISIBLE));
 
         setUpToolbars();
 
@@ -222,20 +254,18 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
         mAdapter = new HighlightableAdapter(this, mFilteredData, mRV);
         mRV.setAdapter(mAdapter);
 
+        setupDashboard();
+
         // showing intent or default
-        showDefaultFragment();
         onNewIntent(getIntent());
     }
 
     private void setUpToolbars() {
-        View toolBarView = requireViewById(R.id.top_level_menu_container);
-
-        mGlobalToolbar = CarUi.installBaseLayoutAround(
-                toolBarView,
-                insets -> findViewById(R.id.top_level_menu_container).setPadding(
-                        insets.getLeft(), insets.getTop(), insets.getRight(),
-                        insets.getBottom()), /* hasToolbar= */ true);
-
+        mMiniToolbar = CarUi.installBaseLayoutAround(
+                findViewById(R.id.fragment_container),
+                insets -> findViewById(R.id.fragment_container).setPadding(
+                        0, insets.getTop(), 0, insets.getBottom()), /* hasToolbar= */ true);
+        mMiniToolbar.setTitle(mLastFragmentTitle);
         MenuItem searchButton = new MenuItem.Builder(this)
                 .setToSearch()
                 .setOnClickListener(menuItem -> onSearchButtonClicked())
@@ -243,95 +273,145 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
                 .setId(R.id.toolbar_menu_item_search)
                 .build();
 
-        mGlobalToolbar.setMenuItems(List.of(searchButton));
-        mGlobalToolbar.registerBackListener(() -> {
-            mIsSearching = false;
-            mGlobalToolbar.setSearchMode(SearchMode.DISABLED);
-            mGlobalToolbar.setNavButtonMode(NavButtonMode.DISABLED);
-            mGlobalToolbar.unregisterOnSearchListener(this::onQueryChanged);
-            EditText mSearchText = findViewById(R.id.car_ui_toolbar_search_bar);
-            mSearchText.getText().clear();
-            onQueryChanged(EMPTY_STRING);
-            mAdapter.onSearchEnded();
-            return true;
-        });
-
-        mGlobalToolbar.setTitle(getString(R.string.app_title));
-        mGlobalToolbar.setNavButtonMode(NavButtonMode.DISABLED);
-        mGlobalToolbar.setLogo(R.drawable.ic_launcher);
-//        if (mIsSinglePane) {
-//            mGlobalToolbar.setNavButtonMode(NavButtonMode.BACK);
-//            findViewById(R.id.top_level_menu_container).setVisibility(View.GONE);
-//            findViewById(R.id.top_level_divider).setVisibility(View.GONE);
-//            return;
-//        }
-        mMiniToolbar = CarUi.installBaseLayoutAround(
-                requireViewById(R.id.fragment_container_wrapper),
-                insets -> findViewById(R.id.fragment_container_wrapper).setPadding(
-                        insets.getLeft(), insets.getTop(), insets.getRight(),
-                        insets.getBottom()), /* hasToolbar= */ true);
-
         mFavButton = new MenuItem.Builder(this)
                 .setOnClickListener(i -> onFavClicked())
                 .setUxRestrictions(CarUxRestrictions.UX_RESTRICTIONS_NO_KEYBOARD)
                 .build();
 
-        mCollapsibleButton = new MenuItem.Builder(this)
-                .setOnClickListener(i -> toggleMenuWrapper())
-                .setUxRestrictions(CarUxRestrictions.UX_RESTRICTIONS_NO_KEYBOARD)
-                .setIcon(mWrapper.getVisibility() == View.GONE
-                        ? R.drawable.ic_left_panel_open
-                        : R.drawable.ic_left_panel_close)
-                .build();
-
-        mMiniToolbar.setMenuItems(List.of(mFavButton, mCollapsibleButton));
+        mMiniToolbar.setMenuItems(List.of(mFavButton));
         mMiniToolbar.setNavButtonMode(NavButtonMode.BACK);
+
+        // Handle back button to return to dashboard
+        mMiniToolbar.registerBackListener(() -> {
+            showDashboard();
+            return true;
+        });
     }
 
     private void onSearchButtonClicked() {
-        mIsSearching = true;
-        mGlobalToolbar.setSearchMode(SearchMode.SEARCH);
-        mGlobalToolbar.setNavButtonMode(NavButtonMode.BACK);
-        mGlobalToolbar.registerOnSearchListener(this::onQueryChanged);
     }
 
-    private void onQueryChanged(String query) {
+    void onQueryChanged(String query) {
         mFilteredData.clear();
-        if (query.isEmpty()) {
-            mFilteredData.addAll(mData);
-        } else {
-            for (FragmentListItem item : mData) {
-                if (item.getTitle().getPreferredText().toString().toLowerCase().contains(
-                        query.toLowerCase())) {
-                    mFilteredData.add(item);
-                }
+        for (FragmentListItem item : mData) {
+            String category = item.getAssignedCategory();
+            boolean matchesCategory = mCurrentCategory.equals(CATEGORY_ALL)
+                    || category.equals(mCurrentCategory);
+            boolean matchesQuery = query.isEmpty() || item
+                    .getTitle().getPreferredText().toString().toLowerCase(Locale.ROOT)
+                    .contains(query.toLowerCase(Locale.ROOT));
+
+            if (matchesCategory && matchesQuery) {
+                mFilteredData.add(item);
             }
         }
         mAdapter.afterTextChanged();
     }
 
+    private void setupDashboard() {
+        EditText searchBar = findViewById(R.id.search_bar);
+        searchBar.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                onQueryChanged(s.toString());
+            }
+            @Override
+            public void afterTextChanged(Editable s) {}
+        });
+
+        setupFilterChips();
+        refreshPinnedGrid();
+    }
+
+    private void setupFilterChips() {
+        LinearLayout container = findViewById(R.id.filter_chips_container);
+        container.removeAllViews();
+
+        for (String cat : CATEGORIES) {
+            Button chip = (Button) getLayoutInflater().inflate(R.layout.filter_chip, container,
+                    false);
+            chip.setText(cat);
+
+            chip.setSelected(cat.equals(mCurrentCategory));
+
+            chip.setOnClickListener(v -> {
+                mCurrentCategory = cat;
+                for (int i = 0; i < container.getChildCount(); i++) {
+                    container.getChildAt(i).setSelected(false);
+                }
+                chip.setSelected(true);
+                EditText searchBar = findViewById(R.id.search_bar);
+                onQueryChanged(searchBar.getText().toString());
+            });
+
+            container.addView(chip);
+        }
+    }
+
+    private void refreshPinnedGrid() {
+        GridLayout grid = findViewById(R.id.pinned_grid);
+        grid.removeAllViews();
+
+        List<String> pinnedTitles = getPinnedTitlesFromPrefs();
+        if (pinnedTitles.isEmpty()) {
+            findViewById(R.id.pinned_header).setVisibility(View.GONE);
+            findViewById(R.id.pinned_scroll_view).setVisibility(View.GONE);
+            grid.setVisibility(View.GONE);
+            return;
+        }
+
+        findViewById(R.id.pinned_header).setVisibility(View.VISIBLE);
+        findViewById(R.id.pinned_scroll_view).setVisibility(View.VISIBLE);
+        grid.setVisibility(View.VISIBLE);
+        grid.setRowCount(pinnedTitles.size() > 2 ? 2 : 1);
+
+        for (String title : pinnedTitles) {
+            int index = -1;
+            FragmentListItem fItem = null;
+            for (int j = 0; j < mData.size(); j++) {
+                FragmentListItem item = mData.get(j);
+                String targetText = item.getTitle().getPreferredText().toString();
+                if (targetText.equalsIgnoreCase(title)) {
+                    index = j;
+                    fItem = item;
+                    break;
+                }
+            }
+
+            if (fItem == null) continue;
+
+            LinearLayout card = (LinearLayout) getLayoutInflater().inflate(
+                    R.layout.pinned_card, grid, false);
+            GridLayout.LayoutParams params = (GridLayout.LayoutParams) card.getLayoutParams();
+            params.width = GridLayout.LayoutParams.WRAP_CONTENT;
+            params.height = GridLayout.LayoutParams.WRAP_CONTENT;
+            card.setLayoutParams(params);
+
+            TextView textView = card.findViewById(R.id.card_text);
+            textView.setText(fItem.getTitle().getPreferredText());
+
+            final int finalIndex = index;
+            card.setOnClickListener(v -> onFragmentItemClick(finalIndex));
+
+            grid.addView(card);
+        }
+    }
+
     private void onFavClicked() {
         int fromIndex = getOriginalIndexFromTitle(mLastFragmentTitle, 0, false);
-        int toIndex;
         String text;
 
         FragmentListItem fragmentListItem = mData.get(fromIndex);
         if (fragmentListItem.isFavourite()) {
-            // Un-pinning: Moving the item to its lexicographic position
-            toIndex = getOriginalIndexFromTitle(
-                    fragmentListItem.getTitle().getPreferredText(), mPinnedItemsCount,
-                    true);
             text = getString(R.string.toast_item_unpinned_message, mLastFragmentTitle);
-            mPinnedItemsCount--;
         } else {
-            // Pinning: Moving the item to the top most position.
-            toIndex = 0;
             text = getString(R.string.toast_item_pinned_message, mLastFragmentTitle);
-            mPinnedItemsCount++;
         }
 
-        moveFragmentItem(fromIndex, toIndex);
         fragmentListItem.toggleFavourite();
+        savePinnedItemsToPreferences();
 
         Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
         mFavButton.setIcon(
@@ -339,6 +419,7 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
                         ? getDrawable(R.drawable.ic_item_unpin)
                         : getDrawable(R.drawable.ic_item_pin));
 
+        refreshPinnedGrid();
     }
 
     /**
@@ -354,8 +435,10 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
             boolean isLexicographic) {
         if (fragmentTitle.toString().equalsIgnoreCase(EMPTY_STRING)) return NO_INDEX;
         for (int i = startFrom; i < mData.size(); i++) {
-            String targetText = mData.get(i).getTitle().getPreferredText().toString();
-            if (isLexicographic && targetText.compareToIgnoreCase(fragmentTitle.toString()) > 0) {
+            FragmentListItem item = mData.get(i);
+            String targetText = item.getTitle().getPreferredText().toString();
+            if (isLexicographic && targetText
+                    .compareToIgnoreCase(fragmentTitle.toString()) > 0) {
                 return i - 1;
             }
             if (!isLexicographic && targetText.equalsIgnoreCase(fragmentTitle.toString())) {
@@ -375,61 +458,42 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
     private void moveFragmentItem(int from, int to) {
         if (from < 0 || from >= mData.size() || to < 0 || to >= mData.size()) return;
         mData.add(to, mData.remove(from));
-        if (!mIsSearching) {
-            mFilteredData.add(to, mFilteredData.remove(from));
-            mAdapter.afterFavClicked(from, to);
-        }
+        mFilteredData.add(to, mFilteredData.remove(from));
+        mAdapter.afterFavClicked(from, to);
     }
 
-    private void toggleMenuWrapper() {
-        if (mWrapper.getVisibility() == View.VISIBLE) {
-            mWrapper.setVisibility(View.GONE);
-            mCollapsibleButton.setIcon(R.drawable.ic_left_panel_open);
-        } else {
-            mWrapper.setVisibility(View.VISIBLE);
-            mCollapsibleButton.setIcon(R.drawable.ic_left_panel_close);
-        }
+    @Override
+    protected void onPause() {
+        super.onPause();
+        savePinnedItemsToPreferences();
     }
 
-    private void saveVisibilityState() {
-        if (mSharedPreferences == null) {
-            mSharedPreferences = getSharedPreferences(PREFERENCES_NAME, MODE_PRIVATE);
-        }
-        mSharedPreferences.edit()
-                .putInt(KEY_COLLAPSE_STATE, mWrapper.getVisibility())
-                .apply();
+    @Override
+    public void onBackPressed() {
+        super.onBackPressed();
     }
 
     List<FragmentListItem> getProcessedData() {
-
         List<String> pinnedTitles = getPinnedTitlesFromPrefs();
-
         List<FragmentListItem> allItems = new ArrayList<>();
-        ArrayList<FragmentListItem> pinnedItems = new ArrayList<>();
-        mPinnedItemsCount = pinnedTitles.size();
-        for (int i = 0; i < mPinnedItemsCount; i++) {
-            pinnedItems.add(null);
+
+        for (int i = 0; i < MENU_ENTRIES.size(); i++) {
+            Pair<String, Class> entry = MENU_ENTRIES.get(i);
+            int pinnedIdx = pinnedTitles.indexOf(entry.first);
+            boolean isFav = (pinnedIdx != NO_INDEX);
+
+            FragmentListItem item = new FragmentListItem(
+                    this, entry.first, isFav, entry.second, mItemClickHandler);
+
+            allItems.add(item);
         }
 
-        for (Pair<String, Class> entry : MENU_ENTRIES) {
-            // Retrieves the pinned position and preserves it in the same order
-            int pinnedPosition = pinnedTitles.indexOf(entry.first.toLowerCase());
-            if (pinnedPosition >= 0) {
-                pinnedItems.set(pinnedPosition,
-                        new FragmentListItem(entry.first, true, entry.second, mItemClickHandler));
-            } else {
-                allItems.add(
-                        new FragmentListItem(entry.first, false, entry.second, mItemClickHandler));
-            }
-        }
-
-        allItems.sort((o1, o2) -> {
+        Collections.sort(allItems, (o1, o2) -> {
             String s1 = o1.getTitle().getPreferredText().toString();
             String s2 = o2.getTitle().getPreferredText().toString();
-            return s1.compareToIgnoreCase(s2);
+            return s1.compareTo(s2);
         });
 
-        allItems.addAll(0, pinnedItems);
         return allItems;
     }
 
@@ -445,12 +509,7 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
         }
     }
 
-    @Override
-    protected void onPause() {
-        super.onPause();
-        savePinnedItemsToPreferences();
-        saveVisibilityState();
-    }
+
 
     @Override
     protected void onSaveInstanceState(Bundle outState) {
@@ -469,9 +528,14 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
         // The app is being reloaded, restores the last fragment UI.
         mLastFragmentTitle = savedInstanceState.getString(LAST_FRAGMENT_TAG, "");
         if (mLastFragmentTitle.isEmpty()) {
-            showDefaultFragment();
+            showDashboard();
         } else {
-            onFragmentItemClick(getFragmentIndexFromTitle(mLastFragmentTitle.toString()));
+            int idx = getFragmentIndexFromTitle(mLastFragmentTitle.toString());
+            if (idx != NO_INDEX) {
+                onFragmentItemClick(idx);
+            } else {
+                showDashboard();
+            }
         }
     }
 
@@ -482,8 +546,11 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
         SharedPreferences.Editor editor = mSharedPreferences.edit();
 
         StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < mPinnedItemsCount; i++) {
-            sb.append(mData.get(i).getTitle().getPreferredText()).append(DELIMITER);
+        for (int i = 0; i < mData.size(); i++) {
+            FragmentListItem item = mData.get(i);
+            if (item.isFavourite()) {
+                sb.append(item.getTitle().getPreferredText()).append(DELIMITER);
+            }
         }
 
         // Remove the last delimiter
@@ -549,7 +616,8 @@ public class KitchenSink2Activity extends FragmentActivity implements KitchenSin
                     String select = args[1];
                     Optional<FragmentListItem> entry = mData.stream()
                             .filter(me -> select.equals(
-                                    me.getTitle().getPreferredText().toString())).findAny();
+                                    me.getTitle().getPreferredText()
+                                            .toString())).findAny();
                     if (entry.isPresent()) {
                         String[] strippedArgs = new String[args.length - 2];
                         System.arraycopy(args, 2, strippedArgs, 0, strippedArgs.length);

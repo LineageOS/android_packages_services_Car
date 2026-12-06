@@ -25,6 +25,7 @@ java_sdk_library {
 
     defaults: [
         "car-framework-aconfig-libraries",
+        "framework-minus-apex-aconfig-libraries",
     ],
     srcs: [
         ":android.car-full-src",

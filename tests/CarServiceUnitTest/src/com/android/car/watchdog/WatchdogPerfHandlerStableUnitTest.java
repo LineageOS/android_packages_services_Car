@@ -136,7 +136,7 @@ import com.android.car.CarLocalServices;
 import com.android.car.CarServiceUtils;
 import com.android.car.CarStatsLog;
 import com.android.car.CarUxRestrictionsManagerService;
-import com.android.car.admin.NotificationHelper;
+import com.android.car.notification.NotificationHelper;
 import com.android.car.stats.CarStatsLogWrapper;
 
 import com.google.common.truth.Correspondence;
@@ -293,7 +293,7 @@ public class WatchdogPerfHandlerStableUnitTest extends AbstractExtendedMockitoTe
 
     @Before
     public void setUp() throws Exception {
-        mHandlerThread = CarServiceUtils.getHandlerThread(CAR_WATCHDOG_SERVICE_NAME);
+        mHandlerThread = CarServiceUtils.acquireHandlerThread(CAR_WATCHDOG_SERVICE_NAME);
         mHandler = new Handler(mHandlerThread.getLooper());
 
         when(mMockContext.getPackageManager()).thenReturn(mMockPackageManager);
@@ -454,7 +454,7 @@ public class WatchdogPerfHandlerStableUnitTest extends AbstractExtendedMockitoTe
                                 /* killableState= */ PackageKillableState.KILLABLE_STATE_NO,
                                 /* killableStateLastModifiedEpochSeconds= */ 123456789));
 
-        mWatchdogPerfHandlerStable.writeToDatabase();
+        mWatchdogPerfHandlerStable.writeToDatabase("testWriteToDatabaseForSaveUserPackageSettings");
 
         verify(mSpiedWatchdogStorage, times(1)).startWrite();
         verify(mSpiedWatchdogStorage, times(1)).saveUserPackageSettings(
@@ -503,7 +503,8 @@ public class WatchdogPerfHandlerStableUnitTest extends AbstractExtendedMockitoTe
                                 /* forgivenWriteBytes= */ constructPerStateBytes(1050, 1100, 1200),
                                 /* forgivenOveruses= */ 0, /* totalTimesKilled= */ 0)));
 
-        mWatchdogPerfHandlerStable.writeToDatabase();
+        mWatchdogPerfHandlerStable.writeToDatabase(
+                "testWriteToDatabaseForSaveIoUsageStatsWithForgive");
 
         // An attempt to write to the database is also triggered by checkAndHandleDateChange after
         // changing the date.
@@ -554,7 +555,8 @@ public class WatchdogPerfHandlerStableUnitTest extends AbstractExtendedMockitoTe
                                 /* forgivenWriteBytes= */ constructPerStateBytes(1050, 1100, 1200),
                                 /* forgivenOveruses= */ 0, /* totalTimesKilled= */ 0)));
 
-        mWatchdogPerfHandlerStable.writeToDatabase();
+        mWatchdogPerfHandlerStable.writeToDatabase(
+                "testWriteToDatabaseForSaveIoUsageStatsWithoutForgive");
 
         verify(mSpiedWatchdogStorage, times(1)).startWrite();
         verify(mSpiedWatchdogStorage, times(1)).saveIoUsageStats(
@@ -1079,7 +1081,7 @@ public class WatchdogPerfHandlerStableUnitTest extends AbstractExtendedMockitoTe
     }
 
     @Test
-    public void testAsyncFetchTodayIoUsageStats() throws Exception {
+    public void testAsyncSendTodayIoUsageStatsToDaemon() throws Exception {
         List<WatchdogStorage.IoUsageStatsEntry> ioUsageStatsEntries = Arrays.asList(
                 WatchdogStorageUnitTest.constructIoUsageStatsEntry(
                         /* userId= */ 100, "system_package", /* startTime */ 0,
@@ -1099,7 +1101,7 @@ public class WatchdogPerfHandlerStableUnitTest extends AbstractExtendedMockitoTe
                         /* totalTimesKilled= */ 10));
         when(mSpiedWatchdogStorage.getTodayIoUsageStats()).thenReturn(ioUsageStatsEntries);
 
-        mWatchdogPerfHandlerStable.asyncFetchTodayIoUsageStats();
+        mWatchdogPerfHandlerStable.asyncSendTodayIoUsageStatsToDaemon();
 
         ArgumentCaptor<List<UserPackageIoUsageStats>> userPackageIoUsageStatsCaptor =
                 ArgumentCaptor.forClass(List.class);
@@ -1125,7 +1127,7 @@ public class WatchdogPerfHandlerStableUnitTest extends AbstractExtendedMockitoTe
     }
 
     @Test
-    public void testAsyncFetchTodayIoUsageStatsWithDaemonRemoteException() throws Exception {
+    public void testAsyncSendTodayIoUsageStatsToDaemonWithDaemonRemoteException() throws Exception {
         List<WatchdogStorage.IoUsageStatsEntry> ioUsageStatsEntries = Arrays.asList(
                 WatchdogStorageUnitTest.constructIoUsageStatsEntry(
                         /* userId= */ 100, "system_package", /* startTime */ 0,
@@ -1147,7 +1149,7 @@ public class WatchdogPerfHandlerStableUnitTest extends AbstractExtendedMockitoTe
         doThrow(RemoteException.class)
                 .when(mMockCarWatchdogDaemonHelper).onTodayIoUsageStatsFetched(any());
 
-        mWatchdogPerfHandlerStable.asyncFetchTodayIoUsageStats();
+        mWatchdogPerfHandlerStable.asyncSendTodayIoUsageStatsToDaemon();
 
         verify(mMockCarWatchdogDaemonHelper,
                 timeout(MAX_DAEMON_CONNECTION_WAIT_TIME_MILLS)).onTodayIoUsageStatsFetched(any());
@@ -4167,7 +4169,7 @@ public class WatchdogPerfHandlerStableUnitTest extends AbstractExtendedMockitoTe
     private void restartService(int totalRestarts, int wantedDbWrites, boolean isWriteIoStats)
             throws Exception {
         mWatchdogPerfHandlerStable.writeMetadataFile();
-        mWatchdogPerfHandlerStable.writeToDatabase();
+        mWatchdogPerfHandlerStable.writeToDatabase("restartService");
         mWatchdogPerfHandlerStable.release();
         mSpiedWatchdogStorage.release();
         verify(mSpiedWatchdogStorage, times(totalRestarts)).startWrite();

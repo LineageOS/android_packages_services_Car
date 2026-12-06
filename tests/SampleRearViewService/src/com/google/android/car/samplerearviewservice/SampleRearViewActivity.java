@@ -17,13 +17,12 @@
 package com.google.android.car.samplerearviewservice;
 
 import android.app.Activity;
-import android.car.feature.Flags;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.PixelFormat;
-import android.hardware.camera2.CameraAccessException;
+import android.graphics.SurfaceTexture;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
@@ -39,20 +38,21 @@ import android.util.Log;
 import android.view.Display;
 import android.view.Gravity;
 import android.view.LayoutInflater;
-import android.view.SurfaceHolder;
-import android.view.SurfaceView;
+import android.view.Surface;
+import android.view.TextureView;
 import android.view.View;
 import android.view.WindowManager;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public class SampleRearViewActivity extends Activity {
     public static final String ACTION_STOP_REARVIEW = "STOP_REARVIEW";
     private static final String TAG = "SampleRearViewActivity";
     private CameraManager mCameraManager;
-    private SurfaceView mSurfaceView;
+    private TextureView mTextureView;
     private HandlerThread mHandlerThread;
     private Handler mHandler;
     private CameraDevice mCameraDevice;
@@ -63,10 +63,121 @@ public class SampleRearViewActivity extends Activity {
     private CameraStateListener mCameraStateListener;
     private BroadcastReceiver mBroadcastReceiver;
     private View mRootView;
-    private static final long RECREATE_DELAY_MS = 100;
+    private Surface mPreviewSurface;
+
+    /** Flag to prevent multiple concurrent camera open requests. */
+    private boolean mOpeningCamera = false;
+
+    /** Flag to track if the preview surface is currently created and valid. */
+    private final AtomicBoolean mSurfaceAvailable = new AtomicBoolean(false);
+
+    private final CameraManager.AvailabilityCallback mAvailabilityCallback =
+            new CameraManager.AvailabilityCallback() {
+                @Override
+                public void onCameraAvailable(String cameraId) {
+                    Log.d(TAG, "Camera available: " + cameraId);
+                    if (mCameraId == null) {
+                        discoverRearCameraId();
+                    }
+                    if (cameraId.equals(mCameraId)) {
+                        checkConditionsAndOpen();
+                    }
+                }
+
+                @Override
+                public void onCameraUnavailable(String cameraId) {
+                    Log.d(TAG, "Camera unavailable: " + cameraId);
+                }
+            };
+
+    /**
+     * Attempts to find the automotive rear-view camera ID if not already found.
+     */
+    private void discoverRearCameraId() {
+        try {
+            String[] cameraIdList = mCameraManager.getCameraIdList();
+            if (cameraIdList == null || cameraIdList.length == 0) {
+                Log.w(TAG, "No cameras detected. Waiting for a camera to become available.");
+                return;
+            }
+
+            for (String cameraId : cameraIdList) {
+                CameraCharacteristics characteristics =
+                        mCameraManager.getCameraCharacteristics(cameraId);
+                if (isRearCamera(characteristics) && isRearFacingCamera(characteristics)) {
+                    mCameraId = cameraId;
+                    break;
+                }
+            }
+
+            if (mCameraId == null) {
+                Log.e(TAG, "Cameras are present, but no EXTERIOR_REAR camera found. Aborting.");
+                finish();
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to get camera ID list", e);
+        }
+    }
+
+    private boolean isRearCamera(CameraCharacteristics characteristics) {
+        Integer cameraLocation =
+                characteristics.get(CameraCharacteristics.AUTOMOTIVE_LOCATION);
+        return cameraLocation != null
+                && cameraLocation == CameraCharacteristics.AUTOMOTIVE_LOCATION_EXTERIOR_REAR;
+    }
+
+    private boolean isRearFacingCamera(CameraCharacteristics characteristics) {
+        int[] cameraLensFacing =
+                characteristics.get(CameraCharacteristics.AUTOMOTIVE_LENS_FACING);
+        if (cameraLensFacing != null) {
+            for (int facing : cameraLensFacing) {
+                if (facing == CameraCharacteristics.AUTOMOTIVE_LENS_FACING_EXTERIOR_REAR) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Checks if all conditions are met to open the camera and initiates the process.
+     *
+     * <p>Conditions include:
+     * 1. Camera ID discovered.
+     * 2. Camera reported as available by CameraManager.
+     * 3. Surface ready for preview.
+     */
+    private void checkConditionsAndOpen() {
+        // Ensure this method, and thus the camera operations it triggers, are always run on
+        // the dedicated camera thread.
+        if (mHandler == null) {
+            return;
+        }
+        if (Thread.currentThread() != mHandler.getLooper().getThread()) {
+            mHandler.post(this::checkConditionsAndOpen);
+            return;
+        }
+
+        if ((mCameraId == null)
+                || !mSurfaceAvailable.get()
+                || (mTextureView == null)
+                || (mCameraDevice != null)
+                || mOpeningCamera) {
+            Log.d(TAG, "Conditions not met: mCameraId=" + mCameraId
+                    + ", mSurfaceAvailable=" + mSurfaceAvailable.get()
+                    + ", mTextureView=" + mTextureView
+                    + ", mCameraDevice=" + mCameraDevice
+                    + ", mOpeningCamera=" + mOpeningCamera);
+            return;
+        }
+        openCamera();
+    }
 
     /**
      * Initiates the creation of a {@link CameraCaptureSession}.
+     *
+     * <p>On failure, it triggers a full camera reset and schedules a retry, as a session
+     * configuration failure often implies the underlying camera device or service is unstable.
      */
     private void startCaptureSession() {
         if (mCameraDevice == null) {
@@ -74,13 +185,26 @@ public class SampleRearViewActivity extends Activity {
             return;
         }
 
+        SurfaceTexture surfaceTexture =
+                mTextureView == null ? null : mTextureView.getSurfaceTexture();
+        if (!mSurfaceAvailable.get() || surfaceTexture == null) {
+            Log.w(TAG, "Postponing capture session: texture is not ready.");
+            return;
+        }
+
         try {
             Log.d(TAG, "Creating capture session");
             mCaptureRequestBuilder =
                     mCameraDevice.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
-            mCaptureRequestBuilder.addTarget(mSurfaceView.getHolder().getSurface());
+
+            if (mPreviewSurface != null) {
+                mPreviewSurface.release();
+            }
+            mPreviewSurface = new Surface(surfaceTexture);
+
+            mCaptureRequestBuilder.addTarget(mPreviewSurface);
             List<OutputConfiguration> outputs = new ArrayList<>();
-            outputs.add(new OutputConfiguration(mSurfaceView.getHolder().getSurface()));
+            outputs.add(new OutputConfiguration(mPreviewSurface));
             SessionConfiguration sessionConfig =
                     new SessionConfiguration(
                             SessionConfiguration.SESSION_REGULAR,
@@ -92,11 +216,51 @@ public class SampleRearViewActivity extends Activity {
             mCameraDevice.createCaptureSession(sessionConfig);
         } catch (Exception e) {
             Log.e(TAG, "Failed to start capture session.", e);
+            closeCamera();
+            resetSurface();
         }
     }
 
+    /**
+     * A {@link TextureView.SurfaceTextureListener} that handles the lifecycle events of the {@link
+     * TextureView}.
+     *
+     * <p>This listener is responsible for opening the camera when the texture is created and
+     * handling its destruction.
+     */
+    private final TextureView.SurfaceTextureListener mSurfaceTextureListener =
+            new TextureView.SurfaceTextureListener() {
+                @Override
+                public void onSurfaceTextureAvailable(
+                        SurfaceTexture surface, int width, int height) {
+                    Log.d(TAG, "Surface texture available");
+                    mSurfaceAvailable.set(true);
+                    if (mCameraId == null) {
+                        discoverRearCameraId();
+                    }
+                    checkConditionsAndOpen();
+                }
+
+                @Override
+                public void onSurfaceTextureSizeChanged(
+                        SurfaceTexture surface, int width, int height) {
+                    Log.i(TAG, "Surface texture size changed to: " + width + "x" + height);
+                }
+
+                @Override
+                public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
+                    Log.d(TAG, "Surface texture destroyed");
+                    mSurfaceAvailable.set(false);
+                    closeCamera();
+                    return true;
+                }
+
+                @Override
+                public void onSurfaceTextureUpdated(SurfaceTexture surface) {}
+            };
+
     private DisplayManager mDisplayManager;
-    private boolean mPreviewRunning = false;
+    private final AtomicBoolean mPreviewRunning = new AtomicBoolean(false);
     private final DisplayManager.DisplayListener mDisplayListener =
             new DisplayManager.DisplayListener() {
                 @Override
@@ -118,6 +282,11 @@ public class SampleRearViewActivity extends Activity {
                 }
             };
 
+    /**
+     * Starts the camera preview.
+     *
+     * <p>If starting the preview fails, it initiates a full camera and texture reset to recover.
+     */
     private void startPreview() {
         if (mCaptureSession == null || mCaptureRequestBuilder == null) {
             Log.e(
@@ -126,85 +295,145 @@ public class SampleRearViewActivity extends Activity {
                             + " CaptureRequestBuilder");
             return;
         }
-        if (mPreviewRunning) {
-            Log.w(TAG, "Trying to start already running preview.");
+        if (mPreviewRunning.getAndSet(true)) {
+            Log.d(TAG, "Trying to start already running preview.");
             return;
         }
         try {
             mCaptureSession.setRepeatingRequest(mCaptureRequestBuilder.build(), null, mHandler);
-            mPreviewRunning = true;
             Log.d(TAG, "Preview started");
-        } catch (CameraAccessException | IllegalStateException e) {
-            Log.e(TAG, "Failed to start camera preview.", e);
+        } catch (Exception e) {
+            Log.w(TAG, "Failed to start camera preview.", e);
+            closeCamera();
+            resetSurface();
         }
     }
 
     private void stopPreview() {
-        if (mCaptureSession == null) {
-            Log.w(TAG, "Trying to stop the preview without a CaptureSession");
+        if (!mPreviewRunning.get()) {
             return;
         }
-        if (!mPreviewRunning) {
-            Log.w(TAG, "Trying to stop the preview that is not running.");
+        Log.d(TAG, "Stopping preview");
+        if (mCaptureSession != null) {
+            try {
+                mCaptureSession.stopRepeating();
+                Log.d(TAG, "Preview stopped");
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to stop camera preview.", e);
+            }
+        }
+        mPreviewRunning.set(false);
+    }
+
+    /**
+     * Closes the current camera device and session, and resets all state flags.
+     *
+     * <p>This method ensures a clean slate by cancelling any pending retries and nullifying
+     * the camera handles.
+     */
+    private void closeCamera() {
+        // Make sure that closeCamera() is always called on the same thread
+        if (mHandler != null && Thread.currentThread() != mHandler.getLooper().getThread()) {
+            mHandler.post(this::closeCamera);
             return;
         }
-        try {
-            mCaptureSession.stopRepeating();
-            mPreviewRunning = false;
-            Log.d(TAG, "Preview stopped");
-        } catch (CameraAccessException | IllegalStateException e) {
-            Log.e(TAG, "Failed to stop camera preview.", e);
+        Log.d(TAG, "Closing camera");
+        mOpeningCamera = false;
+        stopPreview();
+        if (mCaptureSession != null) {
+            mCaptureSession.close();
+            mCaptureSession = null;
         }
+        if (mCameraDevice != null) {
+            mCameraDevice.close();
+            mCameraDevice = null;
+        }
+        if (mPreviewSurface != null) {
+            mPreviewSurface.release();
+            mPreviewSurface = null;
+        }
+    }
+
+    /**
+     * Resets the {@link TextureView} by removing and re-adding it to its parent.
+     *
+     * <p>This is a workaround to force the creation of a fresh {@link android.view.Surface}. When
+     * the camera service crashes or a camera device is disconnected, stale streams may remain
+     * attached to the existing surface, causing subsequent capture session configurations to fail
+     * with a "Surface already has a stream created for it" error. By resetting the TextureView, we
+     * ensure a clean state for the next camera open attempt.
+     */
+    private void resetSurface() {
+        Log.d(TAG, "Resetting texture");
+        runOnUiThread(
+                () -> {
+                    if (mTextureView == null || mRootView == null) {
+                        return;
+                    }
+                    android.view.ViewGroup parent =
+                            (android.view.ViewGroup) mTextureView.getParent();
+                    if (parent != null) {
+                        int index = parent.indexOfChild(mTextureView);
+                        android.view.ViewGroup.LayoutParams params = mTextureView.getLayoutParams();
+                        parent.removeView(mTextureView);
+                        parent.addView(mTextureView, index, params);
+                    }
+                });
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        if (!Flags.camera2SampleRearViewService()) {
-            Log.w(TAG, "Feature camera2_sample_rear_view_service is disabled, finishing activity.");
-            finish();
-            return;
-        }
-
         // This flag is required to display the camera feed on top of the lockscreen.
         setShowWhenLocked(true);
 
-        // Inflate the layout that contains the SurfaceView for the camera preview.
+        // Inflate the layout that contains the TextureView for the camera preview.
         LayoutInflater inflater = getSystemService(LayoutInflater.class);
         mRootView = inflater.inflate(R.layout.rear_view_activity, null);
 
         int width = getResources().getDimensionPixelOffset(R.dimen.camera_preview_width);
         int height = getResources().getDimensionPixelOffset(R.dimen.camera_preview_height);
 
-        // In order for this activity to be displayed as a system overlay, on top of all other
-        // applications and UI elements, we are adding it directly to the WindowManager.
+        // In order for this activity to be displayed on a pointer layer, on top of all other
+        // applications and UI elements, and to prevent the window from being frozen on user change,
+        // we are adding it directly to the WindowManager.
         // The LayoutParams below define the behavior of this overlay.
         WindowManager.LayoutParams params =
                 new WindowManager.LayoutParams(
                         width, height,
-                        // TYPE_VOLUME_OVERLAY is a high-level window type that ensures this view
+                        // TYPE_POINTER is a high-level window type that ensures this view
                         // is displayed on top of most other UI elements, including the navigation
                         // bar. This requires INTERNAL_SYSTEM_WINDOW permission.
-                        WindowManager.LayoutParams.TYPE_VOLUME_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_DIM_BEHIND
-                                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+                        // Note: This is a non-standard use of TYPE_POINTER.
+                        // It is specifically chosen because WindowManager
+                        // exempts TYPE_POINTER layers from the transition
+                        // freeze (screenshot scrim) during user switching,
+                        // allowing the camera feed to remain active.
+                        // TODO(b/514441629): Revert this workaround once
+                        // System UI support is ready.
+                        WindowManager.LayoutParams.TYPE_POINTER,
+                        WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
                         PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.CENTER;
-        params.dimAmount = getResources().getFloat(R.dimen.config_cameraBackgroundScrim);
 
         WindowManager wm = getSystemService(WindowManager.class);
         wm.addView(mRootView, params);
 
-        mSurfaceView = mRootView.findViewById(R.id.rear_view_camera_preview);
+        mTextureView = mRootView.findViewById(R.id.rear_view_camera_preview);
+        int rotationAngle =
+                getResources().getInteger(R.integer.config_rearviewCameraInPlaneRotationAngle);
+        if (rotationAngle != 0) {
+            mTextureView.setRotation(rotationAngle);
+        }
         mHandlerThread = new HandlerThread("CameraPreviewThread");
         mHandlerThread.start();
         mHandler = new Handler(mHandlerThread.getLooper());
         mCameraStateListener = new CameraStateListener();
         mCameraSessionListener = new CameraSessionListener();
         mCameraManager = getSystemService(CameraManager.class);
-        SurfacePreviewListener surfacePreviewListener = new SurfacePreviewListener();
-        mSurfaceView.getHolder().addCallback(surfacePreviewListener);
+        mCameraManager.registerAvailabilityCallback(mAvailabilityCallback, mHandler);
+        mTextureView.setSurfaceTextureListener(mSurfaceTextureListener);
         mDisplayManager = getSystemService(DisplayManager.class);
         mDisplayManager.registerDisplayListener(mDisplayListener, mHandler);
 
@@ -268,92 +497,18 @@ public class SampleRearViewActivity extends Activity {
     /**
      * Opens the rear-view camera.
      *
-     * <p>This method iterates through the available cameras on the device and selects the one that
-     * is designated as the rear-view camera by checking its lens facing and automotive location
-     * characteristics.
-     */
-    public void openCamera() {
-        String[] cameraIdList = null;
-        try {
-            cameraIdList = mCameraManager.getCameraIdList();
-            for (String cameraId : cameraIdList) {
-                Log.d(TAG, "Found  camera with ID: " + cameraId);
-                CameraCharacteristics characteristics =
-                        mCameraManager.getCameraCharacteristics(cameraId);
-                int[] cameraLensFacing =
-                        characteristics.get(CameraCharacteristics.AUTOMOTIVE_LENS_FACING);
-                Integer cameraLocation =
-                        characteristics.get(CameraCharacteristics.AUTOMOTIVE_LOCATION);
-
-                boolean isAutomotiveRearFacing = false;
-                if (cameraLensFacing != null) {
-                    for (int facing : cameraLensFacing) {
-                        if (facing == CameraCharacteristics.AUTOMOTIVE_LENS_FACING_EXTERIOR_REAR) {
-                            isAutomotiveRearFacing = true;
-                            break;
-                        }
-                    }
-                }
-
-                boolean isRearLocation = false;
-                if (cameraLocation != null) {
-                    isRearLocation =
-                            (cameraLocation
-                                    == CameraCharacteristics.AUTOMOTIVE_LOCATION_EXTERIOR_REAR);
-                }
-
-                if (isAutomotiveRearFacing && isRearLocation) {
-                    mCameraId = cameraId;
-                    break;
-                }
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "Error finding or opening camera", e);
-        }
-
-        if (mCameraId == null) {
-            // Retry only if the camera service reported no cameras at all,
-            // suggesting it might still be initializing.
-            if (cameraIdList == null || cameraIdList.length == 0) {
-                Log.w(TAG, "No cameras detected. Retrying in case service is not ready.");
-                mHandler.postDelayed(() -> runOnUiThread(() -> recreate()), RECREATE_DELAY_MS);
-            } else {
-                // If there are cameras but none match, it's a permanent failure. Abort.
-                Log.e(TAG, "Cameras are present, but no EXTERIOR_REAR camera found. Aborting.");
-                finish();
-            }
-        } else {
-            try {
-                mCameraManager.openCamera(mCameraId, mCameraStateListener, mHandler);
-            } catch (CameraAccessException | IllegalStateException e) {
-                Log.e(TAG, "Failed to open camera.", e);
-            }
-        }
-    }
-
-    /**
-     * A {@link SurfaceHolder.Callback} that handles the lifecycle events of the {@link
-     * SurfaceView}.
+     * <p>This method selects the automotive rear-view camera and initiates the connection.
      *
-     * <p>This listener is responsible for opening the camera when the surface is created and
-     * handling its destruction.
+     * <p>On failure, it schedules a full camera reset and retry.
      */
-    public class SurfacePreviewListener implements SurfaceHolder.Callback {
-
-        @Override
-        public void surfaceCreated(SurfaceHolder holder) {
-            Log.i(TAG, "Surface created");
-            openCamera();
-        }
-
-        @Override
-        public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-            Log.i(TAG, "Surface Changed to: " + width + "x" + height);
-        }
-
-        @Override
-        public void surfaceDestroyed(SurfaceHolder holder) {
-            Log.i(TAG, "Surface destroyed");
+    private void openCamera() {
+        try {
+            Log.i(TAG, "Opening camera with ID: " + mCameraId);
+            mOpeningCamera = true;
+            mCameraManager.openCamera(mCameraId, mCameraStateListener, mHandler);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to open camera.", e);
+            closeCamera();
         }
     }
 
@@ -380,33 +535,33 @@ public class SampleRearViewActivity extends Activity {
 
         @Override
         public void onOpened(CameraDevice camera) {
+            Log.d(TAG, "Camera opened");
             mCameraDevice = camera;
+            mOpeningCamera = false;
+            if (!mSurfaceAvailable.get()) {
+                Log.w(TAG, "Camera opened but surface no longer ready. Closing.");
+                closeCamera();
+                return;
+            }
             startCaptureSession();
         }
 
         @Override
         public void onDisconnected(CameraDevice camera) {
-            Log.w(TAG, "Camera disconnected, restarting activity to reestablish connection");
-            mPreviewRunning = false;
-            mCameraDevice = null;
-            if (mCaptureSession != null) {
-                mCaptureSession.close();
-                mCaptureSession = null;
-            }
-            camera.close();
-            mHandler.postDelayed(() -> runOnUiThread(() -> recreate()), RECREATE_DELAY_MS);
+            Log.w(TAG, "Camera disconnected, waiting for reconnection.");
+            closeCamera();
         }
 
         @Override
         public void onError(CameraDevice camera, int error) {
-            Log.w(TAG, "Camera error " + error + ", restarting activity to reestablish connection");
-            camera.close();
-            mHandler.postDelayed(() -> runOnUiThread(() -> recreate()), RECREATE_DELAY_MS);
+            Log.w(TAG, "Camera error " + error + ", resetting surface for recovery.");
+            closeCamera();
+            resetSurface();
         }
 
         @Override
         public void onClosed(CameraDevice camera) {
-            mPreviewRunning = false;
+            Log.d(TAG, "Camera closed");
         }
     }
 
@@ -414,8 +569,8 @@ public class SampleRearViewActivity extends Activity {
      * A {@link CameraCaptureSession.StateCallback} that handles the state changes of the camera
      * capture session.
      *
-     * <p>This listener is responsible for starting the camera preview once the capture session is
-     * successfully configured.
+     * <p>This listener starts the preview once configured, or triggers a texture reset if
+     * configuration fails to clear stale streams.
      */
     class CameraSessionListener extends CameraCaptureSession.StateCallback {
 
@@ -427,13 +582,15 @@ public class SampleRearViewActivity extends Activity {
 
         @Override
         public void onConfigureFailed(CameraCaptureSession session) {
-            Log.e(TAG, "Camera capture session configuration failed");
+            Log.e(TAG, "Camera capture session configuration failed. "
+                    + "Closing camera and resetting texture.");
+            closeCamera();
+            resetSurface();
         }
 
         @Override
         public void onClosed(CameraCaptureSession session) {
             Log.i(TAG, "Camera capture session closed");
-            mPreviewRunning = false;
         }
     }
 
@@ -447,39 +604,28 @@ public class SampleRearViewActivity extends Activity {
     @Override
     protected void onDestroy() {
         try {
-            // Stop the repeating request and close the capture session.
-            // A CameraAccessException can be thrown if the camera is already disconnected or
-            // has encountered an error, which is an expected scenario when the camera server dies.
-            if (mCaptureSession != null) {
-                stopPreview();
-                mCaptureSession.close();
-                mCaptureSession = null;
-            }
-
-            // Safely quit the handler thread.
-            if (mHandlerThread != null) {
-                mHandlerThread.quitSafely();
-                mHandlerThread.join();
-            }
-
-            mHandler = null;
-            mCameraSessionListener = null;
-
-            // Close the camera device.
-            if (mCameraDevice != null) {
-                mCameraDevice.close();
-                mCameraDevice = null;
-            }
-
-            // Unregister the broadcast receiver.
-            if (mBroadcastReceiver != null) {
-                unregisterReceiver(mBroadcastReceiver);
+            // Unregister listeners first to avoid callbacks during/after destruction
+            if (mCameraManager != null) {
+                mCameraManager.unregisterAvailabilityCallback(mAvailabilityCallback);
             }
 
             if (mDisplayManager != null) {
                 mDisplayManager.unregisterDisplayListener(mDisplayListener);
             }
 
+            if (mBroadcastReceiver != null) {
+                unregisterReceiver(mBroadcastReceiver);
+            }
+
+            closeCamera();
+
+            // Safely quit the handler thread.
+            if (mHandlerThread != null) {
+                mHandlerThread.quitSafely();
+                mHandlerThread.join();
+            }
+            mHandler = null;
+            mCameraSessionListener = null;
             // Remove the view from the window manager.
             if (mRootView != null) {
                 WindowManager wm = getSystemService(WindowManager.class);

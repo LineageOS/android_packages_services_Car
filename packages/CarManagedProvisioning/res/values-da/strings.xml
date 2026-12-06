@@ -41,6 +41,6 @@
     <string name="fully_managed_device_provisioning_return_device_subheader" msgid="5809488930429106172">"Nulstil og lever denne bil tilbage til organisationens administrator, eller gå tilbage til den forrige skærm for at fortsætte konfigurationen."</string>
     <string name="fully_managed_device_cancel_setup_button" msgid="4113790677940440998">"Annuller konfiguration"</string>
     <string name="fully_managed_device_reset_and_return_button" msgid="4951274590516561428">"Nulstil og levér tilbage"</string>
-    <string name="fully_managed_device_provisioning_privacy_title" msgid="4789425994893472324">"Privatlivspolitik"</string>
+    <string name="fully_managed_device_provisioning_privacy_title" msgid="4789425994893472324">"Privatlivsmeddelelse"</string>
     <string name="fully_managed_device_provisioning_privacy_body" msgid="5549745709511179391">"Organisationens administrator kan muligvis se dine data og din aktivitet i denne bil."</string>
 </resources>

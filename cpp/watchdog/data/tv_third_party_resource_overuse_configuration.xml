@@ -20,9 +20,9 @@
     <!-- Default thresholds in MiB for all third-party packages that don't have app category
          specific thresholds. -->
     <componentLevelThresholds>
-      <state id="foreground_mode"> 100000 </state>
-      <state id="background_mode"> 100000 </state>
-      <state id="garage_mode"> 100000 </state>
+      <state id="foreground_mode"> 8192 </state>
+      <state id="background_mode"> 8192 </state>
+      <state id="garage_mode"> 8192 </state>
     </componentLevelThresholds>
   </ioOveruseConfiguration>
 </resourceOveruseConfiguration>

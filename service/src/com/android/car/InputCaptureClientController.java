@@ -24,6 +24,7 @@ import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DU
 import static java.util.Map.entry;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.car.Car;
 import android.car.CarOccupantZoneManager;
 import android.car.builtin.PermissionHelper;
@@ -237,12 +238,14 @@ public class InputCaptureClientController {
     @GuardedBy("mLock")
     private int mNumRotaryEventsDispatched;
 
+    @Nullable
     private final String mClusterHomePackage;
 
     public InputCaptureClientController(Context context) {
         mContext = context;
-        mClusterHomePackage = ComponentName.unflattenFromString(
-                mContext.getString(R.string.config_clusterHomeActivity)).getPackageName();
+        ComponentName componentName = ComponentName.unflattenFromString(
+                mContext.getString(R.string.config_clusterHomeActivity));
+        mClusterHomePackage = componentName == null ? null : componentName.getPackageName();
     }
 
     /**
@@ -265,7 +268,8 @@ public class InputCaptureClientController {
             if (targetDisplayType != CarOccupantZoneManager.DISPLAY_TYPE_INSTRUMENT_CLUSTER) {
                 CarServiceUtils.assertCallingFromSystemProcessOrSelf();
             } else {  // for DISPLAY_TYPE_INSTRUMENT_CLUSTER
-                if (!CarServiceUtils.isCallingFromSystemProcessOrSelf()) {
+                if (!CarServiceUtils.isCallingFromSystemProcessOrSelf()
+                        && mClusterHomePackage != null) {
                     CarServiceUtils.checkCalledByPackage(mContext, mClusterHomePackage);
                 }
             }

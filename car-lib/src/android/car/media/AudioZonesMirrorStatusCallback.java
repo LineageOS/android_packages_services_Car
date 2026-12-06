@@ -23,8 +23,6 @@ import java.util.List;
 
 /**
  * Callback for car audio zones mirror playback status
- *
- * @hide
  */
 @SystemApi
 public interface AudioZonesMirrorStatusCallback {

@@ -16,12 +16,22 @@
   -->
 
 <resources>
+    <!-- OEM Design Token attributes -->
+    <attr name="oemColorPrimary" format="color"/>
+    <attr name="oemColorOnPrimary" format="color"/>
+    <attr name="oemColorOnSurface" format="color"/>
+    <attr name="oemColorSurfaceContainer" format="color"/>
+    <attr name="oemColorSurfaceContainerHighest" format="color"/>
+    <attr name="oemColorSurface" format="color"/>
+    <attr name="oemColorOutline" format="color"/>
+
     <attr name="broadcast" format="boolean"/>
     <attr name="icon" format="reference"/>
     <attr name="selectedIcon" format="reference"/>
     <attr name="intent" format="string"/>
     <attr name="longIntent" format="string"/>
     <attr name="componentNames" format="string" />
+    <attr name="panelNames" format="string" />
     <attr name="highlightWhenSelected" format="boolean" />
     <attr name="categories" format="string"/>
     <attr name="packages" format="string" />

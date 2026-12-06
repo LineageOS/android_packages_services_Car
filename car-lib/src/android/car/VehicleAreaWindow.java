@@ -20,7 +20,6 @@ import android.annotation.SystemApi;
 /**
  * VehicleAreaWindow is an abstraction for a window in a car. Some car APIs may provide control per
  * window and values defined here should be used to distinguish different windows.
- * @hide
  */
 @SystemApi
 public final class VehicleAreaWindow {

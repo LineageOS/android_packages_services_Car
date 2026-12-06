@@ -28,19 +28,38 @@ import java.io.IOException;
  * Utility methods for proxying richer exceptions across Binder calls.
  */
 public class ExceptionUtils {
-    /** TODO add javadoc */
+    /**
+     * Wraps the given {@link IOException} in a {@link RuntimeException} that can be written to a
+     * Parcel.
+     *
+     * @param e the exception to wrap
+     * @return a RuntimeException wrapping the original exception
+     */
     public static RuntimeException wrap(IOException e) {
         throw new ParcelableException(e);
     }
 
-    /** TODO add javadoc */
+    /**
+     * Unwraps and rethrows the nested {@link IOException} if the given {@link RuntimeException}
+     * is a {@link ParcelableException} wrapping an {@link IOException}.
+     *
+     * @param e the exception to potentially unwrap
+     * @throws IOException if the wrapped exception is an IOException
+     */
     public static void maybeUnwrapIOException(RuntimeException e) throws IOException {
         if (e instanceof ParcelableException) {
             ((ParcelableException) e).maybeRethrow(IOException.class);
         }
     }
 
-    /** TODO add javadoc */
+    /**
+     * Returns a complete message by combining the given message prefix with the messages
+     * of the throwable and all its causes.
+     *
+     * @param msg the message prefix, can be null
+     * @param throwable the throwable to extract messages from
+     * @return the combined message string
+     */
     public static String getCompleteMessage(String msg, Throwable throwable) {
         Throwable t = throwable;
         final StringBuilder builder = new StringBuilder();
@@ -54,12 +73,24 @@ public class ExceptionUtils {
         return builder.toString();
     }
 
-    /** TODO add javadoc */
+    /**
+     * Returns a complete message by combining the messages of the throwable and all its causes.
+     *
+     * @param t the throwable to extract messages from
+     * @return the combined message string
+     */
     public static String getCompleteMessage(Throwable t) {
         return getCompleteMessage(null, t);
     }
 
-    /** TODO add javadoc */
+    /**
+     * Propagates the throwable if it is an instance of the given class.
+     *
+     * @param t the throwable to check and propagate
+     * @param c the class to check against
+     * @param <E> the type of the exception to propagate
+     * @throws E if the throwable is an instance of class c
+     */
     public static <E extends Throwable> void propagateIfInstanceOf(
             @Nullable Throwable t, Class<E> c) throws E {
         if (t != null && c.isInstance(t)) {
@@ -76,7 +107,13 @@ public class ExceptionUtils {
         return propagate(t);
     }
 
-    /** TODO add javadoc */
+    /**
+     * Propagates the throwable as a {@link RuntimeException}, wrapping it if necessary.
+     * If the throwable is an {@link Error} or {@link RuntimeException}, it is propagated as-is.
+     *
+     * @param t the throwable to propagate
+     * @return a RuntimeException (never actually returns as it always throws)
+     */
     public static RuntimeException propagate(@NonNull Throwable t) {
         Preconditions.checkNotNull(t);
         propagateIfInstanceOf(t, Error.class);

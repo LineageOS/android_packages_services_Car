@@ -15,6 +15,8 @@
  */
 package android.car.navigation;
 
+import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.car.Car;
@@ -27,7 +29,6 @@ import android.os.RemoteException;
 
 /**
  * API for providing navigation status for instrument cluster.
- * @hide
  */
 @SystemApi
 public final class CarNavigationStatusManager extends CarManagerBase {
@@ -37,8 +38,8 @@ public final class CarNavigationStatusManager extends CarManagerBase {
 
     /**
      * Only for CarServiceLoader
-     * @hide
      */
+    @Hide
     public CarNavigationStatusManager(Car car, IBinder service) {
         super(car);
         mService = IInstrumentClusterNavigation.Stub.asInterface(service);
@@ -71,7 +72,7 @@ public final class CarNavigationStatusManager extends CarManagerBase {
      *                 Maneuver#typeV2 is populated but Maneuver#type is not.
      */
     @RequiresPermission(Car.PERMISSION_CAR_NAVIGATION_MANAGER)
-    public void sendNavigationStateChange(Bundle bundle) {
+    public void sendNavigationStateChange(@NonNull Bundle bundle) {
         try {
             mService.onNavigationStateChanged(bundle);
         } catch (RemoteException e) {
@@ -79,7 +80,7 @@ public final class CarNavigationStatusManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
     }

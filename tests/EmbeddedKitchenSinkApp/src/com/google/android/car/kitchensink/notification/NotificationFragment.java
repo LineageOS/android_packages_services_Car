@@ -166,7 +166,7 @@ public class NotificationFragment extends Fragment {
                     .setContentTitle("Car Emergency")
                     .setContentText("Shows heads-up; Shows on top of the list; Does not group")
                     .setCategory(Notification.CATEGORY_CAR_EMERGENCY)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .build();
             mManager.notify(mCurrentNotificationId++, notification);
         });
@@ -182,7 +182,7 @@ public class NotificationFragment extends Fragment {
                     .setCategory(Notification.CATEGORY_CAR_WARNING)
                     .setColor(mContext.getColor(android.R.color.holo_orange_dark))
                     .setColorized(true)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .build();
             mManager.notify(mCurrentNotificationId++, notification);
         });
@@ -195,7 +195,7 @@ public class NotificationFragment extends Fragment {
                     .setCategory(Notification.CATEGORY_CAR_INFORMATION)
                     .setColor(mContext.getColor(android.R.color.holo_orange_light))
                     .setColorized(true)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .build();
             mManager.notify(mCurrentNotificationId++, notification);
         });
@@ -256,7 +256,7 @@ public class NotificationFragment extends Fragment {
                 v -> {
                     Notification.Builder builder = new Notification
                             .Builder(mContext, importance.getSelectedItem().toString())
-                            .setSmallIcon(R.drawable.car_ic_mode);
+                            .setSmallIcon(R.drawable.android_logo);
 
                     if (!category.getSelectedItem().toString().equals("None")) {
                         builder.setCategory(category.getSelectedItem().toString());
@@ -335,7 +335,7 @@ public class NotificationFragment extends Fragment {
                                 + "looooooong text. "
                                 + "Loooooooooooooooooooooong. "
                                 + "Loooooooooooooooooooooooooooooooooooooooooooooooooong.")
-                .setSmallIcon(R.drawable.car_ic_mode)
+                .setSmallIcon(R.drawable.android_logo)
                 .addAction(
                         new Notification.Action.Builder(
                                 null, "Long Action (no-op)", pendingIntent).build())
@@ -358,7 +358,7 @@ public class NotificationFragment extends Fragment {
             Notification notification = new Notification
                     .Builder(mContext, IMPORTANCE_DEFAULT_ID)
                     .setContentTitle("No heads-up; Importance Default; Groups")
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .build();
             mManager.notify(mCurrentNotificationId++, notification);
         });
@@ -370,7 +370,7 @@ public class NotificationFragment extends Fragment {
             Notification notification = new Notification.Builder(mContext, IMPORTANCE_LOW_ID)
                     .setContentTitle("Importance Low")
                     .setContentText("No heads-up; Below Importance Default; Groups")
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .build();
             mManager.notify(mCurrentNotificationId++, notification);
         });
@@ -382,7 +382,7 @@ public class NotificationFragment extends Fragment {
             Notification notification = new Notification.Builder(mContext, IMPORTANCE_MIN_ID)
                     .setContentTitle("Importance Min")
                     .setContentText("No heads-up; Below Importance Low; Groups")
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .build();
             mManager.notify(mCurrentNotificationId++, notification);
         });
@@ -402,7 +402,7 @@ public class NotificationFragment extends Fragment {
     private void initIncomingButton(View view) {
         view.findViewById(R.id.incoming_notificationbuilder_button).setOnClickListener(v -> {
             Notification notification = new Notification.Builder(mContext, IMPORTANCE_HIGH_ID)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setContentTitle("Unknown number")
                     .setContentText("Incoming call")
                     .setOngoing(true)
@@ -433,7 +433,7 @@ public class NotificationFragment extends Fragment {
                     intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
 
             Notification notification = new Notification.Builder(mContext, IMPORTANCE_HIGH_ID)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setContentTitle("Incoming call")
                     .setContentText("Incoming call from Chuck Norris")
                     .setStyle(notificationStyle)
@@ -454,7 +454,7 @@ public class NotificationFragment extends Fragment {
                     .Builder(mContext, IMPORTANCE_DEFAULT_ID)
                     .setContentTitle("Persistent/Ongoing Notification")
                     .setContentText("Dismissible; No heads-up; Importance default; Groups")
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setOngoing(true)
                     .build();
             mManager.notify(mCurrentNotificationId++, notification);
@@ -518,7 +518,7 @@ public class NotificationFragment extends Fragment {
                     .setContentText("Customizable Group chat (Text)")
                     .setShowWhen(true)
                     .setCategory(Notification.CATEGORY_MESSAGE)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setStyle(messagingStyle)
                     .setAutoCancel(true)
                     .setColor(mContext.getColor(android.R.color.holo_green_light))
@@ -587,7 +587,7 @@ public class NotificationFragment extends Fragment {
                     .setContentText("Group chat")
                     .setShowWhen(true)
                     .setCategory(Notification.CATEGORY_MESSAGE)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setStyle(messagingStyle)
                     .setAutoCancel(true)
                     .setColor(mContext.getColor(android.R.color.holo_green_light))
@@ -644,7 +644,7 @@ public class NotificationFragment extends Fragment {
                     .setContentText("Same Group chat (Text)")
                     .setShowWhen(true)
                     .setCategory(Notification.CATEGORY_MESSAGE)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setStyle(messagingStyle)
                     .setAutoCancel(true)
                     .addAction(
@@ -679,7 +679,7 @@ public class NotificationFragment extends Fragment {
                     .setContentText("hi")
                     .setShowWhen(true)
                     .setCategory(Notification.CATEGORY_MESSAGE)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setAutoCancel(true)
                     .setColor(mContext.getColor(android.R.color.holo_green_light))
                     .addAction(
@@ -721,7 +721,7 @@ public class NotificationFragment extends Fragment {
                     .setContentText("hi")
                     .setShowWhen(true)
                     .setCategory(Notification.CATEGORY_MESSAGE)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setAutoCancel(true)
                     .setColor(mContext.getColor(android.R.color.holo_green_light))
                     .addAction(
@@ -770,7 +770,7 @@ public class NotificationFragment extends Fragment {
                             + "mute pending intent is provided by posting app")
                     .setShowWhen(true)
                     .setCategory(Notification.CATEGORY_MESSAGE)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setAutoCancel(true)
                     .setColor(mContext.getColor(android.R.color.holo_green_light))
                     .addAction(
@@ -815,7 +815,7 @@ public class NotificationFragment extends Fragment {
                     .setContentText("hi")
                     .setShowWhen(true)
                     .setCategory(Notification.CATEGORY_MESSAGE)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setAutoCancel(true)
                     .setColor(mContext.getColor(android.R.color.holo_green_light))
                     .addAction(
@@ -994,7 +994,7 @@ public class NotificationFragment extends Fragment {
                         "Doesn't show heads-up; Importance Default; Groups; Ongoing (cannot "
                                 + "be dismissed)")
                 .setContentInfo("0%")
-                .setSmallIcon(R.drawable.car_ic_mode);
+                .setSmallIcon(R.drawable.android_logo);
     }
 
     private void initProgressStyleButton(View view) {
@@ -1042,7 +1042,7 @@ public class NotificationFragment extends Fragment {
             Notification.Builder builder = new Notification
                     .Builder(mContext, IMPORTANCE_DEFAULT_ID)
                     .setContentTitle("Progress Style")
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setStyle(style);
 
             mManager.notify(id, builder.build());
@@ -1101,7 +1101,7 @@ public class NotificationFragment extends Fragment {
 
     private Notification.Builder getLiveUpdateBaseNotification() {
         return new Notification.Builder(mContext, IMPORTANCE_HIGH_ID)
-                .setSmallIcon(R.drawable.car_ic_mode)
+                .setSmallIcon(R.drawable.android_logo)
                 .setOngoing(true)
                 .setRequestPromotedOngoing(true)
                 // Set so the HUN does not keep re-triggered even after being dismissed to NC
@@ -1125,7 +1125,7 @@ public class NotificationFragment extends Fragment {
                             .setColor(mContext.getColor(android.R.color.holo_green_dark))
                             .setColorized(true)
                             .setSubText(mDistance + " ft")
-                            .setSmallIcon(R.drawable.car_ic_mode)
+                            .setSmallIcon(R.drawable.android_logo)
                             .setOnlyAlertOnce(true)
                             .build();
                     mManager.notify(id1, updateNotification);
@@ -1154,7 +1154,7 @@ public class NotificationFragment extends Fragment {
                             .setColor(mContext.getColor(android.R.color.holo_green_dark))
                             .setColorized(true)
                             .setSubText(mDistance + " miles")
-                            .setSmallIcon(R.drawable.car_ic_mode)
+                            .setSmallIcon(R.drawable.android_logo)
                             .setOnlyAlertOnce(true)
                             .build();
                     mManager.notify(id2, updateNotification);
@@ -1211,7 +1211,7 @@ public class NotificationFragment extends Fragment {
                     .setContentText("Shows persistent heads-up")
                     .setCategory(Notification.CATEGORY_CALL)
                     .setOngoing(true)
-                    .setSmallIcon(R.drawable.car_ic_mode)
+                    .setSmallIcon(R.drawable.android_logo)
                     .setFullScreenIntent(pendingIntent, true)
                     .setColor(mContext.getColor(android.R.color.holo_red_light))
                     .setColorized(true)
@@ -1249,7 +1249,7 @@ public class NotificationFragment extends Fragment {
                 Notification notification = new Notification
                         .Builder(mContext, IMPORTANCE_HIGH_ID)
                         .setContentTitle("Group child " + i)
-                        .setSmallIcon(R.drawable.car_ic_mode)
+                        .setSmallIcon(R.drawable.android_logo)
                         .setGroup(groupKey)
                         .setSortKey(Integer.toString(6 - i))
                         .build();
@@ -1267,7 +1267,7 @@ public class NotificationFragment extends Fragment {
                 Notification notification = new Notification
                         .Builder(mContext, IMPORTANCE_DEFAULT_ID)
                         .setContentTitle("This notification should not group " + i)
-                        .setSmallIcon(R.drawable.car_ic_mode)
+                        .setSmallIcon(R.drawable.android_logo)
                         .setGroup(groupKey)
                         .setSortKey(Integer.toString(i))
                         .build();
@@ -1286,7 +1286,7 @@ public class NotificationFragment extends Fragment {
                 .setContentTitle("Notification with custom button icon")
                 .setContentText(
                         "Icons should be shown in the action buttons")
-                .setSmallIcon(R.drawable.car_ic_mode)
+                .setSmallIcon(R.drawable.android_logo)
                 .addAction(
                         new Notification.Action.Builder(
                                 R.drawable.architecture, "architecture", pendingIntent)
@@ -1317,7 +1317,7 @@ public class NotificationFragment extends Fragment {
         Notification notification = new Notification
                 .Builder(mContext, IMPORTANCE_HIGH_ID)
                 .setContentTitle("Self Canceling notification")
-                .setSmallIcon(R.drawable.car_ic_mode)
+                .setSmallIcon(R.drawable.android_logo)
                 .setContentIntent(pendingIntent)
                 .addAction(new Notification.Action.Builder(
                         null, "Click to cancel this notification", pendingIntent

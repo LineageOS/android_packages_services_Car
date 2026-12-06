@@ -86,4 +86,7 @@
 
     <!-- Privacy -->
     <dimen name="large_avatar_icon_size">182dp</dimen>
+
+    <!-- Audio -->
+    <dimen name="audio_radio_button_text_size">14sp</dimen>
 </resources>

@@ -32,7 +32,7 @@ class MockPackageInfoResolver : public PackageInfoResolverInterface {
 public:
     MockPackageInfoResolver() {}
     MOCK_METHOD(android::base::Result<void>, initWatchdogServiceHelper,
-                (const android::sp<WatchdogServiceHelperInterface>& watchdogServiceHelper),
+                (const std::shared_ptr<WatchdogServiceHelperInterface>& watchdogServiceHelper),
                 (override));
     MOCK_METHOD(void, asyncFetchPackageNamesForUids,
                 (const std::vector<uid_t>&,

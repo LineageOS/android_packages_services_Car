@@ -27,7 +27,6 @@
 #include <assert.h>
 
 using ::android::base::StringAppendF;
-using ::android::base::StringPrintf;
 using ::android::base::WriteStringToFd;
 using ::android::hardware::hidl_handle;
 using ::android::hardware::hidl_string;

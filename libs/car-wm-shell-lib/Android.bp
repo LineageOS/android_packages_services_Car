@@ -89,6 +89,17 @@ prebuilt_etc {
 
 // End ProtoLog
 
+java_library {
+    name: "car_wm_shell-aidls",
+    srcs: [
+        "src/**/*.aidl",
+        "src/com/android/wm/shell/automotive/mumd/remote/internal/StartAnimationResultForProxy.java",
+    ],
+    aidl: {
+        local_include_dirs: ["src/com/android/wm/shell/automotive/mumd/aidl"],
+    },
+}
+
 android_library {
     name: "Car-WindowManager-Shell",
     srcs: [
@@ -100,6 +111,7 @@ android_library {
         "WindowManager-Shell",
         "WindowManager-Shell-shared",
         "com_android_wm_shell_automotive_flags_lib",
+        "car_wm_shell-aidls",
     ],
 
     libs: ["android.car"],

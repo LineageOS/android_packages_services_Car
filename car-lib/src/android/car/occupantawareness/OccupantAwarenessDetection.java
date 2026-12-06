@@ -20,6 +20,7 @@ import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BO
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,9 +38,8 @@ import java.lang.annotation.Retention;
  * GazeDetection} and {@link DriverMonitoringDetection}.
  *
  * <p>Register to listen to events via {@link OccupantAwarenessManager}.
- *
- * @hide
  */
+@Hide
 @RequiredFeature(Car.OCCUPANT_AWARENESS_SERVICE)
 public final class OccupantAwarenessDetection implements Parcelable {
     /** Empty occupant flag. */
@@ -93,9 +93,8 @@ public final class OccupantAwarenessDetection implements Parcelable {
 
     /**
      * Vehicle occupant roles based on their location in the vehicle.
-     *
-     * @hide
      */
+    @Hide
     @Retention(SOURCE)
     @IntDef(
             flag = true,
@@ -135,9 +134,8 @@ public final class OccupantAwarenessDetection implements Parcelable {
 
     /**
      * Confidence scores for predictions.
-     *
-     * @hide
      */
+    @Hide
     @Retention(SOURCE)
     @IntDef(
             value = {

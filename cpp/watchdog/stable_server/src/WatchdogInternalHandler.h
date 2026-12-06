@@ -35,9 +35,10 @@
 #include <android/binder_auto_utils.h>
 #include <gtest/gtest_prod.h>
 #include <utils/Errors.h>
-#include <utils/RefBase.h>
 #include <utils/String16.h>
 #include <utils/Vector.h>
+
+#include <memory>
 
 namespace android {
 namespace automotive {
@@ -60,7 +61,7 @@ public:
 class WatchdogInternalHandler final : public WatchdogInternalHandlerInterface {
 public:
     WatchdogInternalHandler(
-            const android::sp<WatchdogServiceHelperInterface>& watchdogServiceHelper,
+            const std::shared_ptr<WatchdogServiceHelperInterface>& watchdogServiceHelper,
             const android::sp<WatchdogProcessServiceInterface>& watchdogProcessService,
             const android::sp<WatchdogPerfServiceInterface>& watchdogPerfService,
             const android::sp<IoOveruseMonitorInterface>& ioOveruseMonitor) :
@@ -126,7 +127,7 @@ public:
                     userPackageIoUsageStats) override;
 
     void terminate() override {
-        mWatchdogServiceHelper.clear();
+        mWatchdogServiceHelper.reset();
         mWatchdogProcessService.clear();
         mWatchdogPerfService.clear();
         mIoOveruseMonitor.clear();
@@ -144,7 +145,7 @@ private:
             const aidl::android::automotive::watchdog::internal::UserState& userState);
     void setThreadPriorityController(std::unique_ptr<ThreadPriorityControllerInterface> controller);
 
-    android::sp<WatchdogServiceHelperInterface> mWatchdogServiceHelper;
+    std::shared_ptr<WatchdogServiceHelperInterface> mWatchdogServiceHelper;
     android::sp<WatchdogProcessServiceInterface> mWatchdogProcessService;
     android::sp<WatchdogPerfServiceInterface> mWatchdogPerfService;
     android::sp<IoOveruseMonitorInterface> mIoOveruseMonitor;

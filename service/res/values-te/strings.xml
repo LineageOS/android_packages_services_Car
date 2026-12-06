@@ -76,7 +76,7 @@
     <string name="car_permission_desc_car_ux_restrictions_configuration" msgid="5711926927484813777">"UX పరిమితులను కాన్ఫిగర్ చేయండి"</string>
     <string name="car_permission_label_access_private_display_id" msgid="6712116114341634316">"ప్రైవేట్ డిస్‌ప్లే idకి చదివే యాక్సెస్"</string>
     <string name="car_permission_desc_access_private_display_id" msgid="8535974477610944721">"ప్రైవేట్ డిస్‌ప్లే idకి చదివే యాక్సెస్‌ను అనుమతిస్తుంది"</string>
-    <string name="car_permission_label_car_handle_usb_aoap_device" msgid="72783989504378036">"AOAP మోడ్‌లో USB పరికరాన్ని కమ్యూనికేట్ చేయండి"</string>
+    <string name="car_permission_label_car_handle_usb_aoap_device" msgid="72783989504378036">"AOAP మోడ్‌లో USB డివైజ్‌ను కమ్యూనికేట్ చేయండి"</string>
     <string name="car_permission_desc_car_handle_usb_aoap_device" msgid="273505990971317034">"AOAP మోడ్‌లో పరికరంతో కమ్యూనికేట్ చేయడానికి యాప్‌ను అనుమతిస్తుంది"</string>
     <string name="car_permission_label_read_car_occupant_awareness_state" msgid="125517953575032758">"Occupant Awareness Systemను చదవే యాక్సెస్"</string>
     <string name="car_permission_desc_read_car_occupant_awareness_state" msgid="188865882598414986">"Occupant Awareness Systemకు చదివే స్టేటస్‌ని, డేటాను గుర్తించడాన్ని అనుమతిస్తుంది"</string>
@@ -192,7 +192,7 @@
     <string name="car_permission_desc_car_powertrain" msgid="8578992320121984184">"కార్ పవర్ట్రెయిన్ సమాచారాన్ని తెలుసుకోగలవు."</string>
     <string name="car_permission_label_car_power" msgid="8111448088314368268">"కారు పవర్ స్థితిని తెలుసుకోగలవు"</string>
     <string name="car_permission_desc_car_power" msgid="1937031836449813395">"కారు పవర్ స్టేట్‌ను తెలుసుకోగలవు."</string>
-    <string name="car_permission_label_enroll_trust" msgid="3512907900486690218">"విశ్వసనీయ పరికరాన్ని నమోదు చేయండి"</string>
+    <string name="car_permission_label_enroll_trust" msgid="3512907900486690218">"నమ్మదగ్గ డివైజ్‌ను ఎన్‌రోల్ చేయండి"</string>
     <string name="car_permission_desc_enroll_trust" msgid="4148649994602185130">"విశ్వసనీయ డివైజ్‌ నమోదును అనుమతించండి"</string>
     <string name="car_permission_label_car_test_service" msgid="9159328930558208708">"కారు యొక్క పరీక్ష మోడ్‌ను నియంత్రించండి"</string>
     <string name="car_permission_desc_car_test_service" msgid="7426844534110145843">"కారు యొక్క పరీక్ష మోడ్‌ను నియంత్రించండి"</string>

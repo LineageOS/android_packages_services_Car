@@ -81,7 +81,7 @@ public class CarDrivingStateService extends ICarDrivingState.Stub implements Car
             VehicleProperty.IGNITION_STATE
     };
     private final String mClassName = getClass().getSimpleName();
-    private final HandlerThread mClientDispatchThread = CarServiceUtils.getHandlerThread(
+    private final HandlerThread mClientDispatchThread = CarServiceUtils.acquireHandlerThread(
             mClassName);
     private final Handler mClientDispatchHandler = new Handler(mClientDispatchThread.getLooper());
     private final Object mLock = new Object();

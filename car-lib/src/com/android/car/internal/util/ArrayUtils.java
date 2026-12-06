@@ -609,7 +609,15 @@ public final class ArrayUtils {
         return cur;
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Removes a value from the {@link ArraySet}. If the set becomes empty or is {@code null},
+     * returns {@code null}. Otherwise returns the modified set.
+     *
+     * @param cur the set to remove from, can be null
+     * @param val the value to remove
+     * @param <T> the type of elements in the set
+     * @return the modified set, or null if empty or null
+     */
     @Nullable
     public static <T> ArraySet<T> remove(@Nullable ArraySet<T> cur, T val) {
         if (cur == null) {
@@ -623,10 +631,17 @@ public final class ArrayUtils {
         }
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Adds a value to the {@link ArrayList}. If the list is {@code null}, a new one is created.
+     *
+     * @param arrayList the list to add to, can be null
+     * @param val the value to add
+     * @param <T> the type of elements in the list
+     * @return the modified list (never null)
+     */
     @NonNull
-    public static <T> ArrayList<T> add(@Nullable ArrayList<T> arraySet, T val) {
-        ArrayList<T> cur = arraySet;
+    public static <T> ArrayList<T> add(@Nullable ArrayList<T> arrayList, T val) {
+        ArrayList<T> cur = arrayList;
         if (cur == null) {
             cur = new ArrayList<>();
         }
@@ -634,10 +649,19 @@ public final class ArrayUtils {
         return cur;
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Adds a value to the {@link ArrayList} at the specified index. If the list is {@code null},
+     * a new one is created.
+     *
+     * @param arrayList the list to add to, can be null
+     * @param index the index at which to insert the value
+     * @param val the value to add
+     * @param <T> the type of elements in the list
+     * @return the modified list (never null)
+     */
     @NonNull
-    public static <T> ArrayList<T> add(@Nullable ArrayList<T> arraySet, int index, T val) {
-        ArrayList<T> cur = arraySet;
+    public static <T> ArrayList<T> add(@Nullable ArrayList<T> arrayList, int index, T val) {
+        ArrayList<T> cur = arrayList;
         if (cur == null) {
             cur = new ArrayList<>();
         }
@@ -645,7 +669,15 @@ public final class ArrayUtils {
         return cur;
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Removes a value from the {@link ArrayList}. If the list becomes empty or is {@code null},
+     * returns {@code null}. Otherwise returns the modified list.
+     *
+     * @param cur the list to remove from, can be null
+     * @param val the value to remove
+     * @param <T> the type of elements in the list
+     * @return the modified list, or null if empty or null
+     */
     @Nullable
     public static <T> ArrayList<T> remove(@Nullable ArrayList<T> cur, T val) {
         if (cur == null) {
@@ -659,12 +691,30 @@ public final class ArrayUtils {
         }
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Checks if the given collection contains the specified value. Safe for {@code null}
+     * collections.
+     *
+     * @param cur the collection to check, can be null
+     * @param val the value to search for
+     * @param <T> the type of elements in the collection
+     * @return {@code true} if the collection is not null and contains the value,
+     *         {@code false} otherwise
+     */
     public static <T> boolean contains(@Nullable Collection<T> cur, T val) {
         return (cur != null) ? cur.contains(val) : false;
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Trims the given array to the specified size. If the array is {@code null} or the target size
+     * is 0, returns {@code null}. If the array is already of the correct size, returns it as-is.
+     * Otherwise returns a copy of the array truncated to the specified size.
+     *
+     * @param array the array to trim, can be null
+     * @param size the target size
+     * @param <T> the type of elements in the array
+     * @return the trimmed array, or null
+     */
     @Nullable
     public static <T> T[] trimToSize(@Nullable T[] array, int size) {
         if (array == null || size == 0) {
@@ -743,19 +793,35 @@ public final class ArrayUtils {
         return size - leftIdx;
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Returns the given integer array if it is not {@code null}, or an empty integer array
+     * otherwise.
+     *
+     * @param val the array to check, can be null
+     * @return the non-null array
+     */
     @NonNull
     public static int[] defeatNullable(@Nullable int[] val) {
         return (val != null) ? val : EMPTY_INT_ARRAY;
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Returns the given String array if it is not {@code null}, or an empty String array otherwise.
+     *
+     * @param val the array to check, can be null
+     * @return the non-null array
+     */
     @NonNull
     public static String[] defeatNullable(@Nullable String[] val) {
         return (val != null) ? val : new String[0];
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Returns the given File array if it is not {@code null}, or an empty File array otherwise.
+     *
+     * @param val the array to check, can be null
+     * @return the non-null array
+     */
     @NonNull
     public static File[] defeatNullable(@Nullable File[] val) {
         return (val != null) ? val : EMPTY_FILE;
@@ -857,7 +923,13 @@ public final class ArrayUtils {
         return result;
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Checks if the given byte array starts with the specified prefix byte array.
+     *
+     * @param cur the byte array to check, can be null
+     * @param val the prefix to look for, can be null
+     * @return {@code true} if {@code cur} starts with {@code val}, {@code false} otherwise
+     */
     public static boolean startsWith(byte[] cur, byte[] val) {
         if (cur == null || val == null) return false;
         if (cur.length < val.length) return false;
@@ -881,7 +953,15 @@ public final class ArrayUtils {
         return null;
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Returns a deep string representation of the given object. If the object is an array,
+     * it returns a string representation of the array's contents, handling primitive arrays
+     * correctly.
+     * If the object is not an array, it returns {@link String#valueOf(Object)}.
+     *
+     * @param value the object to get a string representation for
+     * @return the string representation of the object
+     */
     @ExcludeFromCodeCoverageGeneratedReport(reason = DUMP_INFO)
     public static String deepToString(Object value) {
         if (value != null && value.getClass().isArray()) {
@@ -909,7 +989,14 @@ public final class ArrayUtils {
         }
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Returns the first element of the given array, or {@code null} if the array is empty.
+     * Note: throws {@link NullPointerException} if the array is {@code null}.
+     *
+     * @param items the array to get the first element from
+     * @param <T> the type of elements in the array
+     * @return the first element, or null if the array is empty
+     */
     public static @Nullable <T> T firstOrNull(T[] items) {
         return items.length > 0 ? items[0] : null;
     }

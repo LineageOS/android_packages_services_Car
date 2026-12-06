@@ -49,7 +49,7 @@ Result<void> IoServiceManager::startServices(const sp<LooperWrapper>& mainLooper
     const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver =
             PackageInfoResolver::getInstance();
 
-    mWatchdogServiceHelperBase = sp<WatchdogServiceHelperBase>::make();
+    mWatchdogServiceHelperBase = std::make_shared<WatchdogServiceHelperBase>();
     if (auto result =
                 packageInfoResolver->initWatchdogServiceHelperBase(mWatchdogServiceHelperBase);
         !result.ok()) {
@@ -95,7 +95,7 @@ void IoServiceManager::terminateService() {
     }
     if (mWatchdogServiceHelperBase != nullptr) {
         mWatchdogServiceHelperBase->terminate();
-        mWatchdogServiceHelperBase.clear();
+        mWatchdogServiceHelperBase.reset();
     }
     PackageInfoResolver::terminate();
 }

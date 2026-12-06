@@ -28,8 +28,6 @@ import android.media.AudioManager;
 
 /**
  * Interface for audio volume for OEM Service.
- *
- * @hide
  */
 @SystemApi
 public interface OemCarAudioVolumeService extends OemCarServiceComponent {

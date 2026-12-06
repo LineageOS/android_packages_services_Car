@@ -28,7 +28,7 @@ import android.util.Log;
 import com.android.bedstead.harrier.DeviceState;
 import com.android.bedstead.multiuser.annotations.RequireRunNotOnVisibleBackgroundNonProfileUser;
 import com.android.bedstead.multiuser.annotations.RequireRunOnVisibleBackgroundNonProfileUser;
-import com.android.bedstead.multiuser.annotations.RequireVisibleBackgroundUsers;
+import com.android.bedstead.multiuser.annotations.RequireVisibleBackgroundUsersSupported;
 import com.android.compatibility.common.util.ApiTest;
 import com.android.internal.app.LocalePicker;
 
@@ -69,7 +69,7 @@ public final class LocalePickerTest extends CarApiTestBase {
 
     @Test
     @ApiTest(apis = {"android.internal.app.LocalePicker#updateLocale"})
-    @RequireVisibleBackgroundUsers(reason = "Locale test for only MUMD devices")
+    @RequireVisibleBackgroundUsersSupported(reason = "Locale test for only MUMD devices")
     @RequireRunNotOnVisibleBackgroundNonProfileUser
     public void testUpdateLocaleForCurrentUser() throws Exception {
         Locale localeToSet = getLocaleToSetInTest();
@@ -82,7 +82,7 @@ public final class LocalePickerTest extends CarApiTestBase {
 
     @Test
     @ApiTest(apis = {"android.internal.app.LocalePicker#updateLocale"})
-    @RequireVisibleBackgroundUsers(reason = "Locale test for only MUMD devices")
+    @RequireVisibleBackgroundUsersSupported(reason = "Locale test for only MUMD devices")
     @RequireRunOnVisibleBackgroundNonProfileUser
     public void testUpdateLocaleForVisibleBackgroundUserUser() throws Exception {
         Locale localeToSet = getLocaleToSetInTest();

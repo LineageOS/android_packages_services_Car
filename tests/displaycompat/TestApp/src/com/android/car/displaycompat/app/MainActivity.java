@@ -21,11 +21,11 @@ import static android.view.Display.DEFAULT_DISPLAY;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Environment;
-import android.provider.DeviceConfig;
 import android.util.AtomicFile;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -150,10 +150,8 @@ public class MainActivity extends Activity {
     }
 
     private boolean readDisplayCompatState() {
-        return DeviceConfig.getBoolean(
-                /* namespace= */ "car_framework",
-                /* name= */ "android.car.feature.display_compatibility",
-                /* defaultValue= */ false);
+        return getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_CAR_DISPLAY_COMPATIBILITY);
     }
 
     private static AtomicFile getConfigFile() {

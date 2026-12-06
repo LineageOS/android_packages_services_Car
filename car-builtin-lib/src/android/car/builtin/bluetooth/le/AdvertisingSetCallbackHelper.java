@@ -24,7 +24,6 @@ import android.bluetooth.le.AdvertisingSetCallback;
 /**
  * Provides access to {@code onOwnAddressRead} in
  * {@code android.bluetooth.le.AdvertisingSetCallback}.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class AdvertisingSetCallbackHelper {

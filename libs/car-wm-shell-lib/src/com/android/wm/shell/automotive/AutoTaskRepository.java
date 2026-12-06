@@ -16,9 +16,9 @@
 
 package com.android.wm.shell.automotive;
 
+import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
-import android.car.Car;
 import android.car.app.CarActivityManager;
 import android.content.Context;
 import android.hardware.display.DisplayManager;
@@ -33,14 +33,11 @@ import android.window.WindowContainerToken;
 
 import com.android.server.utils.Slogf;
 import com.android.wm.shell.ShellTaskOrganizer;
-import com.android.wm.shell.dagger.WMSingleton;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-
-import javax.inject.Inject;
 
 // TODO(b/395767437): Add tasks related to fullscreen and multi window mode outside the root task
 
@@ -51,7 +48,6 @@ import javax.inject.Inject;
  * updating the repository when tasks are created, destroyed, or changed. This class also updates
  * CarService when tasks are created, destroyed or changed.
  */
-@WMSingleton
 public class AutoTaskRepository {
 
     private static final String TAG = "AutoTaskRepository";
@@ -64,8 +60,13 @@ public class AutoTaskRepository {
      */
     private final SparseArray<SurfaceControl> mSurfaceControlMap = new SparseArray<>();
 
+    private final SparseArray<float[]> mTaskCornerRadiiMap = new SparseArray<>();
+
     private final SparseArray<Pair<ActivityManager.RunningTaskInfo, SurfaceControl>>
             mPendingTasks = new SparseArray<>();
+
+    private final SparseArray<ActivityManager.RunningTaskInfo> mRunningTasks =
+            new SparseArray<>();
 
     /**
      * Map of task id to task info for tasks that are not part of any root task.
@@ -73,6 +74,8 @@ public class AutoTaskRepository {
     private final LinkedHashMap<Integer,
             ActivityManager.RunningTaskInfo> mAppTasksWithNoRootTaskParent = new LinkedHashMap<>();
     private final ArraySet<AutoAppTaskListener> mAutoTaskListeners = new ArraySet<>();
+    private final ArraySet<RootTaskStackListener> mRootTaskStackListeners =
+            new ArraySet<>();
 
     private final Context mContext;
     private final ShellTaskOrganizer mShellTaskOrganizer;
@@ -80,8 +83,10 @@ public class AutoTaskRepository {
     // TODO(b/401349206): Move the task reporting outside of the Task Repository
     private CarActivityManager mCarActivityManager;
 
-    private boolean mIsCarReady = false;
-
+    /**
+     * Cache of root tasks that have appeared before CarService is connected, to be reported
+     * once CarService is available.
+     */
     private final SparseArray<RootTaskStack> mPendingRootTasks = new SparseArray<>();
 
     /**
@@ -89,25 +94,35 @@ public class AutoTaskRepository {
      */
     private final SparseArray<WindowContainerToken> mDisplayToBarrierToken = new SparseArray<>();
 
-    @Inject
-    AutoTaskRepository(Context context, ShellTaskOrganizer shellTaskOrganizer) {
+    /**
+     * Map of rootTaskId to per-root-task barrier task token
+     */
+    private final SparseArray<WindowContainerToken> mRootTaskToBarrierToken = new SparseArray<>();
+
+    private final CarServiceProvider mCarServiceProvider;
+
+    private final CarServiceProvider.CarServiceListener mCarServiceListener =
+            new CarServiceProvider.CarServiceListener() {
+                @Override
+                public void onCarServiceConnectionChanged(boolean isConnected) {
+                    if (isConnected) {
+                        mCarActivityManager = mCarServiceProvider.getCarActivityManager();
+                        onCarServiceConnectedLocked();
+                    } else {
+                        mCarActivityManager = null;
+                    }
+                }
+            };
+
+    public AutoTaskRepository(Context context, ShellTaskOrganizer shellTaskOrganizer,
+            CarServiceProvider carServiceProvider) {
         mShellTaskOrganizer = shellTaskOrganizer;
         mContext = context;
+        mCarServiceProvider = carServiceProvider;
         // register task monitor only for User 0. It is possible that AutoTaskRepository is created
         // for other users if system UI runs any process on any other users.
         if (UserHandle.getCallingUserId() == UserHandle.USER_SYSTEM) {
-            Car.createCar(context, /* handler= */ null, Car.CAR_WAIT_TIMEOUT_DO_NOT_WAIT,
-                    (car, ready) -> {
-                        if (mIsCarReady) {
-                            return;
-                        }
-                        mIsCarReady = ready;
-                        if (ready) {
-                            mCarActivityManager = (CarActivityManager) car.getCarManager(
-                                    Car.CAR_ACTIVITY_SERVICE);
-                            onCarServiceConnectedLocked();
-                        }
-                    });
+            mCarServiceProvider.addListener(mCarServiceListener);
         }
     }
 
@@ -136,6 +151,13 @@ public class AutoTaskRepository {
     private void onCarServiceConnectedLocked() {
         Slogf.i(TAG, "onCarServiceConnectedLocked. mPendingTasks count %d. "
                 + "mPendingRootTasks count %d", mPendingTasks.size(), mPendingRootTasks.size());
+
+        if (mCarActivityManager == null) {
+            // This should never happen since onCarServiceConnectedLocked is only called when
+            // connection state is true and the managers should not be null.
+            Slogf.w(TAG, "CarActivityManager is null in onCarServiceConnectedLocked");
+            return;
+        }
 
         mCarActivityManager.registerTaskMonitor();
 
@@ -195,12 +217,44 @@ public class AutoTaskRepository {
         mDisplayToBarrierToken.remove(displayId);
     }
 
+    /**
+     * Returns the per-root-task barrier token for the given rootTaskId.
+     */
+    public WindowContainerToken getRootTaskBarrierToken(int rootTaskId) {
+        return mRootTaskToBarrierToken.get(rootTaskId);
+    }
+
+    /**
+     * Sets the per-root-task barrier token for the given rootTaskId.
+     */
+    public void setRootTaskBarrierToken(int rootTaskId, WindowContainerToken token) {
+        mRootTaskToBarrierToken.put(rootTaskId, token);
+    }
+
+    /**
+     * Removes the per-root-task barrier token for the given rootTaskId.
+     */
+    public void removeRootTaskBarrierToken(int rootTaskId) {
+        mRootTaskToBarrierToken.remove(rootTaskId);
+    }
+
     SurfaceControl getSurfaceControl(ActivityManager.RunningTaskInfo taskInfo) {
         return mSurfaceControlMap.get(taskInfo.taskId);
     }
 
     SurfaceControl getSurfaceControl(int taskId) {
         return mSurfaceControlMap.get(taskId);
+    }
+
+    /** Stores the last set corner radii for a task leash. */
+    public void setTaskCornerRadii(int taskId, float[] radii) {
+        mTaskCornerRadiiMap.put(taskId, radii);
+    }
+
+    /** Returns the last set corner radii for a task leash, or null if never set. */
+    @Nullable
+    public float[] getTaskCornerRadii(int taskId) {
+        return mTaskCornerRadiiMap.get(taskId);
     }
 
     List<ActivityManager.RunningTaskInfo> getTaskStack(RootTaskStack rootTaskStack) {
@@ -239,6 +293,10 @@ public class AutoTaskRepository {
         return new ArrayList<>(mAppTasksWithNoRootTaskParent.values());
     }
 
+    SparseArray<ActivityManager.RunningTaskInfo> getRunningTasks() {
+        return mRunningTasks;
+    }
+
     void addOrUpdateTask(RootTaskStack rootTaskStack, ActivityManager.RunningTaskInfo taskInfo,
             SurfaceControl surfaceControl) {
         RootTaskStackInfo rootTaskStackInfo = mRootTaskStacks.get(rootTaskStack.getId());
@@ -254,6 +312,7 @@ public class AutoTaskRepository {
         rootTaskStackInfo.removeTask(taskInfo.taskId);
         rootTaskStackInfo.addOrUpdateTask(taskInfo.taskId, taskInfo);
         mSurfaceControlMap.append(taskInfo.taskId, surfaceControl);
+        mRunningTasks.put(taskInfo.taskId, taskInfo);
     }
 
     void removeTask(RootTaskStack rootTaskStack, ActivityManager.RunningTaskInfo taskInfo) {
@@ -269,6 +328,7 @@ public class AutoTaskRepository {
 
         rootTaskStackInfo.removeTask(taskInfo.taskId);
         mSurfaceControlMap.remove(taskInfo.taskId);
+        mRunningTasks.remove(taskInfo.taskId);
     }
 
     /**
@@ -282,15 +342,18 @@ public class AutoTaskRepository {
                     rootTaskStack.getId(), rootTaskStack.getName());
         }
         mRootTaskStacks.put(rootTaskStack.getId(), new RootTaskStackInfo(rootTaskStack));
-        if (mIsCarReady) {
+        if (mCarActivityManager != null) {
             mCarActivityManager.onRootTaskCreated(rootTaskStack.getName(),
                     rootTaskStack.getRootTaskInfo(),
                     rootTaskStack.getRootTaskInfo().token.asBinder());
         } else {
-            // TODO(b/XXXXXX): Add a new mPendingCreatedRootTasks list to be sent on connection
             mPendingRootTasks.put(rootTaskStack.getRootTaskInfo().taskId, rootTaskStack);
         }
         mSurfaceControlMap.append(rootTaskStack.getRootTaskInfo().taskId, rootTaskStack.getLeash());
+
+        for (RootTaskStackListener listener : mRootTaskStackListeners) {
+            listener.onRootTaskStackAppeared(rootTaskStack);
+        }
     }
 
     /**
@@ -304,13 +367,15 @@ public class AutoTaskRepository {
                     rootTaskStack.getId(), rootTaskStack.getName());
         }
         mRootTaskStacks.put(rootTaskStack.getId(), new RootTaskStackInfo(rootTaskStack));
-        if (mIsCarReady) {
+        if (mCarActivityManager != null) {
             mCarActivityManager.onRootTaskAppeared(rootTaskStack.getName(),
                     rootTaskStack.getRootTaskInfo(),
                     rootTaskStack.getRootTaskInfo().token.asBinder());
         } else {
             mPendingRootTasks.put(rootTaskStack.getRootTaskInfo().taskId, rootTaskStack);
         }
+        mRunningTasks.put(rootTaskStack.getRootTaskInfo().taskId,
+                rootTaskStack.getRootTaskInfo());
     }
 
     /**
@@ -325,12 +390,18 @@ public class AutoTaskRepository {
         }
         mRootTaskStacks.remove(rootTaskStack.getId());
 
-        if (mIsCarReady) {
+        if (mCarActivityManager != null) {
             mCarActivityManager.onRootTaskVanished(rootTaskStack.getRootTaskInfo().taskId);
         } else {
             mPendingRootTasks.remove(rootTaskStack.getRootTaskInfo().taskId);
         }
         mSurfaceControlMap.remove(rootTaskStack.getRootTaskInfo().taskId);
+        mTaskCornerRadiiMap.remove(rootTaskStack.getRootTaskInfo().taskId);
+        mRunningTasks.remove(rootTaskStack.getRootTaskInfo().taskId);
+
+        for (RootTaskStackListener listener : mRootTaskStackListeners) {
+            listener.onRootTaskStackDestroyed(rootTaskStack);
+        }
     }
 
     /**
@@ -349,7 +420,7 @@ public class AutoTaskRepository {
         }
         addOrUpdateTask(rootTaskStack, task, leash);
 
-        if (mIsCarReady) {
+        if (mCarActivityManager != null) {
             mCarActivityManager.onTaskAppeared(task, leash);
         } else {
             mPendingTasks.put(task.taskId, new Pair<>(task, leash));
@@ -374,7 +445,7 @@ public class AutoTaskRepository {
         }
         addOrUpdateTask(rootTaskStack, task, mSurfaceControlMap.get(task.taskId));
 
-        if (mIsCarReady) {
+        if (mCarActivityManager != null) {
             mCarActivityManager.onTaskInfoChanged(task);
         } else {
             mPendingTasks.put(task.taskId,
@@ -399,7 +470,7 @@ public class AutoTaskRepository {
                     rootTaskStack.getId(), task.getTaskId(), rootTaskStack.getName());
         }
         removeTask(rootTaskStack, task);
-        if (mIsCarReady) {
+        if (mCarActivityManager != null) {
             mCarActivityManager.onTaskVanished(task);
         } else {
             mPendingTasks.remove(task.taskId);
@@ -423,8 +494,9 @@ public class AutoTaskRepository {
         }
         mAppTasksWithNoRootTaskParent.put(task.taskId, task);
         mSurfaceControlMap.put(task.taskId, leash);
+        mRunningTasks.put(task.taskId, task);
 
-        if (mIsCarReady) {
+        if (mCarActivityManager != null) {
             mCarActivityManager.onTaskAppeared(task, leash);
         } else {
             mPendingTasks.put(task.taskId, new Pair<>(task, leash));
@@ -448,8 +520,9 @@ public class AutoTaskRepository {
 
         mAppTasksWithNoRootTaskParent.remove(task.taskId);
         mAppTasksWithNoRootTaskParent.put(task.taskId, task);
+        mRunningTasks.put(task.taskId, task);
 
-        if (mIsCarReady) {
+        if (mCarActivityManager != null) {
             mCarActivityManager.onTaskInfoChanged(task);
         } else {
             mPendingTasks.put(task.taskId,
@@ -474,8 +547,9 @@ public class AutoTaskRepository {
 
         mAppTasksWithNoRootTaskParent.remove(task.taskId);
         mSurfaceControlMap.remove(task.taskId);
+        mRunningTasks.remove(task.taskId);
 
-        if (mIsCarReady) {
+        if (mCarActivityManager != null) {
             mCarActivityManager.onTaskVanished(task);
         } else {
             mPendingTasks.remove(task.taskId);
@@ -501,6 +575,31 @@ public class AutoTaskRepository {
         void onTaskAppeared(ActivityManager.RunningTaskInfo taskInfo);
         void onTaskChanged(ActivityManager.RunningTaskInfo taskInfo);
         void onTaskVanished(ActivityManager.RunningTaskInfo taskInfo);
+    }
+
+    /** Registers auto root task stack listener. */
+    public void registerRootTaskStackListener(RootTaskStackListener listener) {
+        mRootTaskStackListeners.add(listener);
+    }
+
+    /** Unregisters auto root task stack listener. */
+    public void unregisterRootTaskStackListener(RootTaskStackListener listener) {
+        mRootTaskStackListeners.remove(listener);
+    }
+
+    /** Returns a list of all current root task stacks. */
+    public List<RootTaskStack> getRootTasks() {
+        List<RootTaskStack> rootTasks = new ArrayList<>();
+        for (int i = 0; i < mRootTaskStacks.size(); i++) {
+            rootTasks.add(mRootTaskStacks.valueAt(i).mRootTaskStack);
+        }
+        for (int i = 0; i < mPendingRootTasks.size(); i++) {
+            RootTaskStack pendingTask = mPendingRootTasks.valueAt(i);
+            if (!rootTasks.contains(pendingTask)) {
+                rootTasks.add(pendingTask);
+            }
+        }
+        return rootTasks;
     }
 
     /**

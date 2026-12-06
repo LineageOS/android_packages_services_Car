@@ -967,9 +967,9 @@ public final class IoOveruseHandler {
      * Asynchronously fetches today's I/O usage stats for all packages collected during the
      * previous boot and sends them to the CarWatchdog daemon.
      */
-    public void asyncFetchTodayIoUsageStats() {
+    public void asyncSendTodayIoUsageStatsToDaemon() {
         mServiceHandler.post(() -> {
-            Trace.beginSection("IoOveruseHandler.asyncFetchTodayIoUsageStats");
+            Trace.beginSection("IoOveruseHandler.asyncSendTodayIoUsageStatsToDaemon");
             List<UserPackageIoUsageStats> todayIoUsageStats = getTodayIoUsageStats();
             try {
                 mCarWatchdogDaemonHelper.onTodayIoUsageStatsFetched(todayIoUsageStats);
@@ -1293,8 +1293,9 @@ public final class IoOveruseHandler {
      * Writes user package settings and stats to database. If database is marked as clean,
      * no writing is executed.
      */
-    public void writeToDatabase() {
+    public void writeToDatabase(String reason) {
         if (!mWatchdogStorage.startWrite()) {
+            Slogf.i(TAG, "Database is marked as clean or another write is in progress.");
             return;
         }
         Trace.beginSection("IoOveruseHandler.writeToDatabase");
@@ -1344,6 +1345,7 @@ public final class IoOveruseHandler {
             if (writeStats(ioUsageStatsEntries, forgivePackagesByUserId)
                     && userPackageSettingResult) {
                 mWatchdogStorage.markWriteSuccessful();
+                Slogf.i(TAG, "Reason for database write: %s", reason);
             }
         } finally {
             mWatchdogStorage.endWrite();
@@ -1507,7 +1509,7 @@ public final class IoOveruseHandler {
             mLatestStatsReportDate = currentDate;
             checkAndResetUserPackageKillableStatesLocked();
         }
-        writeToDatabase();
+        writeToDatabase("checkAndHandleDateChange");
         synchronized (mLock) {
             for (int i = 0; i < mUsageByUserPackage.size(); i++) {
                 mUsageByUserPackage.valueAt(i).resetStats();

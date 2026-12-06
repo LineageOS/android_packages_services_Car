@@ -44,7 +44,7 @@ interface AutoTaskStack {
  *           with the visibility of all the tasks in the task stack.
  * @property layer The layer of the task stack.
  */
-data class AutoTaskStackState(
+data class AutoTaskStackState @JvmOverloads constructor(
     val bounds: Rect = Rect(),
     val isAboveBarrier: Boolean,
     val layer: Int

@@ -26,6 +26,7 @@ import com.android.car.internal.property.CarPropertyConfigList;
 import com.android.car.internal.property.CarSubscription;
 import com.android.car.internal.property.GetPropertyConfigListResult;
 import com.android.car.internal.property.IAsyncPropertyResultCallback;
+import com.android.car.internal.property.ICancellationSignal;
 import com.android.car.internal.property.ISupportedValuesChangeCallback;
 import com.android.car.internal.property.MinMaxSupportedPropertyValue;
 import com.android.car.internal.property.PropIdAreaId;
@@ -56,21 +57,16 @@ interface ICarProperty {
     /**
      * Gets CarPropertyValues asynchronously.
      */
-    void getPropertiesAsync(in AsyncPropertyServiceRequestList asyncPropertyServiceRequests,
+    ICancellationSignal getPropertiesAsync(
+                in AsyncPropertyServiceRequestList asyncPropertyServiceRequests,
                 in IAsyncPropertyResultCallback asyncPropertyResultCallback,
                 long timeoutInMs);
 
     /**
-     * Cancel on-going async requests.
-     *
-     * @param serviceRequestIds A list of async get/set property request IDs.
-     */
-    void cancelRequests(in int[] serviceRequestIds);
-
-    /**
      * Sets CarPropertyValues asynchronously.
      */
-    void setPropertiesAsync(in AsyncPropertyServiceRequestList asyncPropertyServiceRequests,
+    ICancellationSignal setPropertiesAsync(
+                in AsyncPropertyServiceRequestList asyncPropertyServiceRequests,
                 in IAsyncPropertyResultCallback asyncPropertyResultCallback,
                 long timeoutInMs);
 

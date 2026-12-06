@@ -17,7 +17,10 @@ package com.android.car.audio;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DUMP_INFO;
 
+import android.annotation.IntDef;
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
+import android.car.builtin.os.UserManagerHelper;
 import android.car.builtin.util.Slogf;
 import android.car.media.CarAudioManager;
 import android.car.media.CarAudioZoneConfigInfo;
@@ -36,6 +39,8 @@ import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
 import com.android.car.internal.util.IndentingPrintWriter;
 import com.android.internal.annotations.GuardedBy;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -62,6 +67,15 @@ public class CarAudioZone {
 
     @GuardedBy("mLock")
     private int mCurrentConfigId;
+
+    static final int ZONE_CONFIG_CURRENT = 0;
+    static final int ZONE_CONFIG_ALL = 1;
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef({
+        ZONE_CONFIG_CURRENT,
+        ZONE_CONFIG_ALL,
+    })
+    @interface ZoneConfigScope {}
 
     CarAudioZone(CarAudioContext carAudioContext, String name, int id) {
         mCarAudioContext = Objects.requireNonNull(carAudioContext,
@@ -148,15 +162,69 @@ public class CarAudioZone {
         return getCurrentCarAudioZoneConfig().getVolumeGroups();
     }
 
-    boolean validateCanUseDynamicMixRouting(boolean useCoreAudioRouting) {
-        return getCurrentCarAudioZoneConfig().validateCanUseDynamicMixRouting(useCoreAudioRouting);
+    /**
+     * Ensure the audio routing for the zone configurations is valid.
+     *
+     * Reset the dynamic mix routing for the zone configurations if core audio routing is used.
+     * Otherwise, validate the dynamic mix routing for the zone configurations.
+     *
+     * @param useCoreAudioRouting true if core audio routing is used, false otherwise.
+     * @param scope the scope of the zone configurations to ensure.
+     * @return true if the audio routing is valid for the zone configurations, false otherwise.
+     */
+    boolean ensureValidAudioRouting(boolean useCoreAudioRouting, @ZoneConfigScope int scope) {
+        if (useCoreAudioRouting) {
+            if (scope == ZONE_CONFIG_CURRENT) {
+                resetDynamicMixRoutingForCurrentConfig();
+            } else {
+                resetDynamicMixRoutingForAllConfigs();
+            }
+            return true;
+        } else {
+            if (scope == ZONE_CONFIG_CURRENT) {
+                return validateDynamicMixRoutingForCurrentConfig();
+            } else {
+                return validateDynamicMixRoutingForAllConfigs();
+            }
+        }
     }
 
-    boolean validateAllCanUseDynamicMixRouting(boolean useCoreAudioRouting) {
+    /**
+     * Reset the dynamic mix routing for the current zone configuration.
+     */
+    void resetDynamicMixRoutingForCurrentConfig() {
+        getCurrentCarAudioZoneConfig().resetDynamicMixRouting();
+    }
+
+    /**
+     * Validate the dynamic mix routing for the current zone configuration.
+     *
+     * @return true if the dynamic mix routing is valid for the current zone configuration, false
+     * otherwise.
+     */
+    boolean validateDynamicMixRoutingForCurrentConfig() {
+        return getCurrentCarAudioZoneConfig().validateDynamicMixRouting();
+    }
+
+    /**
+     * Reset the dynamic mix routing for all zone configurations.
+     */
+    void resetDynamicMixRoutingForAllConfigs() {
+        for (int index = 0; index < mCarAudioZoneConfigs.size(); index++) {
+            mCarAudioZoneConfigs.valueAt(index).resetDynamicMixRouting();
+        }
+    }
+
+    /**
+     * Validate the dynamic mix routing for all zone configurations.
+     *
+     * @return true if the dynamic mix routing is valid for all zone configurations, false
+     * otherwise.
+     */
+    boolean validateDynamicMixRoutingForAllConfigs() {
         boolean result = true;
         for (int index = 0; index < mCarAudioZoneConfigs.size(); index++) {
-            CarAudioZoneConfig zoneConfig = mCarAudioZoneConfigs.valueAt(index);
-            if (!zoneConfig.validateCanUseDynamicMixRouting(useCoreAudioRouting)) {
+            if (!mCarAudioZoneConfigs.valueAt(index).validateDynamicMixRouting()) {
                 result = false;
             }
         }
@@ -335,6 +403,13 @@ public class CarAudioZone {
             config.updateVolumeGroupsSettingsForUser(userId);
             break;
         }
+    }
+
+    @UserIdInt
+    int getUserId() {
+        CarAudioZoneConfig currentConfig = getCurrentCarAudioZoneConfig();
+        return currentConfig != null ? currentConfig.getUserId()
+                : UserManagerHelper.USER_NULL;
     }
 
     void addInputAudioDevice(AudioDeviceAttributes device) {

@@ -145,6 +145,7 @@ import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -258,8 +259,10 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Captor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -574,7 +577,8 @@ public final class CarAudioServiceUnitTest extends AbstractExtendedMockitoTestCa
     @Before
     public void setUp() throws Exception {
         mCarAudioServices = new ArrayList<>();
-        mHandlerThread = CarServiceUtils.getHandlerThread(CarAudioService.class.getSimpleName());
+        mHandlerThread =
+                CarServiceUtils.acquireHandlerThread(CarAudioService.class.getSimpleName());
         mHandler = new Handler(mHandlerThread.getLooper());
         mContext = ApplicationProvider.getApplicationContext();
 
@@ -1280,6 +1284,8 @@ public final class CarAudioServiceUnitTest extends AbstractExtendedMockitoTestCa
         verify(mAudioManager).unregisterAudioDeviceCallback(any());
         verify(mAudioManager).clearAudioServerStateCallback();
         verify(mAudioControlWrapperAidl).releaseModuleChangeCallback();
+        verify(mMockOccupantZoneService).unregisterCallback(any());
+        verify(mMockCarInputService).unregisterKeyEventListener(any());
     }
 
     @Test
@@ -2546,6 +2552,83 @@ public final class CarAudioServiceUnitTest extends AbstractExtendedMockitoTestCa
     }
 
     @Test
+    public void onOccupantZoneConfigChanged_userMovedFromRearLeftToRearRightOccupantZone_succeeds()
+            throws Exception {
+        // Assign TEST_REAR_RIGHT_USER_ID to TEST_REAR_RIGHT_ZONE_ID.
+        CarAudioService service = setUpAudioService();
+        when(mMockOccupantZoneService.getDriverUserId()).thenReturn(TEST_DRIVER_USER_ID);
+        when(mMockOccupantZoneService.getUserForOccupant(TEST_REAR_RIGHT_OCCUPANT_ZONE_ID))
+                .thenReturn(TEST_REAR_RIGHT_USER_ID);
+
+        ICarOccupantZoneCallback callback = getOccupantZoneCallback();
+
+        callback.onOccupantZoneConfigChanged(CarOccupantZoneManager.ZONE_CONFIG_CHANGE_FLAG_USER);
+
+        expectWithMessage("User ID after config changed")
+                .that(service.getUserIdForZone(TEST_REAR_RIGHT_ZONE_ID))
+                .isEqualTo(TEST_REAR_RIGHT_USER_ID);
+
+        // Move TEST_REAR_RIGHT_USER_ID from TEST_REAR_RIGHT_OCCUPANT_ZONE_ID to
+        // TEST_REAR_LEFT_OCCUPANT_ZONE_ID.
+        when(mMockOccupantZoneService.getUserForOccupant(TEST_REAR_RIGHT_OCCUPANT_ZONE_ID))
+                .thenReturn(UserManagerHelper.USER_NULL);
+        when(mMockOccupantZoneService.getUserForOccupant(TEST_REAR_LEFT_OCCUPANT_ZONE_ID))
+                .thenReturn(TEST_REAR_RIGHT_USER_ID);
+
+        callback.onOccupantZoneConfigChanged(CarOccupantZoneManager.ZONE_CONFIG_CHANGE_FLAG_USER);
+
+        expectWithMessage("Rear right user should be moved to rear left zone")
+                .that(service.getUserIdForZone(TEST_REAR_LEFT_ZONE_ID))
+                .isEqualTo(TEST_REAR_RIGHT_USER_ID);
+        expectWithMessage("Rear right zone should be empty")
+                .that(service.getUserIdForZone(TEST_REAR_RIGHT_ZONE_ID))
+                .isEqualTo(UserManagerHelper.USER_NULL);
+    }
+
+    @Test
+    public void onOccupantZoneConfigChanged_withUnassignedPassengerZone_resetsToDriverUser()
+            throws Exception {
+        CarAudioService service = setUpAudioService();
+        when(mMockOccupantZoneService.getUserForOccupant(TEST_REAR_LEFT_OCCUPANT_ZONE_ID))
+                .thenReturn(UserManagerHelper.USER_NULL);
+        ICarOccupantZoneCallback callback = getOccupantZoneCallback();
+
+        when(mMockOccupantZoneService.getDriverUserId()).thenReturn(TEST_DRIVER_USER_ID);
+        callback.onOccupantZoneConfigChanged(CarOccupantZoneManager.ZONE_CONFIG_CHANGE_FLAG_USER);
+
+        when(mMockOccupantZoneService.getDriverUserId()).thenReturn(TEST_REAR_LEFT_USER_ID);
+        callback.onOccupantZoneConfigChanged(CarOccupantZoneManager.ZONE_CONFIG_CHANGE_FLAG_USER);
+
+        CarAudioZone rearLeftZone = service.getCarAudioZone(TEST_REAR_LEFT_ZONE_ID);
+        CarVolumeGroup rearLeftGroup = rearLeftZone.getCurrentVolumeGroup(0);
+        expectWithMessage("Rear left passenger zone volume group user ID after driver switch")
+                .that(rearLeftGroup.getUserId()).isEqualTo(TEST_REAR_LEFT_USER_ID);
+    }
+
+    @Test
+    public void onOccupantZoneConfigChanged_withUnassignedPassengerZone_sameDriver_bailsOutEarly()
+            throws Exception {
+        CarAudioService service = setUpAudioService();
+        when(mMockOccupantZoneService.getUserForOccupant(TEST_REAR_LEFT_OCCUPANT_ZONE_ID))
+                .thenReturn(UserManagerHelper.USER_NULL);
+        ICarOccupantZoneCallback callback = getOccupantZoneCallback();
+
+        when(mMockOccupantZoneService.getDriverUserId()).thenReturn(TEST_DRIVER_USER_ID);
+        callback.onOccupantZoneConfigChanged(CarOccupantZoneManager.ZONE_CONFIG_CHANGE_FLAG_USER);
+
+        CarAudioZone rearLeftZone = service.getCarAudioZone(TEST_REAR_LEFT_ZONE_ID);
+        CarVolumeGroup rearLeftGroup = rearLeftZone.getCurrentVolumeGroup(0);
+
+        expectWithMessage("Rear left passenger zone volume group user ID after initial config")
+                .that(rearLeftGroup.getUserId()).isEqualTo(TEST_DRIVER_USER_ID);
+
+        callback.onOccupantZoneConfigChanged(CarOccupantZoneManager.ZONE_CONFIG_CHANGE_FLAG_USER);
+
+        expectWithMessage("Rear left passenger zone volume group user ID after duplicate config")
+                .that(rearLeftGroup.getUserId()).isEqualTo(TEST_DRIVER_USER_ID);
+    }
+
+    @Test
     public void onOccupantZoneConfigChanged_noOccupantZoneMapping() throws Exception {
         setUpCarAudioServiceWithoutZoneMapping();
         ICarOccupantZoneCallback callback = getOccupantZoneCallback();
@@ -2574,8 +2657,10 @@ public final class CarAudioServiceUnitTest extends AbstractExtendedMockitoTestCa
     public void onOccupantZoneConfigChanged_multipleZones() throws Exception {
         CarAudioService service = setUpAudioService();
         when(mMockOccupantZoneService.getDriverUserId()).thenReturn(TEST_DRIVER_USER_ID);
-        when(mMockOccupantZoneService.getUserForOccupant(anyInt()))
-                .thenReturn(TEST_REAR_LEFT_USER_ID, TEST_REAR_RIGHT_USER_ID);
+        when(mMockOccupantZoneService.getUserForOccupant(TEST_DRIVER_OCCUPANT_ZONE_ID))
+                .thenReturn(TEST_REAR_LEFT_USER_ID);
+        when(mMockOccupantZoneService.getUserForOccupant(TEST_REAR_LEFT_OCCUPANT_ZONE_ID))
+                .thenReturn(TEST_REAR_RIGHT_USER_ID);
         ICarOccupantZoneCallback callback = getOccupantZoneCallback();
 
         callback.onOccupantZoneConfigChanged(CarOccupantZoneManager.ZONE_CONFIG_CHANGE_FLAG_USER);
@@ -2869,6 +2954,30 @@ public final class CarAudioServiceUnitTest extends AbstractExtendedMockitoTestCa
         nonVolumeGroupMutingAudioService.setAudioEnabled(/* isAudioEnabled= */ true);
 
         verify(mAudioControlWrapperAidl, never()).onDevicesToMuteChange(any());
+    }
+
+    @Test
+    public void setAudioEnabled_forLegacyMode() throws Exception {
+        CarAudioService legacyAudioService =
+                setUpAudioServiceWithDisabledResource(audioUseDynamicRouting);
+
+        // Should not throw NullPointerException
+        legacyAudioService.setAudioEnabled(/* isAudioEnabled= */ false);
+    }
+
+    @Test
+    public void onAudioServerUp_forLegacyMode() throws Exception {
+        CarAudioService legacyAudioService =
+                setUpAudioServiceWithDisabledResource(audioUseDynamicRouting);
+        AudioServerStateCallback callback = getAudioServerStateCallback();
+
+        doThrow(new IllegalArgumentException("Not registered"))
+                .when(mMockContext).unregisterReceiver(any());
+
+        // Should not crash due to IllegalArgumentException
+        callback.onAudioServerUp();
+
+        verify(mMockContext).unregisterReceiver(any());
     }
 
     @Test
@@ -4679,8 +4788,10 @@ public final class CarAudioServiceUnitTest extends AbstractExtendedMockitoTestCa
                 .thenReturn(TelephonyManager.CALL_STATE_OFFHOOK);
         CarAudioService service = setUpAudioService();
         when(mMockOccupantZoneService.getDriverUserId()).thenReturn(TEST_DRIVER_USER_ID);
-        when(mMockOccupantZoneService.getUserForOccupant(anyInt()))
-                .thenReturn(TEST_DRIVER_USER_ID, TEST_REAR_RIGHT_USER_ID);
+        when(mMockOccupantZoneService.getUserForOccupant(TEST_DRIVER_OCCUPANT_ZONE_ID))
+                .thenReturn(TEST_DRIVER_USER_ID);
+        when(mMockOccupantZoneService.getUserForOccupant(TEST_REAR_LEFT_OCCUPANT_ZONE_ID))
+                .thenReturn(TEST_REAR_RIGHT_USER_ID);
         assignOccupantToAudioZones();
 
         expectWithMessage("Primary zone call state").that(
@@ -4924,6 +5035,25 @@ public final class CarAudioServiceUnitTest extends AbstractExtendedMockitoTestCa
 
         expectWithMessage("Mirror audio zones with primary zone exception").that(thrown)
                 .hasMessageThat().contains("not allowed for primary audio zone");
+    }
+
+    @Test
+    public void enableMirrorForAudioZones_withUnmappedOccupantZone_rejectsMirror()
+            throws Exception {
+        CarAudioService service = setUpAudioService();
+        TestAudioZonesMirrorStatusCallbackCallback callback =
+                getAudioZonesMirrorStatusCallback(service);
+        assignOccupantToAudioZones();
+        // Make the rear right zone unmapped to any occupant
+        when(mMockOccupantZoneService.getOccupantForAudioZoneId(TEST_REAR_RIGHT_ZONE_ID))
+                .thenReturn(null);
+
+        service.enableMirrorForAudioZones(TEST_MIRROR_AUDIO_ZONES);
+
+        callback.waitForCallback();
+        expectWithMessage("Mirror audio zones for unmapped occupant zone status")
+                .that(callback.getLastStatus())
+                .isEqualTo(CarAudioManager.AUDIO_REQUEST_STATUS_REJECTED);
     }
 
     @Test
@@ -5235,6 +5365,26 @@ public final class CarAudioServiceUnitTest extends AbstractExtendedMockitoTestCa
 
         expectWithMessage("Switching zone configuration while audio mirroring").that(thrown)
                 .hasMessageThat().contains("currently in a mirroring configuration");
+    }
+
+    @Test
+    public void switchZoneToConfig_afterRelease_failsGracefully() throws Exception {
+        CarAudioService service = setUpAudioService();
+        SwitchAudioZoneConfigCallbackImpl callback = new SwitchAudioZoneConfigCallbackImpl();
+        assignOccupantToAudioZones();
+        CarAudioZoneConfigInfo zoneConfigSwitchTo = getZoneConfigToSwitch(service,
+                TEST_REAR_LEFT_ZONE_ID);
+
+        // Release the service to null out mFocusHandler
+        service.release();
+
+        // Attempt to switch configuration
+        service.switchZoneToConfig(zoneConfigSwitchTo, callback);
+
+        // Verify it fails gracefully instead of crashing
+        callback.waitForCallback();
+        expectWithMessage("Zone configuration switching status after release")
+                .that(callback.getSwitchStatus()).isFalse();
     }
 
     @Test
@@ -5578,7 +5728,7 @@ public final class CarAudioServiceUnitTest extends AbstractExtendedMockitoTestCa
     }
 
     @Test
-    public void onAudioDevicesAdded_withCoreAudioRouting_withDynamicDevice_cantUseDynamicPolicyMix()
+    public void onAudioDevicesAdded_withCoreAudioRoutingAndDynamicDevice_cantUseDynamicPolicyMix()
             throws Exception {
         CarAudioService service = setUpAudioServiceWithDynamicDevices(/* useCoreRouting= */ true);
         initServiceAndWaitForComplete(service);
@@ -6028,6 +6178,14 @@ public final class CarAudioServiceUnitTest extends AbstractExtendedMockitoTestCa
                 TEST_REAR_RIGHT_ZONE_ID).that(zones).asList().isEmpty();
     }
 
+    private CarAudioMirrorRequestHandler getMirrorRequestHandler(
+            CarAudioService service) throws Exception {
+        java.lang.reflect.Field field = CarAudioService.class
+                .getDeclaredField("mCarAudioMirrorRequestHandler");
+        field.setAccessible(true);
+        return (CarAudioMirrorRequestHandler) field.get(service);
+    }
+
     @Test
     public void getMirrorAudioZonesForAudioZone_afterPassengerLogout() throws Exception {
         CarAudioService service = setUpAudioService();
@@ -6044,6 +6202,71 @@ public final class CarAudioServiceUnitTest extends AbstractExtendedMockitoTestCa
 
         expectWithMessage("Mirroring zones for mirror zone %s after logout",
                 TEST_REAR_RIGHT_ZONE_ID).that(zones).asList().isEmpty();
+    }
+
+    @Test
+    public void getMirrorAudioZonesForAudioZone_afterPassengerLogout_underHighCpuLoad()
+            throws Exception {
+        CarAudioService service = setUpAudioService();
+        TestAudioZonesMirrorStatusCallbackCallback callback =
+                getAudioZonesMirrorStatusCallback(service);
+        assignOccupantToAudioZones();
+        service.enableMirrorForAudioZones(TEST_MIRROR_AUDIO_ZONES);
+        callback.waitForCallback();
+        callback.reset(1);
+
+        CountDownLatch binderBlockedLatch = new CountDownLatch(1);
+        CountDownLatch proceedLatch = new CountDownLatch(1);
+
+        // Stub setParameters to delay if called from non-handler thread
+        Mockito.doAnswer(invocation -> {
+            if (!Thread.currentThread().getName()
+                    .equals(CarAudioService.REQUEST_HANDLER_THREAD_NAME)) {
+                binderBlockedLatch.countDown();
+                try {
+                    proceedLatch.await();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            return null;
+        }).when(mAudioManager).setParameters(ArgumentMatchers.anyString());
+
+        // Run logout trigger in a separate thread to simulate binder call
+        when(mMockOccupantZoneService.getUserForOccupant(TEST_REAR_RIGHT_OCCUPANT_ZONE_ID))
+                .thenReturn(UserManagerHelper.USER_NULL);
+
+        ICarOccupantZoneCallback occupantZoneCallback = getOccupantZoneCallback();
+        Thread binderThread = new Thread(() -> {
+            try {
+                occupantZoneCallback.onOccupantZoneConfigChanged(
+                        CarOccupantZoneManager.ZONE_CONFIG_CHANGE_FLAG_USER);
+            } catch (RemoteException e) {
+            }
+        }, "FakeBinderThread");
+        binderThread.start();
+        try {
+            boolean completed = callback.mStatusLatch.await(100, TimeUnit.MILLISECONDS);
+            if (!completed) {
+                binderBlockedLatch.await(1, TimeUnit.SECONDS);
+            }
+
+            // Bypassing mImplLock by using reflection to read state directly
+            CarAudioMirrorRequestHandler handler = getMirrorRequestHandler(service);
+            long requestId = handler.getRequestIdForAudioZone(TEST_REAR_RIGHT_ZONE_ID);
+            int[] zones = handler.getMirrorAudioZonesForRequest(requestId);
+            if (zones == null) {
+                zones = new int[0];
+            }
+
+            expectWithMessage("Mirroring zones for mirror zone %s after logout",
+                    TEST_REAR_RIGHT_ZONE_ID).that(zones).asList().isEmpty();
+        } finally {
+            proceedLatch.countDown();
+            binderThread.join(5000);
+            assertWithMessage("FakeBinderThread timed out")
+                    .that(binderThread.isAlive()).isFalse();
+        }
     }
 
     @Test

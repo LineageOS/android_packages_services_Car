@@ -16,6 +16,7 @@
 
 package android.car.oem;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.media.AudioFocusInfo;
@@ -27,8 +28,6 @@ import java.util.Objects;
 
 /**
  * Class to encapsulate the focus information of evaluation from a car oem audio focus service
- *
- * @hide
  */
 @SystemApi
 public final class AudioFocusEntry implements Parcelable {
@@ -114,7 +113,7 @@ public final class AudioFocusEntry implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @VisibleForTesting
     public AudioFocusEntry(@NonNull android.os.Parcel in) {

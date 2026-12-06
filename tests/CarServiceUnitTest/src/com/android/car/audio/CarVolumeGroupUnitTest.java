@@ -45,6 +45,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import android.annotation.UserIdInt;
+import android.app.ActivityManager;
 import android.car.feature.Flags;
 import android.car.media.CarVolumeGroupInfo;
 import android.car.test.AbstractExpectableTestCase;
@@ -484,13 +485,14 @@ public class CarVolumeGroupUnitTest extends AbstractExpectableTestCase {
 
     @Test
     public void setCurrentGainIndex_setsCurrentGainIndexForDefaultUser() {
+        int currentUser = ActivityManager.getCurrentUser();
         CarAudioSettings settings = new SettingsBuilder(ZONE_ID, CONFIG_ID, GROUP_ID)
-                .setGainIndexForUser(UserHandle.USER_CURRENT).build();
+                .setGainIndexForUser(currentUser).build();
         CarVolumeGroup carVolumeGroup = getCarVolumeGroupWithNavigationBound(settings, false);
 
         carVolumeGroup.setCurrentGainIndex(TestCarAudioDeviceInfoBuilder.MIN_GAIN);
 
-        verify(settings).storeVolumeGainIndexForUser(UserHandle.USER_CURRENT, ZONE_ID, CONFIG_ID,
+        verify(settings).storeVolumeGainIndexForUser(currentUser, ZONE_ID, CONFIG_ID,
                 GROUP_ID, TestCarAudioDeviceInfoBuilder.MIN_GAIN);
     }
 

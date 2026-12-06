@@ -18,6 +18,7 @@ package android.car.user;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -31,8 +32,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * User remove result.
- *
- * @hide
  */
 @DataClass(
         genToString = true,
@@ -125,7 +124,7 @@ public final class UserRemovalResult implements Parcelable, OperationResult {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STATUS_", value = {
         STATUS_SUCCESSFUL,
         STATUS_ANDROID_FAILURE,
@@ -175,8 +174,8 @@ public final class UserRemovalResult implements Parcelable, OperationResult {
      *           {@link UserRemovalResult#STATUS_SUCCESSFUL_LAST_ADMIN_REMOVED}, or
      *           {@link UserRemovalResult#STATUS_SUCCESSFUL_SET_EPHEMERAL}, or
      *           {@link UserRemovalResult#STATUS_SUCCESSFUL_LAST_ADMIN_SET_EPHEMERAL}.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public UserRemovalResult(
             @Status int status) {
@@ -245,7 +244,7 @@ public final class UserRemovalResult implements Parcelable, OperationResult {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ UserRemovalResult(@android.annotation.NonNull android.os.Parcel in) {

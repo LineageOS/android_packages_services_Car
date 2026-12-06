@@ -21,8 +21,6 @@ import android.util.AtomicFile;
 
 /**
  * Helper for {@link AtomicFile}
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class AtomicFileHelper {

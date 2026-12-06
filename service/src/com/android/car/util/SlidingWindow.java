@@ -31,13 +31,21 @@ public class SlidingWindow<T> implements Iterable<T> {
     private final ArrayDeque<T> mElements;
     private final int mMaxSize;
 
-    /** TODO: add javadoc */
+    /**
+     * Creates a new SlidingWindow with the specified maximum size.
+     *
+     * @param size the maximum number of elements to keep in the window
+     */
     public SlidingWindow(int size) {
         mMaxSize = size;
         mElements = new ArrayDeque<>(mMaxSize);
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Adds a new sample to the window. If the window is full, the oldest sample is removed.
+     *
+     * @param sample the sample to add
+     */
     public void add(T sample) {
         if (mElements.size() == mMaxSize) {
             mElements.removeFirst();
@@ -45,7 +53,11 @@ public class SlidingWindow<T> implements Iterable<T> {
         mElements.addLast(sample);
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Adds all elements from the given iterable to the window.
+     *
+     * @param elements the elements to add
+     */
     public void addAll(Iterable<T> elements) {
         elements.forEach(this::add);
     }
@@ -55,17 +67,30 @@ public class SlidingWindow<T> implements Iterable<T> {
         return mElements.iterator();
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Returns a sequential {@link Stream} with this window as its source.
+     *
+     * @return a stream of elements in the window
+     */
     public Stream<T> stream() {
         return mElements.stream();
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Returns the number of elements currently in the window.
+     *
+     * @return the current size of the window
+     */
     public int size() {
         return mElements.size();
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Counts the number of elements in the window that match the given predicate.
+     *
+     * @param predicate the predicate to apply to elements
+     * @return the number of matching elements
+     */
     public int count(Predicate<T> predicate) {
         return (int) stream().filter(predicate).count();
     }

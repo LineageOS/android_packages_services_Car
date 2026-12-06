@@ -410,22 +410,23 @@ public final class AndroidMockitoHelper {
     }
 
     /**
-     * Mocks a call to {@code UserManager#isVisibleBackgroundUsersSupported()} that returns
+     * Mocks a call to {@code UserManager#isVisibleBackgroundFullUsersSupported()} that returns
      * {@code isVisibleBackgroundUsersSupported}.
      */
     public static void mockUmIsVisibleBackgroundUsersSupported(UserManager um,
             boolean isVisibleBackgroundUsersSupported) {
-        when(um.isVisibleBackgroundUsersSupported()).thenReturn(
+        when(um.isVisibleBackgroundFullUsersSupported()).thenReturn(
                 isVisibleBackgroundUsersSupported);
     }
 
     /**
-     * Mocks a call to {@code UserManager#isVisibleBackgroundUsersOnDefaultDisplaySupported()} that
+     * Mocks a call to
+     * {@code UserManager#isVisibleBackgroundFullUsersOnDefaultDisplaySupported()} that
      * returns {@code isVisibleBackgroundUsersOnDefaultDisplaySupported}.
      */
     public static void mockUmIsVisibleBackgroundUsersOnDefaultDisplaySupported(UserManager um,
             boolean supported) {
-        when(um.isVisibleBackgroundUsersOnDefaultDisplaySupported()).thenReturn(supported);
+        when(um.isVisibleBackgroundFullUsersOnDefaultDisplaySupported()).thenReturn(supported);
     }
 
     /**

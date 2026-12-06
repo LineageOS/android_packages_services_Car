@@ -29,8 +29,6 @@ import java.util.Objects;
 
 /**
  * Helper for {@link Context}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class ContextHelper {

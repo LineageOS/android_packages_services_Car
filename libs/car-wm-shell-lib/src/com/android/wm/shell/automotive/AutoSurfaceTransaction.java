@@ -25,6 +25,7 @@ import android.annotation.Nullable;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.util.Log;
+import android.util.SparseArray;
 import android.view.SurfaceControl;
 import android.view.SurfaceControlViewHost;
 import android.view.WindowManager;
@@ -52,6 +53,8 @@ public class AutoSurfaceTransaction {
     private final String mTransactionName;
 
     private final HashMap<AutoDecor, AutoDecorPendingChanges> mPendingAutoDecors = new HashMap<>();
+    private final SparseArray<TaskStackPendingChanges> mPendingTaskStackChanges =
+            new SparseArray<>();
 
     // Same AutoSurfaceTransaction can be reused after apply. The counter is to update the
     // TransactionName for debugging and tracking.
@@ -85,8 +88,13 @@ public class AutoSurfaceTransaction {
      * using a {@link SurfaceSyncGroup} and updates the state of all affected {@link AutoDecor}s.
      */
     public void apply() {
-        mSurfaceSyncGroup.addTransaction(mTransaction);
-        mSurfaceSyncGroup.markSyncReady();
+        if (mSurfaceSyncGroup != null && mTransaction != null) {
+            mSurfaceSyncGroup.addTransaction(mTransaction);
+            mSurfaceSyncGroup.markSyncReady();
+        } else {
+            Slogf.w(TAG, "Skipping SurfaceSyncGroup synchronization in apply: "
+                    + "mSurfaceSyncGroup=%s, mTransaction=%s", mSurfaceSyncGroup, mTransaction);
+        }
         // Update all the Decors state
         for (Map.Entry<AutoDecor, AutoDecorPendingChanges> entry : mPendingAutoDecors.entrySet()) {
             AutoDecor decor = entry.getKey();
@@ -94,9 +102,21 @@ public class AutoSurfaceTransaction {
             decorPendingChanges.applyChanges(decor);
         }
 
+        // Apply pending task changes to repository
+        for (int i = 0; i < mPendingTaskStackChanges.size(); i++) {
+            int taskId = mPendingTaskStackChanges.keyAt(i);
+            TaskStackPendingChanges changes = mPendingTaskStackChanges.valueAt(i);
+            changes.applyChanges(taskId, mAutoTaskRepository);
+        }
+
         mPendingAutoDecors.clear();
-        mSurfaceSyncGroup = new SurfaceSyncGroup(getTransactionName());
-        mTransaction = new SurfaceControl.Transaction();
+        mPendingTaskStackChanges.clear();
+        if (mSurfaceSyncGroup != null) {
+            mSurfaceSyncGroup = new SurfaceSyncGroup(getTransactionName());
+        }
+        if (mTransaction != null) {
+            mTransaction = new SurfaceControl.Transaction();
+        }
     }
 
     /**
@@ -170,6 +190,8 @@ public class AutoSurfaceTransaction {
         //  are using it as feature is not properly supported at this point.
         SurfaceControl surfaceControl = mAutoTaskRepository.getSurfaceControl(taskId);
         mTransaction.setCornerRadius(surfaceControl, cornerRadius);
+        getOrCreatePendingTaskStackChanges(taskId).setPendingCornerRadii(
+                new float[]{cornerRadius, cornerRadius, cornerRadius, cornerRadius});
         return this;
     }
 
@@ -189,6 +211,8 @@ public class AutoSurfaceTransaction {
             float topRight, float bottomLeft, float bottomRight) {
         SurfaceControl surfaceControl = mAutoTaskRepository.getSurfaceControl(taskId);
         mTransaction.setCornerRadius(surfaceControl, topLeft, topRight, bottomLeft, bottomRight);
+        getOrCreatePendingTaskStackChanges(taskId).setPendingCornerRadii(
+                new float[]{topLeft, topRight, bottomLeft, bottomRight});
         return this;
     }
 
@@ -203,6 +227,37 @@ public class AutoSurfaceTransaction {
         Objects.requireNonNull(cropBounds);
         SurfaceControl surfaceControl = mAutoTaskRepository.getSurfaceControl(taskId);
         mTransaction.setCrop(surfaceControl, cropBounds);
+        return this;
+    }
+
+    /**
+     * Sets the task surface scale.
+     *
+     * @param taskId The taskId whose surface needs to be updated.
+     * @param scaleX The scale in X direction.
+     * @param scaleY The scale in Y direction.
+     * @return This {@link AutoSurfaceTransaction} instance for chaining.
+     */
+    public AutoSurfaceTransaction setTaskSurfaceScale(int taskId, float scaleX, float scaleY) {
+        SurfaceControl surfaceControl = mAutoTaskRepository.getSurfaceControl(taskId);
+        mTransaction.setScale(surfaceControl, scaleX, scaleY);
+        return this;
+    }
+
+    /**
+     * Sets the task surface matrix.
+     *
+     * @param taskId The taskId whose surface needs to be updated.
+     * @param dsdx The X scale.
+     * @param dtdx The X skew.
+     * @param dtdy The Y skew.
+     * @param dsdy The Y scale.
+     * @return This {@link AutoSurfaceTransaction} instance for chaining.
+     */
+    public AutoSurfaceTransaction setTaskSurfaceMatrix(int taskId, float dsdx, float dtdx,
+            float dtdy, float dsdy) {
+        SurfaceControl surfaceControl = mAutoTaskRepository.getSurfaceControl(taskId);
+        mTransaction.setMatrix(surfaceControl, dsdx, dtdx, dtdy, dsdy);
         return this;
     }
 
@@ -293,6 +348,48 @@ public class AutoSurfaceTransaction {
             return this;
         }
         mTransaction.setCrop(surfaceControl, cropBounds);
+        return this;
+    }
+
+    /**
+     * Sets the Auto Decor scale.
+     *
+     * @param autoDecor The {@link AutoDecor} to update.
+     * @param scaleX The scale in X direction.
+     * @param scaleY The scale in Y direction.
+     * @return This {@link AutoSurfaceTransaction} instance for chaining.
+     */
+    public AutoSurfaceTransaction setScale(@NonNull AutoDecor autoDecor, float scaleX,
+            float scaleY) {
+        Objects.requireNonNull(autoDecor);
+        SurfaceControl surfaceControl = getSurfaceControl(autoDecor);
+        if (surfaceControl == null) {
+            Slogf.e(TAG, "surfaceControl is null. Not setting scale.");
+            return this;
+        }
+        mTransaction.setScale(surfaceControl, scaleX, scaleY);
+        return this;
+    }
+
+    /**
+     * Sets the Auto Decor matrix.
+     *
+     * @param autoDecor The {@link AutoDecor} to update.
+     * @param dsdx The X scale.
+     * @param dtdx The X skew.
+     * @param dtdy The Y skew.
+     * @param dsdy The Y scale.
+     * @return This {@link AutoSurfaceTransaction} instance for chaining.
+     */
+    public AutoSurfaceTransaction setMatrix(@NonNull AutoDecor autoDecor, float dsdx, float dtdx,
+            float dtdy, float dsdy) {
+        Objects.requireNonNull(autoDecor);
+        SurfaceControl surfaceControl = getSurfaceControl(autoDecor);
+        if (surfaceControl == null) {
+            Slogf.e(TAG, "surfaceControl is null. Not setting matrix.");
+            return this;
+        }
+        mTransaction.setMatrix(surfaceControl, dsdx, dtdx, dtdy, dsdy);
         return this;
     }
 
@@ -408,6 +505,36 @@ public class AutoSurfaceTransaction {
             decor.updateVisibility(mPendingIsVisible);
             decor.updateBounds(mPendingBounds);
             decor.updateZOrder(mPendingZOrder);
+        }
+    }
+
+    private TaskStackPendingChanges getOrCreatePendingTaskStackChanges(int taskId) {
+        TaskStackPendingChanges changes = mPendingTaskStackChanges.get(taskId);
+        if (changes == null) {
+            changes = new TaskStackPendingChanges();
+            mPendingTaskStackChanges.put(taskId, changes);
+        }
+        return changes;
+    }
+
+    /**
+     * Holds pending visual property changes (like corner radii, and potentially
+     * scale, crop, or position in the future) for a task stack's surface leash.
+     *
+     * This class is named generically to allow future extensibility when other
+     * surface properties need to be deferred and committed atomically on transaction apply.
+     */
+    private static class TaskStackPendingChanges {
+        private float[] mPendingCornerRadii;
+
+        public void setPendingCornerRadii(float[] radii) {
+            mPendingCornerRadii = radii;
+        }
+
+        public void applyChanges(int taskId, AutoTaskRepository repository) {
+            if (mPendingCornerRadii != null) {
+                repository.setTaskCornerRadii(taskId, mPendingCornerRadii);
+            }
         }
     }
 }

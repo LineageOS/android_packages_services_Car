@@ -130,6 +130,7 @@ prebuilt_etc {
     sub_dir: "permissions",
     src: "com.android.car.settings.xml",
     filename_from_src: true,
+    system_ext_specific: true,
 }
 
 prebuilt_etc {
@@ -291,6 +292,13 @@ prebuilt_etc {
     src: "default_com.android.car.driverui.xml",
     filename_from_src: true,
     product_specific: true,
+}
+
+prebuilt_etc {
+    name: "allowed_default_com.android.car.carlauncher",
+    sub_dir: "default-permissions",
+    src: "default_com.android.car.carlauncher.xml",
+    filename_from_src: true,
 }
 
 prebuilt_etc {

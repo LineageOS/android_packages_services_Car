@@ -18,6 +18,7 @@ package android.car.watchdog;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -28,8 +29,6 @@ import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
 
 /**
  * System-wide disk I/O overuse alert threshold.
- *
- * @hide
  */
 @SystemApi
 public final class IoOveruseAlertThreshold implements Parcelable {
@@ -59,7 +58,6 @@ public final class IoOveruseAlertThreshold implements Parcelable {
      *   Alert I/O overuse on reaching the written bytes/second over {@link #mDurationInSeconds}.
      *
      *   <p>Must provide non-zero bytes.
-     * @hide
      */
     @TestApi
     public IoOveruseAlertThreshold(
@@ -105,7 +103,7 @@ public final class IoOveruseAlertThreshold implements Parcelable {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     /* package-private */ IoOveruseAlertThreshold(@NonNull android.os.Parcel in) {
         long durationInSeconds = in.readLong();

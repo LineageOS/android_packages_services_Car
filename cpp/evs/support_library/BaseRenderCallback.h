@@ -25,11 +25,10 @@ namespace support {
 
 class BaseRenderCallback {
 public:
-    // TODO(b/130246434): Rename the callback to a more accurate name since
-    // the callback itself is about image inline processing. Also avoid
-    // passing in two frames, since the two frames are almost identical except
-    // for the data pointer. Instead, pass in one input frame and one output
-    // data pointer.
+    // To better reflect its image processing role, this class could be
+    // renamed. The render() method could also be updated to accept an input
+    // frame and an output data pointer, rather than two full frames, to reduce
+    // parameter redundancy. See b/130246434 for context.
     virtual void render(const Frame& in, const Frame& out) = 0;
     virtual ~BaseRenderCallback() {}
 };

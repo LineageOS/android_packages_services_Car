@@ -1082,9 +1082,9 @@ public final class WatchdogPerfHandlerStable implements WatchdogPerfHandlerInter
      * previous boot and sends them to the CarWatchdog daemon.
      */
     @Override
-    public void asyncFetchTodayIoUsageStats() {
+    public void asyncSendTodayIoUsageStatsToDaemon() {
         mServiceHandler.post(() -> {
-            Trace.beginSection("WdPerfHandlerStable.asyncFetchTodayIoUsageStats");
+            Trace.beginSection("WdPerfHandlerStable.asyncSendTodayIoUsageStatsToDaemon");
             List<UserPackageIoUsageStats> todayIoUsageStats = getTodayIoUsageStats();
             try {
                 mCarWatchdogDaemonHelper.onTodayIoUsageStatsFetched(todayIoUsageStats);
@@ -1482,8 +1482,9 @@ public final class WatchdogPerfHandlerStable implements WatchdogPerfHandlerInter
      * no writing is executed.
      */
     @Override
-    public void writeToDatabase() {
+    public void writeToDatabase(String reason) {
         if (!mWatchdogStorage.startWrite()) {
+            Slogf.i(TAG, "Database is marked as clean or another write is in progress.");
             return;
         }
         Trace.beginSection("WdPerfHandlerStable.writeToDatabase");
@@ -1533,6 +1534,7 @@ public final class WatchdogPerfHandlerStable implements WatchdogPerfHandlerInter
             if (writeStats(ioUsageStatsEntries, forgivePackagesByUserId)
                     && userPackageSettingResult) {
                 mWatchdogStorage.markWriteSuccessful();
+                Slogf.i(TAG, "Reason for database write: %s", reason);
             }
         } finally {
             mWatchdogStorage.endWrite();
@@ -1659,7 +1661,7 @@ public final class WatchdogPerfHandlerStable implements WatchdogPerfHandlerInter
             mLatestStatsReportDate = currentDate;
             checkAndResetUserPackageKillableStatesLocked();
         }
-        writeToDatabase();
+        writeToDatabase("checkAndHandleDateChange");
         synchronized (mLock) {
             for (int i = 0; i < mUsageByUserPackage.size(); i++) {
                 mUsageByUserPackage.valueAt(i).resetStats();

@@ -21,8 +21,6 @@ import android.os.SystemProperties;
 
 /**
  * Class to hold car builtin library's common stuffs.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class CarBuiltin {

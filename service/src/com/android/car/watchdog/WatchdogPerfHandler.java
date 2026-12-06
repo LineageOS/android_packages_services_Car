@@ -358,8 +358,8 @@ public final class WatchdogPerfHandler implements WatchdogPerfHandlerInterface {
      * previous boot and sends them to the CarWatchdog daemon.
      */
     @Override
-    public void asyncFetchTodayIoUsageStats() {
-        mIoOveruseHandler.asyncFetchTodayIoUsageStats();
+    public void asyncSendTodayIoUsageStatsToDaemon() {
+        mIoOveruseHandler.asyncSendTodayIoUsageStatsToDaemon();
     }
 
     /** Returns today's I/O usage stats for all packages collected during the previous boot. */
@@ -479,8 +479,8 @@ public final class WatchdogPerfHandler implements WatchdogPerfHandlerInterface {
      * no writing is executed.
      */
     @Override
-    public void writeToDatabase() {
-        mIoOveruseHandler.writeToDatabase();
+    public void writeToDatabase(String reason) {
+        mIoOveruseHandler.writeToDatabase(reason);
     }
 
     @GuardedBy("mLock")

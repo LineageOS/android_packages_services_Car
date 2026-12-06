@@ -22,7 +22,7 @@ import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_SWITCHIN
 import static android.view.Display.INVALID_DISPLAY;
 import static android.view.Display.STATE_ON;
 
-import static com.android.car.CarServiceUtils.getHandlerThread;
+import static com.android.car.CarServiceUtils.acquireHandlerThread;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DUMP_INFO;
 import static com.android.car.internal.common.CommonConstants.EMPTY_INT_ARRAY;
 
@@ -250,7 +250,7 @@ public final class CarOccupantZoneService extends ICarOccupantZone.Stub
     private int mDriverSeat = VehicleAreaSeat.SEAT_UNKNOWN;
     private final UserHandleHelper mUserHandleHelper;
 
-    final Handler mHandler = new Handler(getHandlerThread(HANDLER_THREAD_NAME).getLooper());
+    final Handler mHandler = new Handler(acquireHandlerThread(HANDLER_THREAD_NAME).getLooper());
 
     public CarOccupantZoneService(Context context) {
         this(context, context.getSystemService(DisplayManager.class),

@@ -115,6 +115,36 @@ public final class InputSanitizationUtilsUnitTest {
     }
 
     @Test
+    public void sanitizeUpdateRateHz_returnsMinUpdateRateHzIfNaN() {
+        assertThat(
+                        InputSanitizationUtils.sanitizeUpdateRateHz(
+                                CAR_PROPERTY_CONFIG_BUILDER
+                                        .setChangeMode(
+                                                CarPropertyConfig
+                                                        .VEHICLE_PROPERTY_CHANGE_MODE_CONTINUOUS)
+                                        .setMinSampleRate(MIN_UPDATE_RATE_HZ)
+                                        .setMaxSampleRate(MAX_UPDATE_RATE_HZ)
+                                        .build(),
+                                Float.NaN))
+                .isEqualTo(MIN_UPDATE_RATE_HZ);
+    }
+
+    @Test
+    public void sanitizeUpdateRateHz_returnsMinUpdateRateHzIfInfinity() {
+        assertThat(
+                        InputSanitizationUtils.sanitizeUpdateRateHz(
+                                CAR_PROPERTY_CONFIG_BUILDER
+                                        .setChangeMode(
+                                                CarPropertyConfig
+                                                        .VEHICLE_PROPERTY_CHANGE_MODE_CONTINUOUS)
+                                        .setMinSampleRate(MIN_UPDATE_RATE_HZ)
+                                        .setMaxSampleRate(MAX_UPDATE_RATE_HZ)
+                                        .build(),
+                                Float.POSITIVE_INFINITY))
+                .isEqualTo(MIN_UPDATE_RATE_HZ);
+    }
+
+    @Test
     public void testIsVurAllowed() {
         CarPropertyConfig config = mock(CarPropertyConfig.class);
         when(config.getChangeMode()).thenReturn(
@@ -191,9 +221,26 @@ public final class InputSanitizationUtilsUnitTest {
                 config, 0.1f)).isEqualTo(0.1f);
         assertThat(InputSanitizationUtils.sanitizeResolution(featureFlags,
                 config, 1.0f)).isEqualTo(1.0f);
+        assertThat(InputSanitizationUtils.sanitizeResolution(featureFlags,
+                config, 1e-7f)).isEqualTo(1e-7f);
         assertThrows(IllegalArgumentException.class,
                 () -> InputSanitizationUtils.sanitizeResolution(featureFlags,
                         config, 2.0f));
+        assertThrows(IllegalArgumentException.class,
+                () -> InputSanitizationUtils.sanitizeResolution(featureFlags,
+                        config, 1e-8f));
+        assertThrows(IllegalArgumentException.class,
+                () -> InputSanitizationUtils.sanitizeResolution(featureFlags,
+                        config, -0.1f));
+        assertThrows(IllegalArgumentException.class,
+                () -> InputSanitizationUtils.sanitizeResolution(featureFlags,
+                        config, Float.NaN));
+        assertThrows(IllegalArgumentException.class,
+                () -> InputSanitizationUtils.sanitizeResolution(featureFlags,
+                        config, Float.POSITIVE_INFINITY));
+        assertThrows(IllegalArgumentException.class,
+                () -> InputSanitizationUtils.sanitizeResolution(featureFlags,
+                        config, Float.NEGATIVE_INFINITY));
     }
 
     private static CarSubscription newCarSubscription(int propertyId, int[] areaIds,

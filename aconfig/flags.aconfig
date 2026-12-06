@@ -21,29 +21,21 @@ flag {
   }
 }
 
-flag {
-  name: "supports_secure_passenger_users"
-  is_exported: true
-  namespace: "car_framework"
-  description: "Support secure users to run as passengers"
-  bug: "367787957"
-}
-
-flag {
-  name: "rros_per_occupant_zone"
-    namespace: "car_framework"
-    description: "Selectively enable RROs for different occupant zones"
-    bug: "467141039"
-}
-
 # CarMediaService
 flag {
-  name: "clear_user_data_on_stopped"
+  name: "background_audio_while_driving_refactor"
   namespace: "car_framework"
-  description: "Clear user data on user stopped"
-  bug: "487381528"
+  description: "Controls background audio support and concurrent playback filtering while driving"
+  bug: "465831481"
+}
+
+flag {
+  name: "init_users_pending_unlock"
+  namespace: "car_framework"
+  description: "Wait until user 0 is unlocked before initializing other users in CarMediaService"
+  bug: "548574660"
   metadata {
-      purpose: PURPOSE_BUGFIX
+    purpose: PURPOSE_BUGFIX
   }
 }
 
@@ -103,14 +95,6 @@ flag {
   bug: "302339402"
 }
 
-# CarPowerManager
-flag {
-  name: "car_power_policy_refactoring"
-  namespace: "car_framework"
-  description: "Controls whether refactored car power policy daemon handles power policy change request"
-  bug: "286303350"
-}
-
 flag {
   name: "native_power_notifications"
   namespace: "car_framework"
@@ -142,6 +126,16 @@ flag {
 
 # CarAudioManager
 flag {
+  name: "audio_focus_spoofing_bugfix"
+  namespace: "car_framework"
+  description: "Controls whether to enforce uid validation on audio focus request and abandon"
+  bug: "513572916"
+  metadata {
+      purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "audio_focus_enforcement"
   namespace: "car_framework"
   description: "Controls whether to enforce audio focus in car audio service"
@@ -162,14 +156,6 @@ flag {
     namespace: "car_framework"
     description: "Controls whether car audio can be configured with min/max activation volume"
     bug: "310667172"
-}
-
-flag {
-    name: "car_audio_mute_ambiguity"
-    is_exported: true
-    namespace: "car_framework"
-    description: "Controls whether mute ambiguity API works on car audio system"
-    bug: "321063661"
 }
 
 flag {
@@ -298,13 +284,6 @@ flag {
 }
 
 flag {
-  name: "create_car_use_notifications"
-  namespace: "car_framework"
-  description: "Optimized Car.createCar implementation using ServiceManagerHelper.registerForNotifications and binder death recipient"
-  bug: "343489611"
-}
-
-flag {
   name: "car_property_status_detailed_not_available"
   namespace: "car_framework"
   description: "Expose detailed not available status codes for CarPropertyValue"
@@ -388,14 +367,6 @@ flag {
 }
 
 flag {
-  name: "camera2_sample_rear_view_service"
-  namespace: "car_perception"
-  description: "A sample implementation of rear view camera service using camera2."
-  bug: "458092316"
-  is_fixed_read_only: true
-}
-
-flag {
   name: "car_evs_deprecation"
   namespace: "car_perception"
   description: "Marks EVS functionality and APIs as being deprecated."
@@ -429,22 +400,6 @@ flag {
   bug: "331282711"
 }
 
-# CarInputService
-flag {
-  name: "car_input_start_btpairing_lptt"
-  namespace: "car_framework"
-  description: "Start BT pairing form long press PTT"
-  bug: "352562350"
-}
-
-# Features that Support SDV on IVI
-flag {
-    name: "package_manager_extensions_for_sdv"
-    namespace: "car_framework"
-    description: "Enables SDV to access packages manager functions"
-    bug: "344832846"
-}
-
 # 3P VHAL Property Strategy
 flag {
     name: "vehicle_property_remove_system_api_tags"
@@ -467,22 +422,6 @@ flag {
     namespace: "car_perception"
     description: "Expose vehicle property enum constants as public APIs instead of system APIs"
     bug: "402626294"
-}
-
-# DisplayCompat density feature
-flag {
-    name: "display_compatibility_density"
-    namespace: "car_framework"
-    description: "Density dpi scaling of display compat apps"
-    bug: "379954641"
-}
-
-# DisplayCompat v2 feature development
-flag {
-    name: "display_compatibility_v2"
-    namespace: "car_sys_exp"
-    description: "This flag controls v2 development to enable display compatibility feature."
-    bug: "364382110"
 }
 
 # CarWatchdog ANR Kill Metrics Reporting
@@ -523,4 +462,31 @@ flag {
     namespace: "car_framework"
     description: "Support starting a cluster activity in a root task"
     bug: "437049703"
+}
+
+# Manage Slim passenger profiles in MUMD v2 to create seamless passenger experience
+flag {
+    name: "manage_slim_profile"
+    namespace: "car_framework"
+    description: "Manage slim passenger profiles that are dependent on the driver for setups"
+    bug: "529130584"
+}
+
+# moveTaskToDisplay API
+flag {
+  name: "move_task_to_display"
+  namespace: "car_framework"
+  description: "Enables the moveTaskToDisplay API in CarActivityManager"
+  bug: "489835370"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+# Per-Root-Task UxRe
+flag {
+    name: "enable_car_uxre_per_root_task"
+    namespace: "car_framework"
+    description: "Enables Per-Root-Task UX restrictions."
+    bug: "462468821"
 }

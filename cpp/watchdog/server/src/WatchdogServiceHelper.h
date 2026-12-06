@@ -67,7 +67,8 @@ private:
 // CarWatchdogService except the registration APIs.
 class WatchdogServiceHelper final :
       public WatchdogServiceHelperInterface,
-      public WatchdogServiceHelperBase {
+      public WatchdogServiceHelperBase,
+      public std::enable_shared_from_this<WatchdogServiceHelper> {
 public:
     WatchdogServiceHelper();
 

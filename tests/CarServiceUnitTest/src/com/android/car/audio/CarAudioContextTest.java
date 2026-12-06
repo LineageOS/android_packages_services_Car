@@ -99,6 +99,7 @@ public class CarAudioContextTest extends AbstractExtendedMockitoTestCase {
 
     private static final int INVALID_CONTEXT_ID = 0;
     private static final int INVALID_CONTEXT = -5;
+    private static final int INVALID_USAGE_VALUE = 9999;
 
     public static final @CarAudioContext.AudioContext int TEST_MEDIA_CONTEXT =
             TEST_CAR_AUDIO_CONTEXT.getContextForAudioAttribute(TEST_MEDIA_ATTRIBUTE);
@@ -545,6 +546,18 @@ public class CarAudioContextTest extends AbstractExtendedMockitoTestCase {
 
         expectWithMessage("Critical audio attributes")
                 .that(createdAttributes).isEqualTo(attributes);
+    }
+
+    @Test
+    public void getAudioAttributeFromUsage_withInvalidUsage_fallbackToUnknown() {
+        AudioAttributes expectedAttributes =
+                new AudioAttributes.Builder().setUsage(USAGE_UNKNOWN).build();
+
+        AudioAttributes createdAttributes =
+                CarAudioContext.getAudioAttributeFromUsage(INVALID_USAGE_VALUE);
+
+        expectWithMessage("Invalid audio attributes fallback")
+                .that(createdAttributes).isEqualTo(expectedAttributes);
     }
 
     @Test

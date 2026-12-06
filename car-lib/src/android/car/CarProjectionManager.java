@@ -22,6 +22,7 @@ import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DE
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -73,8 +74,6 @@ import java.util.concurrent.Executor;
  *
  * A client must have {@link Car#PERMISSION_CAR_PROJECTION} permission in order to access this
  * manager.
- *
- * @hide
  */
 @SystemApi
 public final class CarProjectionManager extends CarManagerBase {
@@ -176,10 +175,10 @@ public final class CarProjectionManager extends CarManagerBase {
      */
     public static final int KEY_EVENT_CALL_LONG_PRESS_KEY_UP = 7;
 
-    /** @hide */
+    @Hide
     public static final int NUM_KEY_EVENTS = 8;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "KEY_EVENT_", value = {
             KEY_EVENT_VOICE_SEARCH_KEY_DOWN,
@@ -194,11 +193,13 @@ public final class CarProjectionManager extends CarManagerBase {
     @Target({ElementType.TYPE_USE})
     public @interface KeyEventNum {}
 
-    /** @hide */
+    @Hide
     public static final int PROJECTION_AP_STARTED = 0;
-    /** @hide */
+
+    @Hide
     public static final int PROJECTION_AP_STOPPED = 1;
-    /** @hide */
+
+    @Hide
     public static final int PROJECTION_AP_FAILED = 2;
 
     private final ICarProjection mService;
@@ -245,9 +246,7 @@ public final class CarProjectionManager extends CarManagerBase {
                 @NonNull List<ProjectionStatus> details);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public CarProjectionManager(Car car, IBinder service) {
         super(car);
         mService = ICarProjection.Stub.asInterface(service);
@@ -260,8 +259,8 @@ public final class CarProjectionManager extends CarManagerBase {
      *
      * @deprecated Use
      * {@link CarProjectionManager#registerProjectionListener(CarProjectionListener, int)} instead.
-     * @hide
      */
+    @Hide
     @ExcludeFromCodeCoverageGeneratedReport(reason = DEPRECATED_CODE)
     @Deprecated
     public void regsiterProjectionListener(CarProjectionListener listener, int voiceSearchFilter) {
@@ -294,8 +293,8 @@ public final class CarProjectionManager extends CarManagerBase {
      * Compatibility with previous APIs due to typo
      *
      * @deprecated Use {@link CarProjectionManager#unregisterProjectionListener() instead.
-     * @hide
      */
+    @Hide
     @ExcludeFromCodeCoverageGeneratedReport(reason = DEPRECATED_CODE)
     @Deprecated
     public void unregsiterProjectionListener() {
@@ -511,7 +510,7 @@ public final class CarProjectionManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onCarDisconnected() {
         // nothing to do

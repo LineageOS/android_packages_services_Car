@@ -27,8 +27,6 @@ import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
 
 /**
  * Provide access to {@code android.view.WindowManager} calls.
- *
- * @hide
  */
 @SystemApi
 public final class WindowManagerHelper {

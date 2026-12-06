@@ -209,8 +209,8 @@ TEST_F(EvsEnumeratorHidlUnitTest_1_0, VerifyStartAndStopVideoStream) {
         EXPECT_EQ(std::future_status::ready, result.wait_for(kResultTimeout));
         ASSERT_TRUE(result.get());
 
-        // TODO(b/250699038): This test will likely fail to request a video
-        //                    stream on the next camera without this interval.
+        // A 500ms interval is required to prevent failures when requesting a video
+        // stream on the next camera. See b/250699038 for context.
         std::this_thread::sleep_for(500ms);
     }
 }
@@ -250,8 +250,8 @@ TEST_F(EvsEnumeratorHidlUnitTest_1_0, VerifyMultipleClientsStreaming) {
         ASSERT_TRUE(result0.get());
         ASSERT_TRUE(result1.get());
 
-        // TODO(b/250699038): This test will likely fail to request a video
-        //                    stream on the next camera without this interval.
+        // A 500ms interval is required to prevent failures when requesting a video
+        // stream on the next camera. See b/250699038 for context.
         std::this_thread::sleep_for(500ms);
     }
 }
@@ -294,8 +294,8 @@ TEST_F(EvsEnumeratorHidlUnitTest_1_0, VerifyMultipleCamerasStreaming) {
         ASSERT_TRUE(result0.get());
         ASSERT_TRUE(result1.get());
 
-        // TODO(b/250699038): This test will likely fail to request a video
-        //                    stream on the next camera without this interval.
+        // A 500ms interval is required to prevent failures when requesting a video
+        // stream on the next camera. See b/250699038 for context.
         std::this_thread::sleep_for(500ms);
     }
 }

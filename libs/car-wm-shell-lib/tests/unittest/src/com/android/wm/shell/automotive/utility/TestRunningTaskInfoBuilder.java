@@ -46,7 +46,8 @@ public final class TestRunningTaskInfoBuilder {
     private int mUserId = -1;
     private Intent mBaseIntent = new Intent();
     private ComponentName mBaseActivity = null;
-    private ComponentName mTopActivity = null;
+    private ComponentName mTopActivity =
+            new ComponentName("com.android.shell", "com.android.shell.TestActivity");
     private @WindowConfiguration.ActivityType int mActivityType = ACTIVITY_TYPE_STANDARD;
     private @WindowConfiguration.WindowingMode int mWindowingMode = WINDOWING_MODE_UNDEFINED;
     private @WindowConfiguration.ActivityType int mTopActivityType = ACTIVITY_TYPE_STANDARD;

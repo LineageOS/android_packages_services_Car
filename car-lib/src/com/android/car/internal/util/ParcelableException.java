@@ -46,7 +46,13 @@ public final class ParcelableException extends RuntimeException implements Parce
         super(t);
     }
 
-    /** Check class javadoc. */
+    /**
+     * Rethrows the wrapped exception if it is an instance of the specified class.
+     *
+     * @param clazz the expected class of the exception to rethrow
+     * @param <T> the type of the exception
+     * @throws T if the wrapped exception is an instance of clazz
+     */
     @SuppressWarnings("unchecked")
     public <T extends Throwable> void maybeRethrow(Class<T> clazz) throws T {
         if (clazz.isAssignableFrom(getCause().getClass())) {
@@ -54,7 +60,14 @@ public final class ParcelableException extends RuntimeException implements Parce
         }
     }
 
-    /** Check class javadoc. */
+    /**
+     * Reads and reconstructs a {@link Throwable} from the given {@link Parcel}.
+     * If the throwable class cannot be loaded or instantiated, a fallback {@link RuntimeException}
+     * is returned.
+     *
+     * @param in the parcel to read from
+     * @return the reconstructed Throwable
+     */
     public static Throwable readFromParcel(Parcel in) {
         final String name = in.readString();
         final String msg = in.readString();
@@ -68,7 +81,12 @@ public final class ParcelableException extends RuntimeException implements Parce
         return new RuntimeException(name + ": " + msg);
     }
 
-    /** Check class javadoc. */
+    /**
+     * Writes the class name and message of the given {@link Throwable} to the {@link Parcel}.
+     *
+     * @param out the parcel to write to
+     * @param t the throwable to write
+     */
     public static void writeToParcel(Parcel out, Throwable t) {
         out.writeString(t.getClass().getName());
         out.writeString(t.getMessage());

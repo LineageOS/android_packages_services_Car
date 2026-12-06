@@ -212,7 +212,7 @@ public class AudioTestFragment extends Fragment {
 
                     mCarAudioManager = (CarAudioManager) car.getCarManager(Car.AUDIO_SERVICE);
                     handleBluetoothPermissionIfNeeded();
-                    handleSetUpZoneSelection();
+                    handleSetUpZoneSelection(view);
 
                     handleSetUpZoneConfigurationSelection(view);
                 });
@@ -676,17 +676,21 @@ public class AudioTestFragment extends Fragment {
         if (DBG) {
             Log.d(TAG, "Zone Selected: " + zone);
         }
-        if (IS_EMULATOR && zone != PRIMARY_AUDIO_ZONE) {
+        if (zone != PRIMARY_AUDIO_ZONE) {
             setZoneToPlayOnSpeaker(zone);
         }
     }
 
-    private void handleSetUpZoneSelection() {
+    private void handleSetUpZoneSelection(View view) {
         if (!IS_EMULATOR || !mCarAudioManager.isAudioFeatureEnabled(
                 AUDIO_FEATURE_DYNAMIC_ROUTING)) {
+            mZoneSpinner.setVisibility(View.GONE);
+            View zoneSelectionTitle = view.findViewById(R.id.zone_selection_title);
+            if (zoneSelectionTitle != null) {
+                zoneSelectionTitle.setVisibility(View.GONE);
+            }
             return;
         }
-        mZoneSpinner.setEnabled(true);
         List<Integer> zoneList = mCarAudioManager.getAudioZoneIds();
         Integer[] zoneArray = zoneList.stream()
                 .filter(i -> i != PRIMARY_AUDIO_ZONE).toArray(Integer[]::new);

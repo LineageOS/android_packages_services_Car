@@ -28,6 +28,7 @@ import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.description;
 import static org.mockito.Mockito.mock;
@@ -37,6 +38,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.car.Car;
 import android.car.media.CarAudioManager;
 import android.car.oem.CarAudioFeaturesInfo;
 import android.car.test.NoActiveHandlerThreadCheckerRule;
@@ -207,14 +209,63 @@ public final class CarZonesAudioFocusUnitTest {
     }
 
     @Test
-    public void onAudioFocusRequest_withValidBundledZoneId_passesRequestToBundledZone() {
+    public void
+            onAudioFocusRequest_withValidBundledZoneIdWithPermission_passesRequestToBundledZone() {
+        // GIVEN: The client UID defaults to PRIMARY_ZONE_ID.
         withUidRoutingToZone(PRIMARY_ZONE_ID);
         when(mCarAudioService.isAudioZoneIdValid(SECONDARY_ZONE_ID)).thenReturn(true);
+        // AND: The client has the required CAR_CONTROL_AUDIO_SETTINGS permission.
+        mockAudioSettingsPermission(CLIENT_UID, true);
+        // AND: The request attempts to override and target SECONDARY_ZONE_ID.
         AudioFocusInfo audioFocusInfo = generateAudioFocusInfoWithBundledZoneId(SECONDARY_ZONE_ID);
 
+        // WHEN: Audio focus is requested.
         mCarZonesAudioFocus.onAudioFocusRequest(audioFocusInfo, AUDIOFOCUS_REQUEST_GRANTED);
 
+        // THEN: The override is allowed, and the request is routed to SECONDARY_ZONE_ID.
         verify(mFocusMocks.get(SECONDARY_ZONE_ID))
+                .onAudioFocusRequest(audioFocusInfo, AUDIOFOCUS_REQUEST_GRANTED);
+    }
+
+    @Test
+    public void
+            onAudioFocusRequest_withValidBundledZoneIdWithoutPermission_passesRequestBasedOnUid() {
+        // GIVEN: The client UID defaults to PRIMARY_ZONE_ID.
+        withUidRoutingToZone(PRIMARY_ZONE_ID);
+        when(mCarAudioService.isAudioZoneIdValid(SECONDARY_ZONE_ID)).thenReturn(true);
+        // AND: The client does NOT have the required CAR_CONTROL_AUDIO_SETTINGS permission.
+        mockAudioSettingsPermission(CLIENT_UID, false);
+        // AND: The request attempts to override and target SECONDARY_ZONE_ID.
+        AudioFocusInfo audioFocusInfo = generateAudioFocusInfoWithBundledZoneId(SECONDARY_ZONE_ID);
+
+        // WHEN: Audio focus is requested.
+        mCarZonesAudioFocus.onAudioFocusRequest(audioFocusInfo, AUDIOFOCUS_REQUEST_GRANTED);
+
+        // THEN: The override is rejected, and the request falls back to the default
+        // PRIMARY_ZONE_ID.
+        verify(mFocusMocks.get(PRIMARY_ZONE_ID))
+                .onAudioFocusRequest(audioFocusInfo, AUDIOFOCUS_REQUEST_GRANTED);
+        // AND: The request is NOT routed to the requested SECONDARY_ZONE_ID.
+        verify(mFocusMocks.get(SECONDARY_ZONE_ID), never())
+                .onAudioFocusRequest(any(), anyInt());
+    }
+
+    @Test
+    public void
+            onAudioFocusRequest_withValidBundledSameZoneIdWithoutPermission_passesRequest() {
+        // GIVEN: The client UID defaults to PRIMARY_ZONE_ID.
+        withUidRoutingToZone(PRIMARY_ZONE_ID);
+        when(mCarAudioService.isAudioZoneIdValid(PRIMARY_ZONE_ID)).thenReturn(true);
+        // AND: The client does NOT have the required CAR_CONTROL_AUDIO_SETTINGS permission.
+        mockAudioSettingsPermission(CLIENT_UID, false);
+        // AND: The request attempts to target PRIMARY_ZONE_ID (same as default).
+        AudioFocusInfo audioFocusInfo = generateAudioFocusInfoWithBundledZoneId(PRIMARY_ZONE_ID);
+
+        // WHEN: Audio focus is requested.
+        mCarZonesAudioFocus.onAudioFocusRequest(audioFocusInfo, AUDIOFOCUS_REQUEST_GRANTED);
+
+        // THEN: The request is routed to PRIMARY_ZONE_ID (since it matches the default).
+        verify(mFocusMocks.get(PRIMARY_ZONE_ID))
                 .onAudioFocusRequest(audioFocusInfo, AUDIOFOCUS_REQUEST_GRANTED);
     }
 
@@ -567,6 +618,11 @@ public final class CarZonesAudioFocusUnitTest {
 
     private void withUidRoutingToZone(int zoneId) {
         when(mCarAudioService.getZoneIdForAudioFocusInfo(any())).thenReturn(zoneId);
+    }
+
+    private void mockAudioSettingsPermission(int uid, boolean granted) {
+        when(mCarAudioService.hasPermissionForUid(uid,
+                Car.PERMISSION_CAR_CONTROL_AUDIO_SETTINGS)).thenReturn(granted);
     }
 
     private CarAudioFeaturesInfo getCarAudioFeaturesInfo() {

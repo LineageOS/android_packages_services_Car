@@ -68,10 +68,15 @@ package android.car.builtin.app {
     method public static boolean isKeyguardLocked();
   }
 
+  public final class NotificationHelper {
+    method public static void registerAsSystemService(@NonNull android.content.Context, @NonNull android.service.notification.NotificationListenerService, @NonNull android.content.ComponentName, int) throws android.os.RemoteException;
+    method public static void unregisterAsSystemService(@NonNull android.service.notification.NotificationListenerService) throws android.os.RemoteException;
+  }
+
   public class TaskInfoHelper {
-    method public static int geParentTaskId(@NonNull android.app.TaskInfo);
     method @NonNull public static android.graphics.Rect getBounds(@NonNull android.app.TaskInfo);
     method public static int getDisplayId(@NonNull android.app.TaskInfo);
+    method public static int getParentTaskId(@NonNull android.app.TaskInfo);
     method public static android.os.IBinder getToken(@NonNull android.app.TaskInfo);
     method public static int getUserId(@NonNull android.app.TaskInfo);
     method public static boolean isVisible(@NonNull android.app.TaskInfo);
@@ -347,10 +352,10 @@ package android.car.builtin.os {
     method public static String getDefaultUserTypeForUserInfoFlags(int);
     method public static int getMainDisplayIdAssignedToUser(@NonNull android.os.UserManager);
     method public static int getMaxRunningUsers(@NonNull android.content.Context);
-    method public static int getMaxSupportedUsers(@NonNull android.content.Context);
     method @NonNull public static java.util.List<android.os.UserHandle> getUserHandles(@NonNull android.os.UserManager, boolean);
     method @Deprecated @NonNull public static java.util.List<android.os.UserHandle> getUserHandles(@NonNull android.os.UserManager, boolean, boolean, boolean);
     method public static int getUserId(int);
+    method public static boolean hasAcceptSharedTokens(@NonNull android.os.UserManager, @NonNull android.os.UserHandle);
     method public static boolean isEnabledUser(@NonNull android.os.UserManager, @NonNull android.os.UserHandle);
     method public static boolean isEphemeralUser(@NonNull android.os.UserManager, @NonNull android.os.UserHandle);
     method public static boolean isFullUser(@NonNull android.os.UserManager, @NonNull android.os.UserHandle);
@@ -359,6 +364,7 @@ package android.car.builtin.os {
     method public static boolean isVisibleBackgroundUsersOnDefaultDisplaySupported(@NonNull android.os.UserManager);
     method public static boolean isVisibleBackgroundUsersSupported(@NonNull android.os.UserManager);
     method public static boolean markGuestForDeletion(@NonNull android.os.UserManager, @NonNull android.os.UserHandle);
+    method public static void setUserRestriction(@NonNull android.os.UserManager, @NonNull String, boolean, @NonNull android.os.UserHandle);
     field public static final int FLAG_ADMIN = 2; // 0x2
     field public static final int FLAG_DEMO = 512; // 0x200
     field public static final int FLAG_DISABLED = 64; // 0x40
@@ -411,6 +417,35 @@ package android.car.builtin.provider {
 
   public final class SettingsHelper {
     field public static final String SYSTEM_LOCALES = "system_locales";
+  }
+
+}
+
+package android.car.builtin.remotecompose {
+
+  public interface CarRemoteComposeDocumentBridge {
+    method @NonNull public String[] getNamedColors();
+    method @NonNull public String[] getNamedFloats();
+    method @NonNull public String[] getNamedInts();
+    method @NonNull public String[] getNamedLongs();
+    method @NonNull public String[] getNamedStrings();
+    method public void invalidate();
+    method public void setLocalColor(@NonNull String, int);
+    method public void setLocalFloat(@NonNull String, float);
+    method public void setLocalInt(@NonNull String, int);
+    method public void setLocalString(@NonNull String, @NonNull String);
+    method public void setLong(@NonNull String, long);
+  }
+
+  public interface CarRemoteComposeDocumentLifecycleListener {
+    method public default void onAttachedToWindow(@NonNull android.content.Context);
+    method public void onDetachedFromWindow();
+    method public default void onDocumentCleared();
+    method public void onDocumentSet(@NonNull android.content.Context, @NonNull android.car.builtin.remotecompose.CarRemoteComposeDocumentBridge);
+  }
+
+  public final class CarRemoteComposePlayerFactory {
+    method @NonNull public static android.view.View createPlayer(@NonNull android.content.Context, @Nullable android.util.AttributeSet, @NonNull java.util.List<android.car.builtin.remotecompose.CarRemoteComposeDocumentLifecycleListener>);
   }
 
 }
@@ -620,6 +655,10 @@ package android.car.builtin.view {
 
   public final class KeyEventHelper {
     method @Deprecated public static void setDisplayId(@NonNull android.view.KeyEvent, int);
+  }
+
+  public final class LayoutInflaterAccessor {
+    method public static void setPrivateFactory(@NonNull android.view.LayoutInflater, @NonNull android.view.LayoutInflater.Factory2);
   }
 
   public final class SurfaceControlHelper {

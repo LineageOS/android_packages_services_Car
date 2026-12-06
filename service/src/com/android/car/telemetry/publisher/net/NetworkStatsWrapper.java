@@ -38,7 +38,6 @@ public class NetworkStatsWrapper {
         if (!mNetworkStats.hasNextBucket()) {
             return null;
         }
-        // TODO(b/218529196): improve performance by recycling NetworkStats.Bucket.
         NetworkStats.Bucket bucket = new NetworkStats.Bucket();
         mNetworkStats.getNextBucket(bucket);
         return bucket;

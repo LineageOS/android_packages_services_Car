@@ -17,7 +17,9 @@ package android.car.navigation;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -30,7 +32,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Holds options related to navigation for the car's instrument cluster.
- * @hide
  */
 @SystemApi
 public final class CarNavigationInstrumentCluster implements Parcelable {
@@ -40,7 +41,7 @@ public final class CarNavigationInstrumentCluster implements Parcelable {
     /** Navigation Next Turn messages contain only an enum. */
     public static final int CLUSTER_TYPE_IMAGE_CODES_ONLY = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         CLUSTER_TYPE_CUSTOM_IMAGES_SUPPORTED,
@@ -116,8 +117,8 @@ public final class CarNavigationInstrumentCluster implements Parcelable {
 
     /**
      * Contains extra information about instrument cluster.
-     * @hide
      */
+    @Hide
     public Bundle getExtra() {
         return mExtra;
     }
@@ -165,7 +166,7 @@ public final class CarNavigationInstrumentCluster implements Parcelable {
     }
 
     @Override
-    public void writeToParcel(Parcel dest, int flags) {
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mMinIntervalMillis);
         dest.writeInt(mType);
         dest.writeInt(mImageWidth);

@@ -16,6 +16,7 @@
 
 package android.car.admin;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.TestApi;
 import android.car.user.UserStopResult;
@@ -28,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Result of a {@link CarDevicePolicyManager#stopUser} operation.
- *
- * @hide
  */
 @TestApi
 public final class StopUserResult {
@@ -59,7 +58,7 @@ public final class StopUserResult {
      */
     public static final int STATUS_FAILURE_GENERIC = 100;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STATUS_", value = {
             STATUS_SUCCESS,
             STATUS_FAILURE_CURRENT_USER,
@@ -73,7 +72,7 @@ public final class StopUserResult {
 
     private final @Status int mStatus;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public StopUserResult(@UserStopResult.Status int status) {
         switch(status) {

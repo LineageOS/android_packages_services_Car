@@ -63,7 +63,7 @@ WatchdogServiceHelper::WatchdogServiceHelper() :
       mWatchdogProcessService(nullptr),
       mWatchdogServiceDeathRecipient(
               ScopedAIBinder_DeathRecipient(AIBinder_DeathRecipient_new(onBinderDied))),
-      mDeathRegistrationWrapper(sp<AIBinderDeathRegistrationWrapper>::make()),
+      mDeathRegistrationWrapper(std::make_shared<AIBinderDeathRegistrationWrapper>()),
       mService(nullptr) {}
 
 Result<void> WatchdogServiceHelper::init(
@@ -93,10 +93,8 @@ ScopedAStatus WatchdogServiceHelper::registerService(
             return ScopedAStatus::ok();
         }
         unregisterServiceLocked(/*doUnregisterFromProcessService=*/true);
-        if (auto status = mWatchdogProcessService
-                                  ->registerCarWatchdogService(binder,
-                                                               sp<WatchdogServiceHelperInterface>::
-                                                                       fromExisting(this));
+        if (auto status =
+                    mWatchdogProcessService->registerCarWatchdogService(binder, shared_from_this());
             !status.isOk()) {
             return status;
         }

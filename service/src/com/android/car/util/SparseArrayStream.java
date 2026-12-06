@@ -29,17 +29,36 @@ import java.util.stream.Stream;
  * Helper class that provides Stream abstractions for android.util.SparseArray
  */
 public final class SparseArrayStream {
-    /** TODO: add javadoc */
+    /**
+     * Returns an {@link IntStream} of the keys in the given {@link SparseArray}.
+     *
+     * @param array the sparse array to get keys from
+     * @param <E> the type of the values in the sparse array
+     * @return an IntStream of keys
+     */
     public static <E> IntStream keyStream(SparseArray<E> array) {
         return IntStream.range(0, array.size()).map(array::keyAt);
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Returns a {@link Stream} of the values in the given {@link SparseArray}.
+     *
+     * @param array the sparse array to get values from
+     * @param <E> the type of the values in the sparse array
+     * @return a Stream of values
+     */
     public static <E> Stream<E> valueStream(SparseArray<E> array) {
         return IntStream.range(0, array.size()).mapToObj(array::valueAt);
     }
 
-    /** TODO: add javadoc */
+    /**
+     * Returns a {@link Stream} of {@link Pair}s containing the key-value mapping for each element
+     * in the given {@link SparseArray}.
+     *
+     * @param array the sparse array to get pairs from
+     * @param <E> the type of the values in the sparse array
+     * @return a Stream of key-value pairs
+     */
     public static <E> Stream<Pair<Integer, E>> pairStream(SparseArray<E> array) {
         return IntStream.range(0, array.size()).mapToObj(
             i -> new Pair<>(array.keyAt(i), array.valueAt(i)));

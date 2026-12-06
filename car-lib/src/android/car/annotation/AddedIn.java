@@ -22,6 +22,8 @@ import static java.lang.annotation.ElementType.METHOD;
 import static java.lang.annotation.ElementType.TYPE;
 import static java.lang.annotation.RetentionPolicy.RUNTIME;
 
+import android.annotation.Hide;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.Target;
 
@@ -31,9 +33,8 @@ import java.lang.annotation.Target;
  * {@link android.car.Car#getCarVersion}.
  *
  * @deprecated use {@link ApiRequirements} instead.
- *
- * @hide
  */
+@Hide
 @Retention(RUNTIME)
 @Target({ANNOTATION_TYPE, FIELD, TYPE, METHOD})
 @Deprecated

@@ -30,7 +30,7 @@ import android.util.Log;
 import com.android.bedstead.harrier.DeviceState;
 import com.android.bedstead.multiuser.annotations.RequireRunNotOnVisibleBackgroundNonProfileUser;
 import com.android.bedstead.multiuser.annotations.RequireRunOnVisibleBackgroundNonProfileUser;
-import com.android.bedstead.multiuser.annotations.RequireVisibleBackgroundUsers;
+import com.android.bedstead.multiuser.annotations.RequireVisibleBackgroundUsersSupported;
 import com.android.compatibility.common.util.ApiTest;
 
 import org.junit.After;
@@ -63,7 +63,7 @@ public final class DeviceConfigTest extends CarApiTestBase {
 
     @Test
     @ApiTest(apis = {"DeviceConfig.setProperty", "DeviceConfig.getProperty"})
-    @RequireVisibleBackgroundUsers(reason = "Device Config for only MUMD devices")
+    @RequireVisibleBackgroundUsersSupported(reason = "Device Config for only MUMD devices")
     @RequireRunNotOnVisibleBackgroundNonProfileUser
     public void testUpdateConfigForCurrentUser() throws Exception {
         assertThat(DeviceConfig.setProperty(NAMESPACE_GAME_OVERLAY, KEY, VALUE,
@@ -73,7 +73,7 @@ public final class DeviceConfigTest extends CarApiTestBase {
 
     @Test
     @ApiTest(apis = {"Settings.Config.putString"})
-    @RequireVisibleBackgroundUsers(reason = "Device Config for only MUMD devices")
+    @RequireVisibleBackgroundUsersSupported(reason = "Device Config for only MUMD devices")
     @RequireRunOnVisibleBackgroundNonProfileUser
     public void testUpdateConfigForBackgroundUser() throws Exception {
         assertThrows(SecurityException.class,

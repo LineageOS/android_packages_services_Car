@@ -16,7 +16,8 @@
 
 package com.android.systemui;
 
-import com.android.systemui.bundle.phone.PodModulePhone;
+import com.android.systemui.bundle.core.PodModuleCore;
+import com.android.systemui.bundle.legacy.PodModuleLegacy;
 import com.android.systemui.dagger.DependencyProvider;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.SystemUIModule;
@@ -37,7 +38,9 @@ import java.util.Optional;
         CarComponentBinder.class,
         DependencyProvider.class,
         SystemUIModule.class,
-        PodModulePhone.class,
+        PodModuleCar.class,
+        PodModuleCore.class,
+        PodModuleLegacy.class,
         CarSystemUIModule.class,
         CarSystemUICoreStartableModule.class,
         CarDistantDisplaySystemUIBinder.class,

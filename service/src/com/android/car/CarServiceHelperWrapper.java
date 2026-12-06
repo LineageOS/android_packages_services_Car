@@ -191,9 +191,10 @@ public final class CarServiceHelperWrapper {
      * See {@code ICarServiceHelper}.
      */
     public void setPersistentActivitiesOnRootTask(List<ComponentName> activities,
-            IBinder rootTaskToken) {
+            IBinder rootTaskToken, @UserIdInt int userId) {
         try {
-            waitForCarServiceHelper().setPersistentActivitiesOnRootTask(activities, rootTaskToken);
+            waitForCarServiceHelper().setPersistentActivitiesOnRootTask(
+                    activities, rootTaskToken, userId);
         } catch (RemoteException e) {
             Slogf.e(TAG, REMOTE_EXCEPTION_STR, e);
         }

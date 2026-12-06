@@ -172,7 +172,7 @@ final class AidlVehicleStub extends VehicleStub {
         mAidlVehicle = aidlVehicle;
         mPropValueBuilder = new HalPropValueBuilder(/*isAidl=*/true);
         if (handlerThread == null) {
-            mCreatedHandlerThread = CarServiceUtils.getHandlerThread(CLASS_NAME);
+            mCreatedHandlerThread = CarServiceUtils.acquireHandlerThread(CLASS_NAME);
             handlerThread = mCreatedHandlerThread;
         } else {
             mCreatedHandlerThread = null;

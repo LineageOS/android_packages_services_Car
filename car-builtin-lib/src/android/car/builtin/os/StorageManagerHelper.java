@@ -23,8 +23,6 @@ import android.os.storage.StorageManager;
 
 /**
  * Helper for {@link StorageManager}.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class StorageManagerHelper {

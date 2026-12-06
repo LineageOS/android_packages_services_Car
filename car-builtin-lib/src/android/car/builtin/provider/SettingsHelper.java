@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * Helper for hidden {@link android.provider.Settings} APIs.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class SettingsHelper {

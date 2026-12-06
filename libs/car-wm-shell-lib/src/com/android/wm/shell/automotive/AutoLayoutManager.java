@@ -35,12 +35,9 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.utils.Slogf;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
-import com.android.wm.shell.dagger.WMSingleton;
 
 import java.io.PrintWriter;
 import java.util.Objects;
-
-import javax.inject.Inject;
 
 /**
  * Manages the layout of tasks, insets, and safe area within the automotive display.
@@ -48,7 +45,6 @@ import javax.inject.Inject;
  * <p>This class is responsible for defining safe regions, adding, updating, and removing insets,
  * and managing the overall layout of tasks in the automotive environment.
  */
-@WMSingleton
 public class AutoLayoutManager {
 
     private static final String TAG = "AutoLayoutManager";
@@ -61,8 +57,7 @@ public class AutoLayoutManager {
     private final Binder mInsetToken = new Binder();
     private final RootTaskDisplayAreaOrganizer mRootTaskDisplayAreaOrganizer;
 
-    @Inject
-    AutoLayoutManager(
+    public AutoLayoutManager(
             ShellTaskOrganizer shellTaskOrganizer,
             AutoTaskRepository autoTaskRepository,
             RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer) {

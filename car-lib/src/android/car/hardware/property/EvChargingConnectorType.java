@@ -19,6 +19,7 @@ package android.car.hardware.property;
 import static android.car.feature.Flags.FLAG_ANDROID_B_VEHICLE_PROPERTIES;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.car.feature.Flags;
@@ -76,7 +77,7 @@ public final class EvChargingConnectorType {
     public static final int IEC_TYPE_1_CCS_DC = 5;
 
     /**
-     * IEC 62196 Type EE connector
+     * IEC 62196 Type FF connector
      *
      * <p>Also known as the “CCS2 connector” or “Combo2 connector”.
      */
@@ -147,7 +148,7 @@ public final class EvChargingConnectorType {
      */
     public static final int OTHER = 101;
 
-    /** @hide */
+    @Hide
     @IntDef({
             UNKNOWN,
             IEC_TYPE_1_AC,

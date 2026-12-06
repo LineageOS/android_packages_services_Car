@@ -15,6 +15,7 @@
  */
 package android.car.storagemonitoring;
 
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.car.Car;
@@ -33,8 +34,6 @@ import java.util.Set;
 
 /**
  * API for retrieving information and metrics about the flash storage.
- *
- * @hide
  */
 @SystemApi
 @RequiredFeature(Car.STORAGE_MONITORING_SERVICE)
@@ -87,9 +86,7 @@ public final class CarStorageMonitoringManager extends CarManagerBase {
 
     public static final long SHUTDOWN_COST_INFO_MISSING = -1;
 
-    /**
-     * @hide
-     */
+    @Hide
     public CarStorageMonitoringManager(Car car, IBinder service) {
         super(car);
         mService = ICarStorageMonitoring.Stub.asInterface(service);
@@ -103,9 +100,7 @@ public final class CarStorageMonitoringManager extends CarManagerBase {
         };
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void onCarDisconnected() {
         mListeners.clear();

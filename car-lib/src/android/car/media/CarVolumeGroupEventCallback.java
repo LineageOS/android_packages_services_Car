@@ -23,8 +23,6 @@ import java.util.List;
 
 /**
  * Interface to listen to events impacting volume groups.
- *
- * @hide
  */
 @SystemApi
 public interface CarVolumeGroupEventCallback {

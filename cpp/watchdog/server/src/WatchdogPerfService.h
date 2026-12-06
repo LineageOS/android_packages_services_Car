@@ -180,9 +180,10 @@ class WatchdogPerfService final :
       public WatchdogPerfServiceInterface,
       public WatchdogPerfServiceBase {
 public:
-    WatchdogPerfService(const android::sp<WatchdogServiceHelperInterface>& watchdogServiceHelper,
-                        const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver,
-                        const std::function<int64_t()>& getElapsedTimeSinceBootMsFunc) :
+    WatchdogPerfService(
+            const std::shared_ptr<WatchdogServiceHelperInterface>& watchdogServiceHelper,
+            const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver,
+            const std::function<int64_t()>& getElapsedTimeSinceBootMsFunc) :
           WatchdogPerfServiceBase(android::sp<LooperWrapper>::make(), watchdogServiceHelper,
                                   packageInfoResolver),
           kGetElapsedTimeSinceBootMillisFunc(std::move(getElapsedTimeSinceBootMsFunc)),

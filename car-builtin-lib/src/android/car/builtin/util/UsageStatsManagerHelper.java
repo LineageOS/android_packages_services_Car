@@ -28,8 +28,6 @@ import java.util.Objects;
 
 /**
  * Wrapper for UsageStatsManager.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class UsageStatsManagerHelper {

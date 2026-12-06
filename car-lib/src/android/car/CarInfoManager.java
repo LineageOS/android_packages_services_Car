@@ -16,6 +16,7 @@
 
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.car.annotation.ValueTypeDef;
 import android.car.builtin.util.Slogf;
@@ -39,81 +40,93 @@ public final class CarInfoManager extends CarManagerBase {
     private static final String TAG = CarInfoManager.class.getSimpleName();
 
     private final CarPropertyManager mCarPropertyMgr;
+
     /**
      * Key for manufacturer of the car. Passed in basic info Bundle.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = Integer.class)
     public static final int BASIC_INFO_KEY_MANUFACTURER = 0x11100101;
+
     /**
      * Key for model name of the car. This information may not necessarily allow distinguishing
      * different car models as the same name may be used for different cars depending on
      * manufacturers. Passed in basic info Bundle.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = Integer.class)
     public static final int BASIC_INFO_KEY_MODEL = 0x11100102;
+
     /**
      * Key for model year of the car in AD. Passed in basic info Bundle.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = Integer.class)
     public static final int BASIC_INFO_KEY_MODEL_YEAR = 0x11400103;
+
     /**
      * Key for unique identifier for the car. This is not VIN, and id is persistent until user
      * resets it. Passed in basic info Bundle.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = String.class)
     public static final String BASIC_INFO_KEY_VEHICLE_ID = "android.car.vehicle-id";
+
     /**
      * Key for product configuration info.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = String.class)
     public static final String INFO_KEY_PRODUCT_CONFIGURATION = "android.car.product-config";
+
     /**
      * Key for driver seat of the car.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = Integer.class)
     public static final int BASIC_INFO_DRIVER_SEAT = 0x1540010a;
+
     /**
      * Key for EV port location of vehicle.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = Integer.class)
     public static final int BASIC_INFO_EV_PORT_LOCATION = 0x11400109;
+
     /**
      * Key for fuel door location of vehicle.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = Integer.class)
     public static final int BASIC_INFO_FUEL_DOOR_LOCATION = 0x11400108;
+
     /**
      * Key for Fuel Capacity in milliliters.  Passed in basic info Bundle.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = Integer.class)
     public static final int BASIC_INFO_FUEL_CAPACITY = 0x11600104;
+
     /**
      * Key for Fuel Types.  This is an array of fuel types the vehicle supports.
      * Passed in basic info Bundle.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = Integer.class)
     public static final int BASIC_INFO_FUEL_TYPES = 0x11410105;
+
     /**
      * Key for EV Battery Capacity in WH.  Passed in basic info Bundle.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = Integer.class)
     public static final int BASIC_INFO_EV_BATTERY_CAPACITY = 0x11600106;
+
     /**
      * Key for EV Connector Types.  This is an array of connector types the vehicle supports.
      * Passed in basic info Bundle.
-     * @hide
      */
+    @Hide
     @ValueTypeDef(type = Integer[].class)
     public static final int BASIC_INFO_EV_CONNECTOR_TYPES = 0x11410107;
 
@@ -283,14 +296,14 @@ public final class CarInfoManager extends CarManagerBase {
         return defaultValue;
     }
 
-    /** @hide */
+    @Hide
     public CarInfoManager(Car car, IBinder service) {
         super(car);
         ICarProperty mCarPropertyService = ICarProperty.Stub.asInterface(service);
         mCarPropertyMgr = new CarPropertyManager(car, mCarPropertyService);
     }
 
-    /** @hide */
+    @Hide
     public void onCarDisconnected() {
         mCarPropertyMgr.onCarDisconnected();
     }

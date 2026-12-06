@@ -18,6 +18,7 @@ package android.car;
 
 import static android.car.CarLibLog.TAG_CAR;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.Activity;
 import android.content.Context;
@@ -34,8 +35,8 @@ import java.util.function.Supplier;
 
 /**
  * Common base class for Car*Manager
- * @hide
  */
+@Hide
 public abstract class CarManagerBase {
 
     private static final boolean DEBUG = Log.isLoggable(TAG_CAR, Log.DEBUG);

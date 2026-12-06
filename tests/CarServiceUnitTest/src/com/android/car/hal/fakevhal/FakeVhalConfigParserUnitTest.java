@@ -699,6 +699,109 @@ public class FakeVhalConfigParserUnitTest {
     }
 
     @Test
+    public void testParseJsonConfig_areaLimitsInheritFromGlobal() throws Exception {
+        String jsonString = "{\"properties\": [{"
+                + "\"property\": 12345,"
+                + "\"minInt32Value\": 10,"
+                + "\"maxInt32Value\": 50,"
+                + "\"minFloatValue\": 10.5,"
+                + "\"maxFloatValue\": 99.5,"
+                + "\"areas\": [{\"areaId\": 1}],"
+                + "\"access\": \"VehiclePropertyAccess::READ_WRITE\","
+                + "\"changeMode\": \"VehiclePropertyChangeMode::STATIC\""
+                + "}]}";
+        File tempFile = createTempFileWithContent(jsonString);
+
+        ConfigDeclaration configDeclaration = mFakeVhalConfigParser.parseJsonConfig(tempFile)
+                .get(12345);
+
+        VehicleAreaConfig areaConfig = configDeclaration.getConfig().areaConfigs[0];
+        assertThat(areaConfig.minInt32Value).isEqualTo(10);
+        assertThat(areaConfig.maxInt32Value).isEqualTo(50);
+        assertThat(areaConfig.minFloatValue).isEqualTo(10.5f);
+        assertThat(areaConfig.maxFloatValue).isEqualTo(99.5f);
+    }
+
+    @Test
+    public void testParseJsonConfig_areaLimitsOverwriteGlobal() throws Exception {
+        String jsonString = "{\"properties\": [{"
+                + "\"property\": 12345,"
+                + "\"minInt32Value\": 10,"
+                + "\"maxInt32Value\": 50,"
+                + "\"minFloatValue\": 10.5,"
+                + "\"maxFloatValue\": 99.5,"
+                + "\"areas\": [{"
+                + "    \"areaId\": 1,"
+                + "    \"minInt32Value\": 20,"
+                + "    \"maxInt32Value\": 40,"
+                + "    \"minFloatValue\": 15.0,"
+                + "    \"maxFloatValue\": 35.0"
+                + "}],"
+                + "\"access\": \"VehiclePropertyAccess::READ_WRITE\","
+                + "\"changeMode\": \"VehiclePropertyChangeMode::STATIC\""
+                + "}]}";
+        File tempFile = createTempFileWithContent(jsonString);
+
+        ConfigDeclaration configDeclaration = mFakeVhalConfigParser.parseJsonConfig(tempFile)
+                .get(12345);
+
+        VehicleAreaConfig areaConfig = configDeclaration.getConfig().areaConfigs[0];
+        assertThat(areaConfig.minInt32Value).isEqualTo(20);
+        assertThat(areaConfig.maxInt32Value).isEqualTo(40);
+        assertThat(areaConfig.minFloatValue).isEqualTo(15.0f);
+        assertThat(areaConfig.maxFloatValue).isEqualTo(35.0f);
+    }
+
+    @Test
+    public void testParseJsonConfig_globalLimitsApplyToDefaultAreaConfig() throws Exception {
+        String jsonString = "{\"properties\": [{"
+                + "\"property\": 12345,"
+                + "\"minInt32Value\": 5,"
+                + "\"maxInt32Value\": 25,"
+                + "\"minFloatValue\": 1.0,"
+                + "\"maxFloatValue\": 5.0,"
+                + "\"access\": \"VehiclePropertyAccess::READ_WRITE\","
+                + "\"changeMode\": \"VehiclePropertyChangeMode::STATIC\""
+                + "}]}";
+        File tempFile = createTempFileWithContent(jsonString);
+
+        ConfigDeclaration configDeclaration = mFakeVhalConfigParser.parseJsonConfig(tempFile)
+                .get(12345);
+
+        VehiclePropConfig propConfig = configDeclaration.getConfig();
+        assertThat(propConfig.areaConfigs).hasLength(1);
+        VehicleAreaConfig defaultArea = propConfig.areaConfigs[0];
+        assertThat(defaultArea.areaId).isEqualTo(0);
+        assertThat(defaultArea.minInt32Value).isEqualTo(5);
+        assertThat(defaultArea.maxInt32Value).isEqualTo(25);
+        assertThat(defaultArea.minFloatValue).isEqualTo(1.0f);
+        assertThat(defaultArea.maxFloatValue).isEqualTo(5.0f);
+    }
+
+    @Test
+    public void testParseJsonConfig_partialLimitInheritance() throws Exception {
+        String jsonString = "{\"properties\": [{"
+                + "\"property\": 12345,"
+                + "\"minInt32Value\": 10,"
+                + "\"maxInt32Value\": 50,"
+                + "\"areas\": [{"
+                + "    \"areaId\": 1,"
+                + "    \"minInt32Value\": 20"
+                + "}],"
+                + "\"access\": \"VehiclePropertyAccess::READ_WRITE\","
+                + "\"changeMode\": \"VehiclePropertyChangeMode::STATIC\""
+                + "}]}";
+        File tempFile = createTempFileWithContent(jsonString);
+
+        ConfigDeclaration configDeclaration = mFakeVhalConfigParser.parseJsonConfig(tempFile)
+                .get(12345);
+
+        VehicleAreaConfig areaConfig = configDeclaration.getConfig().areaConfigs[0];
+        assertThat(areaConfig.minInt32Value).isEqualTo(20);
+        assertThat(areaConfig.maxInt32Value).isEqualTo(50);
+    }
+
+    @Test
     public void testParseAreaConfigWithNoValue() throws Exception {
         String jsonString = "{\"properties\": [{\"property\": 286261504, \"areas\": "
                 + "[{\"areaId\": 1, \"minInt32Value\": 0, \"maxInt32Value\": 10, "

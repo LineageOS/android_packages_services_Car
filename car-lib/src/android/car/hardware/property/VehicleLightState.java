@@ -18,6 +18,7 @@ package android.car.hardware.property;
 import static android.car.feature.Flags.FLAG_VEHICLE_PROPERTY_ENUMS_REMOVE_SYSTEM_API_TAGS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -68,7 +69,7 @@ public final class VehicleLightState {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef({STATE_OFF, STATE_ON, STATE_DAYTIME_RUNNING})
     @Retention(RetentionPolicy.SOURCE)
     public @interface VehicleLightStateInt {}

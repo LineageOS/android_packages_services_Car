@@ -82,7 +82,7 @@ public:
     }
 
     void initWatchdogServiceHelper(
-            const sp<WatchdogServiceHelperInterface>& watchdogServiceHelper) {
+            const std::shared_ptr<WatchdogServiceHelperInterface>& watchdogServiceHelper) {
         ASSERT_RESULT_OK(mPackageInfoResolver->initWatchdogServiceHelper(watchdogServiceHelper));
     }
 
@@ -146,7 +146,7 @@ protected:
     virtual void SetUp() {
         mPackageInfoResolver = PackageInfoResolver::getInstance();
         mPackageInfoResolverPeer = std::make_unique<internal::PackageInfoResolverPeer>();
-        mMockWatchdogServiceHelper = sp<MockWatchdogServiceHelper>::make();
+        mMockWatchdogServiceHelper = std::make_shared<MockWatchdogServiceHelper>();
         ASSERT_NO_FATAL_FAILURE(
                 mPackageInfoResolverPeer->initWatchdogServiceHelper(mMockWatchdogServiceHelper));
     }
@@ -154,12 +154,12 @@ protected:
     virtual void TearDown() {
         PackageInfoResolver::terminate();
         mPackageInfoResolverPeer.reset();
-        mMockWatchdogServiceHelper.clear();
+        mMockWatchdogServiceHelper.reset();
     }
 
     std::shared_ptr<PackageInfoResolverInterface> mPackageInfoResolver;
     std::unique_ptr<internal::PackageInfoResolverPeer> mPackageInfoResolverPeer;
-    sp<MockWatchdogServiceHelper> mMockWatchdogServiceHelper;
+    std::shared_ptr<MockWatchdogServiceHelper> mMockWatchdogServiceHelper;
 };
 
 TEST_F(PackageInfoResolverTest, TestGetPackageInfosForUidsViaGetpwuid) {

@@ -29,18 +29,23 @@ import static android.car.telemetry.CarTelemetryManager.STATUS_GET_METRICS_CONFI
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.Manifest;
 import android.app.ActivityManager;
 import android.car.AbstractExtendedMockitoCarServiceTestCase;
+import android.car.Car;
+import android.car.VehiclePropertyIds;
 import android.car.telemetry.CarTelemetryManager;
 import android.car.telemetry.ICarTelemetryReportListener;
 import android.car.telemetry.ICarTelemetryReportReadyListener;
@@ -277,15 +282,271 @@ public class CarTelemetryServiceTest extends AbstractExtendedMockitoCarServiceTe
                 eq(CarTelemetryManager.STATUS_ADD_METRICS_CONFIG_PARSE_FAILED), isNull());
     }
 
+    private TelemetryProto.MetricsConfig createMetricsConfigWithStatsPublisher() {
+        TelemetryProto.StatsPublisher statsPublisher =
+                TelemetryProto.StatsPublisher.newBuilder()
+                        .setSystemMetric(
+                                TelemetryProto.StatsPublisher.SystemMetric
+                                        .ACTIVITY_FOREGROUND_STATE_CHANGED)
+                        .build();
+        TelemetryProto.Publisher publisher =
+                TelemetryProto.Publisher.newBuilder().setStats(statsPublisher).build();
+        TelemetryProto.Subscriber subscriber =
+                TelemetryProto.Subscriber.newBuilder()
+                        .setPublisher(publisher)
+                        .setPriority(0)
+                        .build();
+        return TelemetryProto.MetricsConfig.newBuilder()
+                .setName(METRICS_CONFIG_NAME)
+                .setVersion(1)
+                .addSubscribers(subscriber)
+                .build();
+    }
+
+    @Test
+    public void testAddMetricsConfig_withStatsPublisher_noDumpPermission_fails() {
+        TelemetryProto.MetricsConfig config = createMetricsConfigWithStatsPublisher();
+
+        doThrow(new SecurityException("DUMP permission required"))
+                .when(mMockContext)
+                .enforceCallingOrSelfPermission(eq(Manifest.permission.DUMP), any());
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.addMetricsConfig(
+                                METRICS_CONFIG_NAME,
+                                config.toByteArray(),
+                                mMockAddMetricsConfigCallback));
+    }
+
+    @Test
+    public void testAddMetricsConfig_withStatsPublisher_noPackageUsageStatsPermission_fails() {
+        TelemetryProto.MetricsConfig config = createMetricsConfigWithStatsPublisher();
+
+        doThrow(new SecurityException("PACKAGE_USAGE_STATS permission required"))
+                .when(mMockContext)
+                .enforceCallingOrSelfPermission(eq(Manifest.permission.PACKAGE_USAGE_STATS), any());
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.addMetricsConfig(
+                                METRICS_CONFIG_NAME,
+                                config.toByteArray(),
+                                mMockAddMetricsConfigCallback));
+    }
+
+    @Test
+    public void testAddMetricsConfig_withStatsPublisher_hasPermissions_succeeds() {
+        TelemetryProto.MetricsConfig config = createMetricsConfigWithStatsPublisher();
+
+        mService.addMetricsConfig(
+                METRICS_CONFIG_NAME, config.toByteArray(), mMockAddMetricsConfigCallback);
+
+        verify(mMockContext).enforceCallingOrSelfPermission(eq(Manifest.permission.DUMP), any());
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(eq(Manifest.permission.PACKAGE_USAGE_STATS), any());
+    }
+
+    private TelemetryProto.MetricsConfig createMetricsConfigWithConnectivityPublisher() {
+        TelemetryProto.ConnectivityPublisher connectivityPublisher =
+                TelemetryProto.ConnectivityPublisher.newBuilder()
+                        .setTransport(
+                                TelemetryProto.ConnectivityPublisher.Transport.TRANSPORT_CELLULAR)
+                        .setOemType(TelemetryProto.ConnectivityPublisher.OemType.OEM_NONE)
+                        .build();
+        TelemetryProto.Publisher publisher =
+                TelemetryProto.Publisher.newBuilder()
+                        .setConnectivity(connectivityPublisher)
+                        .build();
+        TelemetryProto.Subscriber subscriber =
+                TelemetryProto.Subscriber.newBuilder()
+                        .setPublisher(publisher)
+                        .setPriority(0)
+                        .build();
+        return TelemetryProto.MetricsConfig.newBuilder()
+                .setName(METRICS_CONFIG_NAME)
+                .setVersion(1)
+                .addSubscribers(subscriber)
+                .build();
+    }
+
+    @Test
+    public void testAddMetricsConfig_withConnectivityPublisher_noReadNetworkUsageHistory_fails() {
+        TelemetryProto.MetricsConfig config = createMetricsConfigWithConnectivityPublisher();
+
+        doThrow(new SecurityException("READ_NETWORK_USAGE_HISTORY required"))
+                .when(mMockContext)
+                .enforceCallingOrSelfPermission(
+                        eq(Manifest.permission.READ_NETWORK_USAGE_HISTORY), any());
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.addMetricsConfig(
+                                METRICS_CONFIG_NAME,
+                                config.toByteArray(),
+                                mMockAddMetricsConfigCallback));
+    }
+
+    @Test
+    public void testAddMetricsConfig_withConnectivityPublisher_noInteractAcrossUsersFull_fails() {
+        TelemetryProto.MetricsConfig config = createMetricsConfigWithConnectivityPublisher();
+
+        doThrow(new SecurityException("INTERACT_ACROSS_USERS_FULL required"))
+                .when(mMockContext)
+                .enforceCallingOrSelfPermission(
+                        eq(Manifest.permission.INTERACT_ACROSS_USERS_FULL), any());
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.addMetricsConfig(
+                                METRICS_CONFIG_NAME,
+                                config.toByteArray(),
+                                mMockAddMetricsConfigCallback));
+    }
+
+    @Test
+    public void testAddMetricsConfig_withConnectivityPublisher_hasPermissions_succeeds() {
+        TelemetryProto.MetricsConfig config = createMetricsConfigWithConnectivityPublisher();
+
+        mService.addMetricsConfig(
+                METRICS_CONFIG_NAME, config.toByteArray(), mMockAddMetricsConfigCallback);
+
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(
+                        eq(Manifest.permission.READ_NETWORK_USAGE_HISTORY), any());
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(
+                        eq(Manifest.permission.INTERACT_ACROSS_USERS_FULL), any());
+    }
+
+    @Test
+    public void testAddMetricsConfig_withMultiplePublishers_checksBothAndBreaks() {
+        TelemetryProto.StatsPublisher statsPublisher =
+                TelemetryProto.StatsPublisher.newBuilder()
+                        .setSystemMetric(
+                                TelemetryProto.StatsPublisher.SystemMetric
+                                        .ACTIVITY_FOREGROUND_STATE_CHANGED)
+                        .build();
+        TelemetryProto.Publisher publisher1 =
+                TelemetryProto.Publisher.newBuilder().setStats(statsPublisher).build();
+        TelemetryProto.Subscriber subscriber1 =
+                TelemetryProto.Subscriber.newBuilder()
+                        .setPublisher(publisher1)
+                        .setPriority(0)
+                        .build();
+
+        TelemetryProto.ConnectivityPublisher connectivityPublisher =
+                TelemetryProto.ConnectivityPublisher.newBuilder()
+                        .setTransport(
+                                TelemetryProto.ConnectivityPublisher.Transport.TRANSPORT_CELLULAR)
+                        .setOemType(TelemetryProto.ConnectivityPublisher.OemType.OEM_NONE)
+                        .build();
+        TelemetryProto.Publisher publisher2 =
+                TelemetryProto.Publisher.newBuilder()
+                        .setConnectivity(connectivityPublisher)
+                        .build();
+        TelemetryProto.Subscriber subscriber2 =
+                TelemetryProto.Subscriber.newBuilder()
+                        .setPublisher(publisher2)
+                        .setPriority(1)
+                        .build();
+
+        TelemetryProto.MetricsConfig config =
+                TelemetryProto.MetricsConfig.newBuilder()
+                        .setName(METRICS_CONFIG_NAME)
+                        .setVersion(1)
+                        .addSubscribers(subscriber1)
+                        .addSubscribers(subscriber2)
+                        .build();
+
+        mService.addMetricsConfig(
+                METRICS_CONFIG_NAME, config.toByteArray(), mMockAddMetricsConfigCallback);
+
+        verify(mMockContext).enforceCallingOrSelfPermission(eq(Manifest.permission.DUMP), any());
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(eq(Manifest.permission.PACKAGE_USAGE_STATS), any());
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(
+                        eq(Manifest.permission.READ_NETWORK_USAGE_HISTORY), any());
+        verify(mMockContext)
+                .enforceCallingOrSelfPermission(
+                        eq(Manifest.permission.INTERACT_ACROSS_USERS_FULL), any());
+    }
+
+    private TelemetryProto.MetricsConfig createMetricsConfigWithVehiclePropertyPublisher(
+            int propertyId) {
+        TelemetryProto.VehiclePropertyPublisher vehiclePropertyPublisher =
+                TelemetryProto.VehiclePropertyPublisher.newBuilder()
+                        .setVehiclePropertyId(propertyId)
+                        .setReadRate(1.0f)
+                        .build();
+        TelemetryProto.Publisher publisher =
+                TelemetryProto.Publisher.newBuilder()
+                        .setVehicleProperty(vehiclePropertyPublisher)
+                        .build();
+        TelemetryProto.Subscriber subscriber =
+                TelemetryProto.Subscriber.newBuilder()
+                        .setPublisher(publisher)
+                        .setPriority(0)
+                        .build();
+        return TelemetryProto.MetricsConfig.newBuilder()
+                .setName(METRICS_CONFIG_NAME)
+                .setVersion(1)
+                .addSubscribers(subscriber)
+                .build();
+    }
+
+    @Test
+    public void testAddMetricsConfig_withVehiclePropertyPublisher_noReadPermission_fails() {
+        int propertyId = VehiclePropertyIds.PERF_VEHICLE_SPEED;
+        TelemetryProto.MetricsConfig config =
+                createMetricsConfigWithVehiclePropertyPublisher(propertyId);
+
+        when(mMockCarPropertyService.getReadPermission(propertyId))
+                .thenReturn(Car.PERMISSION_SPEED);
+        doThrow(new SecurityException("CAR_SPEED permission required"))
+                .when(mMockContext)
+                .enforceCallingOrSelfPermission(eq(Car.PERMISSION_SPEED), any());
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mService.addMetricsConfig(
+                                METRICS_CONFIG_NAME,
+                                config.toByteArray(),
+                                mMockAddMetricsConfigCallback));
+    }
+
+    @Test
+    public void testAddMetricsConfig_withVehiclePropertyPublisher_hasReadPermission_succeeds() {
+        int propertyId = VehiclePropertyIds.PERF_VEHICLE_SPEED;
+        TelemetryProto.MetricsConfig config =
+                createMetricsConfigWithVehiclePropertyPublisher(propertyId);
+
+        when(mMockCarPropertyService.getReadPermission(propertyId))
+                .thenReturn(Car.PERMISSION_SPEED);
+
+        mService.addMetricsConfig(
+                METRICS_CONFIG_NAME, config.toByteArray(), mMockAddMetricsConfigCallback);
+
+        verify(mMockContext).enforceCallingOrSelfPermission(eq(Car.PERMISSION_SPEED), any());
+    }
+
     @Test
     public void testRemoveMetricsConfig_shouldDeleteConfigAndResult() {
-        mService.addMetricsConfig(METRICS_CONFIG_NAME, METRICS_CONFIG_V1.toByteArray(),
+        mService.addMetricsConfig(
+                METRICS_CONFIG_NAME,
+                METRICS_CONFIG_V1.toByteArray(),
                 mMockAddMetricsConfigCallback);
         mResultStore.putInterimResult(METRICS_CONFIG_NAME, new PersistableBundle());
 
         mService.removeMetricsConfig(METRICS_CONFIG_NAME);
 
-        CarServiceUtils.runOnLooperSync(mTelemetryHandler.getLooper(), () -> { });
+        CarServiceUtils.runOnLooperSync(mTelemetryHandler.getLooper(), () -> {});
         assertThat(mMetricsConfigStore.getActiveMetricsConfigs()).isEmpty();
         assertThat(mResultStore.getInterimResult(METRICS_CONFIG_NAME)).isNull();
     }
@@ -295,24 +556,25 @@ public class CarTelemetryServiceTest extends AbstractExtendedMockitoCarServiceTe
         String testConfigName = "test config";
         TelemetryProto.MetricsConfig config =
                 TelemetryProto.MetricsConfig.newBuilder().setName(testConfigName).build();
-        mService.addMetricsConfig(testConfigName, config.toByteArray(),
-                mMockAddMetricsConfigCallback);
-        mService.addMetricsConfig(METRICS_CONFIG_NAME, METRICS_CONFIG_V1.toByteArray(),
+        mService.addMetricsConfig(
+                testConfigName, config.toByteArray(), mMockAddMetricsConfigCallback);
+        mService.addMetricsConfig(
+                METRICS_CONFIG_NAME,
+                METRICS_CONFIG_V1.toByteArray(),
                 mMockAddMetricsConfigCallback);
         mResultStore.putInterimResult(METRICS_CONFIG_NAME, new PersistableBundle());
         mResultStore.putMetricsReport(testConfigName, new PersistableBundle(), false);
 
         mService.removeAllMetricsConfigs();
 
-        CarServiceUtils.runOnLooperSync(mTelemetryHandler.getLooper(), () -> { });
+        CarServiceUtils.runOnLooperSync(mTelemetryHandler.getLooper(), () -> {});
         assertThat(mMetricsConfigStore.getActiveMetricsConfigs()).isEmpty();
         assertThat(mResultStore.getInterimResult(METRICS_CONFIG_NAME)).isNull();
         assertThat(mResultStore.getMetricsReports(testConfigName, false)).isNull();
     }
 
     @Test
-    public void testGetFinishedReport_whenNoReport_shouldReceiveNoReportStatus()
-            throws Exception {
+    public void testGetFinishedReport_whenNoReport_shouldReceiveNoReportStatus() throws Exception {
         mMetricsConfigStore.addMetricsConfig(METRICS_CONFIG_V1);
 
         mService.getFinishedReport(METRICS_CONFIG_NAME, mMockReportListener);

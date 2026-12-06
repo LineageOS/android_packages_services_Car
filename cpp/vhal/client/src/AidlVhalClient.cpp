@@ -16,7 +16,6 @@
 
 #include "AidlVhalClient.h"
 
-#include <android-base/stringprintf.h>
 #include <android-base/strings.h>
 #include <android/binder_manager.h>
 #include <android/binder_process.h>
@@ -37,7 +36,7 @@ namespace vhal {
 
 namespace {
 
-using ::android::base::StringPrintf;
+using ::android::base::StrCat;
 using ::android::hardware::automotive::vehicle::fromStableLargeParcelable;
 using ::android::hardware::automotive::vehicle::PendingRequestPool;
 using ::android::hardware::automotive::vehicle::toInt;
@@ -287,8 +286,8 @@ VhalClientResult<std::vector<std::unique_ptr<IHalPropConfig>>> AidlVhalClient::g
     if (ScopedAStatus status = mHal->getPropConfigs(propIds, &configs); !status.isOk()) {
         return statusToError<std::vector<std::unique_ptr<
                 IHalPropConfig>>>(status,
-                                  StringPrintf("failed to get prop configs for prop IDs: %s",
-                                               internal::toString(propIds).c_str()));
+                                  StrCat("failed to get prop configs for prop IDs: ",
+                                         internal::toString(propIds)));
     }
     return parseVehiclePropConfigs(configs);
 }
@@ -426,24 +425,21 @@ void GetSetValueClient::getValue(
     ScopedAStatus status = vectorToStableLargeParcelable(std::move(requests), &getValueRequests);
     if (!status.isOk()) {
         tryFinishGetValueRequest(requestId);
-        (*clientCallback)(AidlVhalClient::statusToError<
-                          std::unique_ptr<IHalPropValue>>(status,
-                                                          StringPrintf("failed to serialize "
-                                                                       "request for prop: %" PRId32
-                                                                       ", areaId: %" PRId32,
-                                                                       propId, areaId)));
+        std::string msg = StrCat("failed to serialize request for prop: ",
+                                 std::to_string(propId),
+                                 ", areaId: ", std::to_string(areaId));
+        (*clientCallback)(AidlVhalClient::statusToError<std::unique_ptr<IHalPropValue>>(
+                status, msg));
     }
 
     addGetValueRequest(requestId, requestValue, clientCallback);
     status = mHal->getValues(vhalCallback, getValueRequests);
     if (!status.isOk()) {
         tryFinishGetValueRequest(requestId);
-        (*clientCallback)(
-                AidlVhalClient::statusToError<std::unique_ptr<
-                        IHalPropValue>>(status,
-                                        StringPrintf("failed to get value for prop: %" PRId32
-                                                     ", areaId: %" PRId32,
-                                                     propId, areaId)));
+        std::string msg = StrCat("failed to get value for prop: ", std::to_string(propId),
+                                 ", areaId: ", std::to_string(areaId));
+        (*clientCallback)(AidlVhalClient::statusToError<std::unique_ptr<IHalPropValue>>(
+                status, msg));
     }
 }
 
@@ -465,22 +461,19 @@ void GetSetValueClient::setValue(
     ScopedAStatus status = vectorToStableLargeParcelable(std::move(requests), &setValueRequests);
     if (!status.isOk()) {
         tryFinishSetValueRequest(requestId);
-        (*clientCallback)(AidlVhalClient::statusToError<
-                          void>(status,
-                                StringPrintf("failed to serialize request for prop: %" PRId32
-                                             ", areaId: %" PRId32,
-                                             propId, areaId)));
+        std::string msg = StrCat("failed to serialize request for prop: ",
+                                 std::to_string(propId),
+                                 ", areaId: ", std::to_string(areaId));
+        (*clientCallback)(AidlVhalClient::statusToError<void>(status, msg));
     }
 
     addSetValueRequest(requestId, requestValue, clientCallback);
     status = mHal->setValues(vhalCallback, setValueRequests);
     if (!status.isOk()) {
         tryFinishSetValueRequest(requestId);
-        (*clientCallback)(AidlVhalClient::statusToError<
-                          void>(status,
-                                StringPrintf("failed to set value for prop: %" PRId32
-                                             ", areaId: %" PRId32,
-                                             propId, areaId)));
+        std::string msg = StrCat("failed to set value for prop: ", std::to_string(propId),
+                                 ", areaId: ", std::to_string(areaId));
+        (*clientCallback)(AidlVhalClient::statusToError<void>(status, msg));
     }
 }
 
@@ -701,8 +694,8 @@ VhalClientResult<void> AidlSubscriptionClient::subscribe(
         !status.isOk()) {
         return AidlVhalClient::statusToError<
                 void>(status,
-                      StringPrintf("failed to subscribe to prop IDs: %s",
-                                   internal::toString(propIds).c_str()));
+                      StrCat("failed to subscribe to prop IDs: ",
+                             internal::toString(propIds)));
     }
 
     for (int32_t propId : propIds) {
@@ -721,8 +714,8 @@ VhalClientResult<void> AidlSubscriptionClient::unsubscribeLocked(
     if (auto status = mHal->unsubscribe(mSubscriptionCallback, propIds); !status.isOk()) {
         return AidlVhalClient::statusToError<
                 void>(status,
-                      StringPrintf("failed to unsubscribe to prop IDs: %s",
-                                   internal::toString(propIds).c_str()));
+                      StrCat("failed to unsubscribe to prop IDs: ",
+                             internal::toString(propIds)));
     }
     for (int propId : propIds) {
         mSubscribedPropIds.erase(propId);
@@ -771,14 +764,11 @@ ScopedAStatus SubscriptionVehicleCallback::onPropertyEvent(
         const VehiclePropValues& values, [[maybe_unused]] int32_t sharedMemoryCount) {
     auto parcelableResult = fromStableLargeParcelable(values);
     if (!parcelableResult.ok()) {
-        return ScopedAStatus::
-                fromServiceSpecificErrorWithMessage(toInt(ErrorCode::INTERNAL_ERROR_FROM_VHAL),
-                                                    StringPrintf("failed to parse "
-                                                                 "VehiclePropValues returned from "
-                                                                 "VHAL, error: %s",
-                                                                 parcelableResult.error()
-                                                                         .getMessage())
-                                                            .c_str());
+        return ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                toInt(ErrorCode::INTERNAL_ERROR_FROM_VHAL),
+                StrCat("failed to parse VehiclePropValues returned from VHAL, error: ",
+                       parcelableResult.error().getMessage())
+                        .c_str());
     }
 
     std::vector<std::unique_ptr<IHalPropValue>> halPropValues;
@@ -793,14 +783,11 @@ ScopedAStatus SubscriptionVehicleCallback::onPropertyEvent(
 ScopedAStatus SubscriptionVehicleCallback::onPropertySetError(const VehiclePropErrors& errors) {
     auto parcelableResult = fromStableLargeParcelable(errors);
     if (!parcelableResult.ok()) {
-        return ScopedAStatus::
-                fromServiceSpecificErrorWithMessage(toInt(ErrorCode::INTERNAL_ERROR_FROM_VHAL),
-                                                    StringPrintf("failed to parse "
-                                                                 "VehiclePropErrors returned from "
-                                                                 "VHAL, error: %s",
-                                                                 parcelableResult.error()
-                                                                         .getMessage())
-                                                            .c_str());
+        return ScopedAStatus::fromServiceSpecificErrorWithMessage(
+                toInt(ErrorCode::INTERNAL_ERROR_FROM_VHAL),
+                StrCat("failed to parse VehiclePropErrors returned from VHAL, error: ",
+                       parcelableResult.error().getMessage())
+                        .c_str());
     }
     std::vector<HalPropError> halPropErrors;
     for (const VehiclePropError& error : parcelableResult.value().getObject()->payloads) {

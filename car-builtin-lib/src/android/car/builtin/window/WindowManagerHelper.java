@@ -22,7 +22,6 @@ import android.view.WindowManager;
 
 /**
  * A helper class to access hidden functionality in {@link WindowManager}.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class WindowManagerHelper {

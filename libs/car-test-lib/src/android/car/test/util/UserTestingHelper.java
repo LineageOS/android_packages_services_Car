@@ -60,7 +60,8 @@ public final class UserTestingHelper {
         assumeTrue(
                 "The device does not support multiple users on multiple displays",
                 Car.getPlatformVersion().isAtLeast(UPSIDE_DOWN_CAKE_0)
-                && context.getSystemService(UserManager.class).isVisibleBackgroundUsersSupported());
+                && context.getSystemService(UserManager.class)
+                        .isVisibleBackgroundFullUsersSupported());
     }
 
     /**

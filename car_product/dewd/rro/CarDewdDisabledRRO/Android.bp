@@ -18,10 +18,11 @@ package {
     default_applicable_licenses: ["Android-Apache-2.0"],
 }
 
-// CarSystemUI configs with scalableUI disabled
+// CarSystemUI configs with scalableUI disabled on driver and passenger
 runtime_resource_overlay {
     name: "CarDewdDisabledRRO",
     resource_dirs: ["res"],
     certificate: "platform",
     manifest: "AndroidManifest.xml",
+    system_ext_specific: true,
 }

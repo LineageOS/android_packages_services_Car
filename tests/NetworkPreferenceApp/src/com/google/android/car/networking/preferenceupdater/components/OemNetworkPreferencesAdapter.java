@@ -89,8 +89,6 @@ public final class OemNetworkPreferencesAdapter {
              * if the current thread was interrupted while waiting - TimeoutException - if the wait
              * timed out For now since we are not handling exceptions customly, we simply print the
              * exception and silence it.
-             *
-             * TODO(b/183749278): Improve exceptoin handling in this case.
              */
             Log.e(TAG, "Call into setOemNetworkPreference() has failed with exception", ex);
         }

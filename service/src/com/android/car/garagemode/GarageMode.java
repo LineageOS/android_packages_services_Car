@@ -377,6 +377,20 @@ class GarageMode {
 
     // Must be scheduled in mHandler.
     void cancel(@Nullable Runnable completor) {
+        boolean isInactive = false;
+        synchronized (mLock) {
+            if (!mGarageModeActive) {
+                isInactive = true;
+                Slogf.w(TAG, "Trying to cancel when garage mode is inactive. Request ignored");
+            }
+        }
+
+        if (isInactive) {
+            if (completor != null) {
+                completor.run();
+            }
+            return;
+        }
         broadcastSignalToJobScheduler(false);
         cleanupGarageMode(() -> {
             Slogf.i(TAG, "GarageMode is cancelled");

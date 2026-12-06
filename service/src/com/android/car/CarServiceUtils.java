@@ -341,7 +341,7 @@ public final class CarServiceUtils {
      *             runnable.
      */
     public static void runEmptyRunnableOnLooperSync(String name) {
-        var handlerThread = getHandlerThread(name);
+        var handlerThread = acquireHandlerThread(name);
         try {
             runOnLooperSync(handlerThread.getLooper(), () -> {});
         } finally {
@@ -553,8 +553,8 @@ public final class CarServiceUtils {
      * it might affect other clients using the same thread with the same name. Use
      * {@link releaseHandlerThread} instead.
      */
-    public static HandlerThread getHandlerThread(String name) {
-        Slogf.i(TAG, "getHandlerThread: " + name);
+    public static HandlerThread acquireHandlerThread(String name) {
+        Slogf.i(TAG, "acquireHandlerThread: " + name);
         synchronized (sLock) {
             HandlerThread thread = sHandlerThreads.get(name);
             Integer refCount = sHandlerThreadsRefCount.get(name);
@@ -603,7 +603,7 @@ public final class CarServiceUtils {
     }
 
     /**
-     * Releases the handler thread got from {@link getHandlerThread}.
+     * Releases the handler thread got from {@link acquireHandlerThread}.
      *
      * <p>This reduce the ref count for the handler thread. If there are not other usage, this quits
      * the thread and waits for it to join.
@@ -635,7 +635,7 @@ public final class CarServiceUtils {
      * CarService.
      */
     public static HandlerThread getCommonHandlerThread() {
-        return getHandlerThread(COMMON_HANDLER_THREAD_NAME);
+        return acquireHandlerThread(COMMON_HANDLER_THREAD_NAME);
     }
 
     /**
@@ -650,7 +650,7 @@ public final class CarServiceUtils {
 
     /**
      * Quits all the {@code HandlerThread} created via
-     * {@link#getHandlerThread(String)}. This is useful only for testing.
+     * {@link #acquireHandlerThread(String)}. This is useful only for testing.
      */
     @VisibleForTesting
     public static void quitHandlerThreads() throws InterruptedException {

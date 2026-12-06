@@ -37,6 +37,7 @@ import android.car.cluster.IClusterHomeService;
 import android.car.cluster.IClusterNavigationStateListener;
 import android.car.cluster.IClusterStateListener;
 import android.car.cluster.navigation.NavigationState.NavigationStateProto;
+import android.car.feature.Flags;
 import android.car.navigation.CarNavigationInstrumentCluster;
 import android.content.ComponentName;
 import android.content.Context;
@@ -118,15 +119,25 @@ public final class ClusterHomeService extends IClusterHomeService.Stub
     @Override
     public void init() {
         Slogf.d(TAG, "initClusterHomeService");
-        if (TextUtils.isEmpty(mClusterHomeActivity.getPackageName())
-                || TextUtils.isEmpty(mClusterHomeActivity.getClassName())) {
-            Slogf.i(TAG, "Improper ClusterHomeActivity: %s", mClusterHomeActivity);
-            return;
-        }
         if (!mClusterHalService.isServiceEnabled()) {
             Slogf.e(TAG, "ClusterHomeService is disabled. To enable, it must be either in LIGHT "
                     + "mode, or all core properties must be defined in FULL mode.");
             return;
+        }
+        if (!isValidComponent(mClusterHomeActivity)) {
+            if (Flags.rootTaskCluster() && mClusterHalService.isLightMode()) {
+                // In LIGHT mode, cluster activity can be invalid here, and ClusterHomeService will
+                // not start a cluster activity. Even though ClusterHomeService does not start a
+                // cluster activity, ScalableUI panel can be configured to run a cluster activity,
+                // and ClusterHomeService is still enabled for other features such as visibility
+                // monitoring, etc.
+                Slogf.i(TAG, "Invalid ClusterHomeActivity is configured. "
+                        + "Cluster service is still enabled but will not start a cluster activity");
+            } else {
+                Slogf.i(TAG, "Improper ClusterHomeActivity: %s. Cluster service is not enabled.",
+                        mClusterHomeActivity);
+                return;
+            }
         }
         // In FULL mode mOnOff is set to 'OFF', and can be changed by the CLUSTER_DISPLAY_STATE
         // property. In LIGHT mode, we set it to 'ON' because the CLUSTER_DISPLAY_STATE property may
@@ -142,6 +153,12 @@ public final class ClusterHomeService extends IClusterHomeService.Stub
         mOccupantZoneService.registerCallback(mOccupantZoneCallback);
 
         initClusterDisplay();
+    }
+
+    private static boolean isValidComponent(ComponentName componentName) {
+        return componentName != null
+                && !TextUtils.isEmpty(componentName.getPackageName())
+                && !TextUtils.isEmpty(componentName.getClassName());
     }
 
     private void initClusterDisplay() {
@@ -171,10 +188,14 @@ public final class ClusterHomeService extends IClusterHomeService.Stub
             Slogf.d(TAG, "Found cluster displayId=%d, bounds=%s", clusterDisplayId, mBounds);
         }
 
-        ActivityOptions activityOptions = ActivityOptions.makeBasic()
-                .setLaunchDisplayId(clusterDisplayId);
-        mFixedActivityService.startFixedActivityModeForDisplayAndUser(
-                mLastIntent, activityOptions, clusterDisplayId, mLastIntentUserId);
+        if (!Flags.rootTaskCluster() || isValidComponent(mLastIntent.getComponent())) {
+            ActivityOptions activityOptions = ActivityOptions.makeBasic()
+                    .setLaunchDisplayId(clusterDisplayId);
+            mFixedActivityService.startFixedActivityModeForDisplayAndUser(
+                    mLastIntent, activityOptions, clusterDisplayId, mLastIntentUserId);
+            Slogf.i(TAG, "Started a fixed activity: " + mLastIntent.getComponent()
+                    + " as user " + mLastIntentUserId);
+        }
 
         Slogf.i(TAG, "Initialized cluster display %d", clusterDisplayId);
     }

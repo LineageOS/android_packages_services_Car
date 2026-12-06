@@ -23,6 +23,7 @@
 
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace android {
 namespace frameworks {
@@ -32,6 +33,13 @@ namespace powerpolicy {
 using CarPowerPolicyPtr =
         std::shared_ptr<::aidl::android::frameworks::automotive::powerpolicy::CarPowerPolicy>;
 
+struct PowerPolicyUpdateResult {
+    CarPowerPolicyPtr accumulatedPolicy;
+    std::unordered_set<::aidl::android::frameworks::automotive::powerpolicy::PowerComponent>
+            changedComponents;
+    std::unordered_set<int> changedCustomComponents;
+};
+
 class PowerComponentHandler final {
 public:
     PowerComponentHandler() {}
@@ -39,7 +47,7 @@ public:
     // Sets the initial state of all power components.
     void init();
     // Applies the given power policy and updates the latest state of all power components.
-    void applyPowerPolicy(const CarPowerPolicyPtr& powerPolicy);
+    PowerPolicyUpdateResult applyPowerPolicy(const CarPowerPolicyPtr& powerPolicy);
     // Gets the current state of the given power component.
     android::base::Result<bool> getPowerComponentState(
             const ::aidl::android::frameworks::automotive::powerpolicy::PowerComponent componentId)

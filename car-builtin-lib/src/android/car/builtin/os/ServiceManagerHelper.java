@@ -26,8 +26,6 @@ import android.os.ServiceManager;
 
 /**
  * Helper class for {@code ServiceManager} API
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class ServiceManagerHelper {

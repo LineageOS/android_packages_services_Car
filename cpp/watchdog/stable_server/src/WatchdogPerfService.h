@@ -263,9 +263,10 @@ public:
 
 class WatchdogPerfService final : public WatchdogPerfServiceInterface {
 public:
-    WatchdogPerfService(const android::sp<WatchdogServiceHelperInterface>& watchdogServiceHelper,
-                        const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver,
-                        const std::function<int64_t()>& getElapsedTimeSinceBootMsFunc) :
+    WatchdogPerfService(
+            const std::shared_ptr<WatchdogServiceHelperInterface>& watchdogServiceHelper,
+            const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver,
+            const std::function<int64_t()>& getElapsedTimeSinceBootMsFunc) :
           kGetElapsedTimeSinceBootMillisFunc(std::move(getElapsedTimeSinceBootMsFunc)),
           mPostSystemEventDurationNs(std::chrono::duration_cast<std::chrono::nanoseconds>(
                   std::chrono::seconds(sysprop::postSystemEventDuration().value_or(
@@ -479,7 +480,7 @@ private:
     std::vector<android::sp<DataProcessorInterface>> mDataProcessors GUARDED_BY(mMutex);
 
     // Helper to communicate with the CarWatchdogService.
-    android::sp<WatchdogServiceHelperInterface> mWatchdogServiceHelper GUARDED_BY(mMutex);
+    std::shared_ptr<WatchdogServiceHelperInterface> mWatchdogServiceHelper GUARDED_BY(mMutex);
 
     // For unit tests.
     friend class internal::WatchdogPerfServicePeer;

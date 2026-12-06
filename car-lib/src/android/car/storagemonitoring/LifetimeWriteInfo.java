@@ -17,6 +17,8 @@ package android.car.storagemonitoring;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -32,8 +34,6 @@ import java.util.Objects;
 
 /**
  * Information about how many bytes were written to a filesystem during its lifetime.
- *
- * @hide
  */
 @SystemApi
 public final class LifetimeWriteInfo implements Parcelable {
@@ -68,9 +68,7 @@ public final class LifetimeWriteInfo implements Parcelable {
         this.writtenBytes = in.readLong();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public LifetimeWriteInfo(JSONObject in) throws JSONException {
         partition = in.getString("partition");
         fstype = in.getString("fstype");
@@ -79,15 +77,13 @@ public final class LifetimeWriteInfo implements Parcelable {
 
 
     @Override
-    public void writeToParcel(Parcel dest, int flags) {
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString(partition);
         dest.writeString(fstype);
         dest.writeLong(writtenBytes);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeToJson(JsonWriter jsonWriter) throws IOException {
         jsonWriter.beginObject();
         jsonWriter.name("partition").value(partition);

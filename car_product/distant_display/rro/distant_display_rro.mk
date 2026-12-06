@@ -13,12 +13,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# All RROs to be included in car_ui_portrait builds.
+# All RROs to be included in distant display builds.
 PRODUCT_PACKAGES += \
     DriverUiRRO \
     CarServiceRRO \
     DistantDisplayFrameworkResRRO \
     DDPanelRRO \
+    SampleRearViewServiceRRO_DistantDisplay \
 
 PRODUCT_PACKAGES_DEBUG += \
     LaunchOnPrivateDisplayTestAppRRO \

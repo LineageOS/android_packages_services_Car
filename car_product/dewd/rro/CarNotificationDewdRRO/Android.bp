@@ -19,6 +19,7 @@ android_app {
     name: "CarNotificationDewdRRO",
     resource_dirs: ["res"],
     certificate: "platform",
+    system_ext_specific: true,
     aaptflags: [
         "--no-resource-deduping",
         "--no-resource-removal",

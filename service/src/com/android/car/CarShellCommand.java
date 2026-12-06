@@ -69,6 +69,7 @@ import android.car.input.CarInputManager;
 import android.car.input.CustomInputEvent;
 import android.car.input.RotaryEvent;
 import android.car.media.IAudioZonesMirrorStatusCallback;
+import android.car.settings.CarSettings;
 import android.car.telemetry.CarTelemetryManager;
 import android.car.telemetry.TelemetryProto.TelemetryError;
 import android.car.user.CarUserManager;
@@ -198,15 +199,21 @@ class CarShellCommand extends BasicShellCommandHandler {
 
     private static final String COMMAND_HELP = "-h";
     private static final String COMMAND_DAY_NIGHT_MODE = "day-night-mode";
-    private static final String COMMAND_INJECT_VHAL_EVENT = "inject-vhal-event";
-    private static final String COMMAND_INJECT_ERROR_EVENT = "inject-error-event";
-    private static final String COMMAND_INJECT_CONTINUOUS_EVENT = "inject-continuous-events";
+    @VisibleForTesting
+    static final String COMMAND_INJECT_VHAL_EVENT = "inject-vhal-event";
+    @VisibleForTesting
+    static final String COMMAND_INJECT_ERROR_EVENT = "inject-error-event";
+    @VisibleForTesting
+    static final String COMMAND_INJECT_CONTINUOUS_EVENT = "inject-continuous-events";
     private static final String COMMAND_ENABLE_UXR = "enable-uxr";
     private static final String COMMAND_GARAGE_MODE = "garage-mode";
     private static final String COMMAND_GET_DO_ACTIVITIES = "get-do-activities";
-    private static final String COMMAND_GET_CARPROPERTYCONFIG = "get-carpropertyconfig";
-    private static final String COMMAND_GET_PROPERTY_VALUE = "get-property-value";
-    private static final String COMMAND_SET_PROPERTY_VALUE = "set-property-value";
+    @VisibleForTesting
+    static final String COMMAND_GET_CARPROPERTYCONFIG = "get-carpropertyconfig";
+    @VisibleForTesting
+    static final String COMMAND_GET_PROPERTY_VALUE = "get-property-value";
+    @VisibleForTesting
+    static final String COMMAND_SET_PROPERTY_VALUE = "set-property-value";
     private static final String COMMAND_PROJECTION_AP_TETHERING = "projection-tethering";
     private static final String COMMAND_PROJECTION_AP_STABLE_CONFIG =
             "projection-stable-lohs-config";
@@ -254,6 +261,9 @@ class CarShellCommand extends BasicShellCommandHandler {
     private static final String COMMAND_LOGOUT_USER = "logout-user";
     private static final String COMMAND_REMOVE_USER = "remove-user";
     private static final String COMMAND_CREATE_USER = "create-user";
+    private static final String COMMAND_CREATE_SLIM_PROFILE = "create-slim-profile";
+    private static final String COMMAND_IS_SLIM_PROFILE = "is-slim-profile";
+    private static final String COMMAND_LIST_SLIM_PROFILES = "list-slim-profiles";
     private static final String COMMAND_GET_INITIAL_USER = "get-initial-user";
     private static final String COMMAND_SET_USER_ID_TO_OCCUPANT_ZONE =
             "set-occupant-zone-for-user";
@@ -269,6 +279,9 @@ class CarShellCommand extends BasicShellCommandHandler {
     private static final String COMMAND_APPLY_POWER_POLICY = "apply-power-policy";
     private static final String COMMAND_DEFINE_POWER_POLICY_GROUP = "define-power-policy-group";
     private static final String COMMAND_SET_POWER_POLICY_GROUP = "set-power-policy-group";
+    private static final String COMMAND_UNSET_POWER_POLICY_GROUP = "unset-power-policy-group";
+    private static final String COMMAND_REMOVE_POWER_POLICY = "remove-power-policy";
+    private static final String COMMAND_REMOVE_POWER_POLICY_GROUP = "remove-power-policy-group";
     private static final String COMMAND_GET_CURRENT_POWER_POLICY = "get-current-power-policy";
     private static final String COMMAND_APPLY_CTS_VERIFIER_POWER_OFF_POLICY =
             "apply-cts-verifier-power-off-policy";
@@ -379,6 +392,8 @@ class CarShellCommand extends BasicShellCommandHandler {
                 CREATE_OR_MANAGE_USERS_PERMISSIONS);
         USER_BUILD_COMMAND_TO_PERMISSIONS_MAP.put(COMMAND_CREATE_USER,
                 CREATE_OR_MANAGE_USERS_PERMISSIONS);
+        USER_BUILD_COMMAND_TO_PERMISSIONS_MAP.put(COMMAND_CREATE_SLIM_PROFILE,
+                CREATE_OR_MANAGE_USERS_PERMISSIONS);
         USER_BUILD_COMMAND_TO_PERMISSIONS_MAP.put(COMMAND_GET_USER_AUTH_ASSOCIATION,
                 CREATE_OR_MANAGE_USERS_PERMISSIONS);
         USER_BUILD_COMMAND_TO_PERMISSIONS_MAP.put(COMMAND_SET_USER_AUTH_ASSOCIATION,
@@ -405,7 +420,7 @@ class CarShellCommand extends BasicShellCommandHandler {
     // Commands that can affect safety should be never allowed in user build.
     private static final ArrayMap<String, String> USER_BUILD_COMMAND_TO_PERMISSION_MAP;
     static {
-        USER_BUILD_COMMAND_TO_PERMISSION_MAP = new ArrayMap<>(27);
+        USER_BUILD_COMMAND_TO_PERMISSION_MAP = new ArrayMap<>(28);
         USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_GARAGE_MODE, PERMISSION_CAR_POWER);
         USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_RESUME, PERMISSION_CAR_POWER);
         USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_SUSPEND, PERMISSION_CAR_POWER);
@@ -419,9 +434,15 @@ class CarShellCommand extends BasicShellCommandHandler {
         USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_DEFINE_POWER_POLICY, PERMISSION_CAR_POWER);
         USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_APPLY_POWER_POLICY,
                 PERMISSION_CONTROL_CAR_POWER_POLICY);
+        USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_REMOVE_POWER_POLICY,
+                PERMISSION_CONTROL_CAR_POWER_POLICY);
         USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_DEFINE_POWER_POLICY_GROUP,
                 PERMISSION_CAR_POWER);
         USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_SET_POWER_POLICY_GROUP,
+                PERMISSION_CONTROL_CAR_POWER_POLICY);
+        USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_UNSET_POWER_POLICY_GROUP,
+                PERMISSION_CONTROL_CAR_POWER_POLICY);
+        USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_REMOVE_POWER_POLICY_GROUP,
                 PERMISSION_CONTROL_CAR_POWER_POLICY);
         USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_APPLY_CTS_VERIFIER_POWER_OFF_POLICY,
                 PERMISSION_CONTROL_CAR_POWER_POLICY);
@@ -469,15 +490,21 @@ class CarShellCommand extends BasicShellCommandHandler {
                 android.car.Car.PERMISSION_CAR_DIAGNOSTIC_READ_ALL);
         USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_GET_TARGET_CAR_VERSION,
                 android.Manifest.permission.QUERY_ALL_PACKAGES);
+        USER_BUILD_COMMAND_TO_PERMISSION_MAP.put(COMMAND_GET_VHAL_BACKEND,
+                Car.PERMISSION_CAR_INFO);
     }
 
     private static final String PARAM_DAY_MODE = "day";
     private static final String PARAM_NIGHT_MODE = "night";
     private static final String PARAM_SENSOR_MODE = "sensor";
-    private static final String PARAM_VEHICLE_PROPERTY_GLOBAL_AREA_ID = "0";
-    private static final String PARAM_INJECT_EVENT_DEFAULT_RATE = "10";
-    private static final String PARAM_INJECT_EVENT_DEFAULT_DURATION = "60";
-    private static final String PARAM_ALL_PROPERTIES_OR_AREA_IDS = "-1";
+    @VisibleForTesting
+    static final String PARAM_VEHICLE_PROPERTY_GLOBAL_AREA_ID = "0";
+    @VisibleForTesting
+    static final String PARAM_INJECT_EVENT_DEFAULT_RATE_HZ = "10";
+    @VisibleForTesting
+    static final String PARAM_INJECT_EVENT_DEFAULT_DURATION_S = "60";
+    @VisibleForTesting
+    static final String PARAM_ALL_PROPERTIES_OR_AREA_IDS = "-1";
     private static final String PARAM_ON_MODE = "on";
     private static final String PARAM_OFF_MODE = "off";
     private static final String PARAM_QUERY_MODE = "query";
@@ -514,6 +541,7 @@ class CarShellCommand extends BasicShellCommandHandler {
     private static final int DEFAULT_EDGE_FLAGS = 0;
     private static final int DEFAULT_BUTTON_STATE = 0;
     private static final int DEFAULT_FLAGS = 0;
+    private static final int GLOBAL_AREA_ID = 0;
 
     private static final ArrayMap<String, Integer> MOTION_EVENT_SOURCES;
 
@@ -670,7 +698,7 @@ class CarShellCommand extends BasicShellCommandHandler {
         pw.println("\t  If not specified, it will be 0.");
         pw.println(
                 "\tinject-error-event <property name in SCREAMING_SNAKE_CASE or ID in Hex or"
-                    + " Decimal> zone <errorCode>");
+                    + " Decimal> <area ID> <errorCode>");
         pw.println("\t  Inject an error event from VHAL for testing.");
         pw.println(
                 "\tinject-continuous-events <property name in SCREAMING_SNAKE_CASE or ID in Hex or"
@@ -678,9 +706,9 @@ class CarShellCommand extends BasicShellCommandHandler {
                     + " [-d time duration in seconds]");
         pw.println("\t  Inject continuous vehicle events for testing.");
         pw.printf("\t  If not specified, CarService will inject fake events with areaId:%s "
-                        + "at sample rate %s for %s seconds.",
+                        + "at sample rate %s for %s seconds.\n",
                 PARAM_VEHICLE_PROPERTY_GLOBAL_AREA_ID,
-                PARAM_INJECT_EVENT_DEFAULT_RATE, PARAM_INJECT_EVENT_DEFAULT_DURATION);
+                PARAM_INJECT_EVENT_DEFAULT_RATE_HZ, PARAM_INJECT_EVENT_DEFAULT_DURATION_S);
         pw.println("\tenable-uxr true|false");
         pw.println("\t  Enable/Disable UX restrictions and App blocking.");
         pw.println("\tgarage-mode [on|off|query|reboot]");
@@ -691,11 +719,14 @@ class CarShellCommand extends BasicShellCommandHandler {
         pw.println("\tget-carpropertyconfig [property name in SCREAMING_SNAKE_CASE or ID in Hex or"
                 + " Decimal]");
         pw.println("\t  Get a specific CarPropertyConfig or list all CarPropertyConfigs");
+        pw.println("\t  Note: Passing -1 for property ID acts as a wildcard (gets all configs).");
         pw.println("\tget-property-value [property name in SCREAMING_SNAKE_CASE or ID in Hex or "
                 + "Decimal] [areaId]");
         pw.println("\t  Get a vehicle property value by property id and areaId");
-        pw.println("\t  or list all property values for all areaId");
+        pw.println("\t  or list all property values for all areaId.");
         pw.printf("\t%s\n", getSetPropertyValueUsage());
+        pw.println("\t  Set a vehicle property value by property id, areaId and value.");
+        pw.println("\t  Note: This command only works for properties that are writable.");
         pw.printf("\t%s\n", getSuspendCommandUsage(COMMAND_SUSPEND));
         pw.println("\t  Suspend the system to RAM.");
         pw.printf("\t  %s forces the device to perform suspend-to-RAM.\n", PARAM_REAL);
@@ -751,9 +782,10 @@ class CarShellCommand extends BasicShellCommandHandler {
         pw.println("\t  unsets audio mirror for zone [value],");
         pw.println("\t  [value] must be a valid zone id");
         pw.println("\t  use --requestId to disable a request id instead");
-        pw.println("\tstart-fixed-activity displayId packageName activityName");
+        pw.printf("\t%s displayId packageName activityName\n",
+                COMMAND_START_FIXED_ACTIVITY_MODE);
         pw.println("\t  Start an Activity the specified display as fixed mode");
-        pw.println("\tstop-fixed-mode displayId");
+        pw.printf("\t%s displayId\n", COMMAND_STOP_FIXED_ACTIVITY_MODE);
         pw.println("\t  Stop fixed Activity mode for the given display. "
                 + "The Activity will not be restarted upon crash.");
         pw.println("\tenable-feature featureName");
@@ -853,6 +885,12 @@ class CarShellCommand extends BasicShellCommandHandler {
         pw.println("\t  Creates a new user using the HAL integration.");
         pw.println("\t  The --hal-only uses UserManager to create the user,");
         pw.println("\t  while the --timeout defines how long to wait for the response.");
+        pw.printf("\t%s <NAME>\n", COMMAND_CREATE_SLIM_PROFILE);
+        pw.println("\t  Creates a new non-ephemeral Slim Profile guest user.");
+        pw.printf("\t%s <USER_ID>\n", COMMAND_IS_SLIM_PROFILE);
+        pw.println("\t  Checks if the user with USER_ID is a slim profile.");
+        pw.printf("\t%s\n", COMMAND_LIST_SLIM_PROFILES);
+        pw.println("\t  Lists all slim profiles on the device.");
 
         pw.printf("\t%s\n", COMMAND_GET_INITIAL_USER);
         pw.printf("\t  Gets the id of the initial user (or %s when it's not available)\n",
@@ -917,6 +955,9 @@ class CarShellCommand extends BasicShellCommandHandler {
                 + "/vendor/etc/automotive/power_policy.xml ");
         pw.printf("\t  or by %s command\n", COMMAND_DEFINE_POWER_POLICY_GROUP);
 
+        pw.printf("\t%s\n", COMMAND_UNSET_POWER_POLICY_GROUP);
+        pw.println("\t  Unsets the active power policy group.");
+
         pw.printf("\t%s\n", COMMAND_APPLY_CTS_VERIFIER_POWER_OFF_POLICY);
         pw.println("\t  Define and apply the cts_verifier_off power policy with "
                 + "--disable WIFI,LOCATION,BLUETOOTH");
@@ -927,6 +968,14 @@ class CarShellCommand extends BasicShellCommandHandler {
 
         pw.printf("\t%s\n", COMMAND_GET_CURRENT_POWER_POLICY);
         pw.println("\t  Gets the current power policy.");
+
+        pw.printf("\t%s <POLICY_ID>\n", COMMAND_REMOVE_POWER_POLICY);
+        pw.println("\t  Removes a power policy. System policies and the currently active policy");
+        pw.println("\t  cannot be removed. Policies referenced by a group cannot be removed.");
+
+        pw.printf("\t%s <POLICY_GROUP_ID>\n", COMMAND_REMOVE_POWER_POLICY_GROUP);
+        pw.println("\t  Removes a power policy group. The default group and the currently active");
+        pw.println("\t  group cannot be removed.");
 
         pw.printf("\t%s [%s] [%s]\n", COMMAND_POWER_OFF, PARAM_SKIP_GARAGEMODE, PARAM_REBOOT);
         pw.println("\t  Powers off the car.");
@@ -1242,9 +1291,17 @@ class CarShellCommand extends BasicShellCommandHandler {
             Slogf.v(TAG, "cmd: " + cmd + ", requiredPermissions: "
                     + Arrays.toString(requiredPermissions));
         }
-        if (BuildHelper.isUserBuild() && requiredPermissions == null) {
-            throw new SecurityException("The command '" + cmd + "' requires non-user build");
+
+        if (requiredPermissions == null) {
+            if (BuildHelper.isUserBuild()) {
+                throw new SecurityException("The command '" + cmd + "' requires non-user build");
+            }
+            if (getCallingUid() != Process.SHELL_UID
+                    && getCallingUid() != Process.ROOT_UID) {
+                throw new SecurityException("This command can only be run via adb shell");
+            }
         }
+
         if (requiredPermissions != null) {
             assertHasAtLeastOnePermission(cmd, requiredPermissions);
         }
@@ -1264,14 +1321,11 @@ class CarShellCommand extends BasicShellCommandHandler {
                 break;
             }
             case COMMAND_INJECT_VHAL_EVENT:
-                injectVhalEvent(args, writer);
-                break;
+                return injectVhalEvent(args, writer);
             case COMMAND_INJECT_CONTINUOUS_EVENT:
-                injectContinuousEvents(args, writer);
-                break;
+                return injectContinuousEvents(args, writer);
             case COMMAND_INJECT_ERROR_EVENT:
-                injectErrorEvent(args, writer);
-                break;
+                return injectErrorEvent(args, writer);
             case COMMAND_ENABLE_UXR:
                 if (args.length != 2) {
                     return showInvalidArguments(writer);
@@ -1308,11 +1362,9 @@ class CarShellCommand extends BasicShellCommandHandler {
                 }
                 break;
             case COMMAND_GET_CARPROPERTYCONFIG:
-                getCarPropertyConfig(args, writer);
-                break;
+                return getCarPropertyConfig(args, writer);
             case COMMAND_GET_PROPERTY_VALUE:
-                getPropertyValue(args, writer);
-                break;
+                return getPropertyValue(args, writer);
             case COMMAND_GENERATE_TEST_VENDOR_CONFIGS:
                 try (CarTestService.NativePipe pipe = CarTestService.NativePipe.newPipe()) {
                     mHal.dumpVhal(pipe.getFileDescriptor(), List.of("--genTestVendorConfigs"));
@@ -1332,8 +1384,7 @@ class CarShellCommand extends BasicShellCommandHandler {
                 }
                 break;
             case COMMAND_SET_PROPERTY_VALUE:
-                setPropertyValue(args, writer);
-                break;
+                return setPropertyValue(args, writer);
             case COMMAND_PROJECTION_UI_MODE:
                 if (args.length != 2) {
                     return showInvalidArguments(writer);
@@ -1494,6 +1545,15 @@ class CarShellCommand extends BasicShellCommandHandler {
             case COMMAND_CREATE_USER:
                 createUser(args, writer);
                 break;
+            case COMMAND_CREATE_SLIM_PROFILE:
+                createSlimProfile(args, writer);
+                break;
+            case COMMAND_IS_SLIM_PROFILE:
+                isSlimProfile(args, writer);
+                break;
+            case COMMAND_LIST_SLIM_PROFILES:
+                listSlimProfiles(writer);
+                break;
             case COMMAND_GET_INITIAL_USER:
                 getInitialUser(writer);
                 break;
@@ -1507,8 +1567,7 @@ class CarShellCommand extends BasicShellCommandHandler {
                 setStartBackgroundUsersOnGarageMode(args, writer);
                 break;
             case COMMAND_EMULATE_DRIVING_STATE:
-                emulateDrivingState(args, writer);
-                break;
+                return emulateDrivingState(args, writer);
             case COMMAND_GET_DRIVING_STATE:
                 getDrivingState(writer);
                 break;
@@ -1520,6 +1579,12 @@ class CarShellCommand extends BasicShellCommandHandler {
                 return definePowerPolicyGroup(args, writer);
             case COMMAND_SET_POWER_POLICY_GROUP:
                 return setPowerPolicyGroup(args, writer);
+            case COMMAND_UNSET_POWER_POLICY_GROUP:
+                return unsetPowerPolicyGroup(args, writer);
+            case COMMAND_REMOVE_POWER_POLICY:
+                return removePowerPolicy(args, writer);
+            case COMMAND_REMOVE_POWER_POLICY_GROUP:
+                return removePowerPolicyGroup(args, writer);
             case COMMAND_GET_CURRENT_POWER_POLICY:
                 getCurrentPowerPolicy(writer);
                 break;
@@ -1736,10 +1801,6 @@ class CarShellCommand extends BasicShellCommandHandler {
      * {@code RESULT_ERROR} (-1) for syntax or execution failures.
      */
     private int runDisplayDensityScaleFactor(String[] args, IndentingPrintWriter writer) {
-        if (!Flags.displayCompatibilityV2()) {
-            writer.println("command is unavailable");
-            return RESULT_ERROR;
-        }
         // args[0] is always either COMMAND_GET_DENSITY_SCALE_FACTOR or
         // COMMAND_SET_DENSITY_SCALE_FACTOR.
         String command = args[0];
@@ -1998,7 +2059,7 @@ class CarShellCommand extends BasicShellCommandHandler {
     }
 
     private void enableDisableFeature(String[] args, IndentingPrintWriter writer, boolean enable) {
-        if (Binder.getCallingUid() != Process.ROOT_UID) {
+        if (getCallingUid() != Process.ROOT_UID) {
             writer.println("Only allowed to root/su");
             return;
         }
@@ -2059,6 +2120,16 @@ class CarShellCommand extends BasicShellCommandHandler {
         } catch (NumberFormatException e) {
             throw new NumberFormatException(
                     "Failed to decode property ID from: " + propertyIdString + " - exception: "
+                            + e);
+        }
+    }
+
+    private static int decodeErrorCode(String errorCodeString) {
+        try {
+            return Integer.decode(errorCodeString);
+        } catch (NumberFormatException e) {
+            throw new NumberFormatException(
+                    "Failed to decode error code from: " + errorCodeString + " - exception: "
                             + e);
         }
     }
@@ -2879,6 +2950,87 @@ class CarShellCommand extends BasicShellCommandHandler {
         return builder.build();
     }
 
+    private void createSlimProfile(String[] args, IndentingPrintWriter writer) {
+        if (args.length != 2) {
+            writer.println("Error: create-slim-profile command expects exactly 1 argument: <name>");
+            writer.println("Usage: create-slim-profile <name>");
+            return;
+        }
+        String name = args[1];
+        SyncResultCallback<UserCreationResult> callback = new SyncResultCallback<>();
+        CarUserManager carUserManager = getCarUserManager(mContext);
+        if (carUserManager == null) {
+            writer.println("Failed to get CarUserManager");
+            return;
+        }
+        carUserManager.createSlimProfile(name, Runnable::run, callback);
+        try {
+            UserCreationResult result = callback.get(DEFAULT_CAR_USER_SERVICE_TIMEOUT_MS,
+                    TimeUnit.MILLISECONDS);
+            writer.printf("Create Slim Profile result: %s\n", result);
+        } catch (Exception e) {
+            writer.printf("Failed to create Slim Profile: %s\n", e);
+        }
+    }
+
+    private void isSlimProfile(String[] args, IndentingPrintWriter writer) {
+        if (args.length != 2) {
+            writer.printf("Error: %s command expects exactly 1 argument: <userId>\n",
+                    COMMAND_IS_SLIM_PROFILE);
+            writer.printf("Usage: %s <userId>\n", COMMAND_IS_SLIM_PROFILE);
+            return;
+        }
+        int userId;
+        try {
+            userId = Integer.parseInt(args[1]);
+        } catch (NumberFormatException e) {
+            writer.printf("Error: invalid user ID %s\n", args[1]);
+            return;
+        }
+        CarUserManager carUserManager = getCarUserManager(mContext);
+        if (carUserManager == null) {
+            writer.println("Failed to get CarUserManager");
+            return;
+        }
+        try {
+            boolean isSlim = carUserManager.isSlimProfile(UserHandle.of(userId));
+            writer.printf("User %d is a slim profile: %b\n", userId, isSlim);
+        } catch (Exception e) {
+            writer.printf("Error calling isSlimProfile: %s\n", e);
+        }
+    }
+
+    private void listSlimProfiles(IndentingPrintWriter writer) {
+        UserManager userManager = mContext.getSystemService(UserManager.class);
+        CarUserManager carUserManager = getCarUserManager(mContext);
+        if (carUserManager == null) {
+            writer.println("Failed to get CarUserManager");
+            return;
+        }
+        List<UserHandle> allUsers = userManager.getUserHandles(/* excludeDying= */ true);
+        List<Integer> slimProfiles = new ArrayList<>();
+        for (UserHandle user : allUsers) {
+            try {
+                if (carUserManager.isSlimProfile(user)) {
+                    slimProfiles.add(user.getIdentifier());
+                }
+            } catch (Exception e) {
+                writer.printf("Error checking user %d: %s\n", user.getIdentifier(), e.getMessage());
+            }
+        }
+        if (slimProfiles.isEmpty()) {
+            writer.println("No slim profiles found");
+        } else {
+            writer.printf("Slim profiles: %s\n", slimProfiles);
+        }
+
+        // Print active zone mappings
+        String mapping = Settings.Global.getString(mContext.getContentResolver(),
+                CarSettings.Global.GLOBAL_SLIM_PROFILE_ZONE_MAPPING);
+        writer.printf("Active Slim Profile Zone Mappings: %s\n",
+                TextUtils.isEmpty(mapping) ? "none" : mapping);
+    }
+
     private void removeUser(String[] args, IndentingPrintWriter writer) {
         if (args.length < 2) {
             writer.println("Insufficient number of args");
@@ -3022,7 +3174,7 @@ class CarShellCommand extends BasicShellCommandHandler {
     private CarUserManager getCarUserManager(IndentingPrintWriter writer,
             @UserIdInt int userId) {
         Context context = getContextForUser(userId);
-        int actualUserId = Binder.getCallingUid();
+        int actualUserId = getCallingUid();
         if (actualUserId != userId) {
             writer.printf("Emulating call for user id %d, but caller's user id is %d, so that's "
                     + "what CarUserService will use when calling HAL.\n", userId, actualUserId);
@@ -3346,12 +3498,12 @@ class CarShellCommand extends BasicShellCommandHandler {
         switch (arg) {
             case PARAM_ON_MODE:
                 mSystemInterface.setAllDisplayState(false);
-                mGarageModeService.forceStartGarageMode();
+                mGarageModeService.forceStartGarageModeSync();
                 writer.println("Garage mode: " + mGarageModeService.isGarageModeActive());
                 break;
             case PARAM_OFF_MODE:
                 mSystemInterface.setAllDisplayState(true);
-                mGarageModeService.stopAndResetGarageMode();
+                mGarageModeService.stopAndResetGarageModeSync();
                 writer.println("Garage mode: " + mGarageModeService.isGarageModeActive());
                 break;
             case PARAM_QUERY_MODE:
@@ -3399,10 +3551,25 @@ class CarShellCommand extends BasicShellCommandHandler {
         }
     }
 
-    private void emulateDrivingState(String[] args, IndentingPrintWriter writer) {
+    /**
+     * Emulate driving state by injecting VHAL events.
+     *
+     * <p>Usage:
+     * {@code adb shell cmd car_service emulate-driving-state <drive|park|reverse|neutral>}
+     *
+     * <p>Example:
+     * {@code adb shell cmd car_service emulate-driving-state drive} or
+     * {@code adb shell cmd car_service emulate-driving-state park}
+     *
+     * @param args   the command line arguments to parse for driving state.
+     * @param writer the IndentingPrintWriter to print output and error messages.
+     * @return       0 for success, and non-zero value for failure.
+     */
+    private int emulateDrivingState(String[] args, IndentingPrintWriter writer) {
         if (args.length != 2) {
-            writer.println("invalid usage, must pass driving state");
-            return;
+            writer.println("Invalid usage, must pass driving state");
+            writer.println("Usage: " + getEmulateDrivingStateUsage());
+            return RESULT_ERROR;
         }
         String mode = args[1];
         switch (mode) {
@@ -3419,9 +3586,16 @@ class CarShellCommand extends BasicShellCommandHandler {
                 emulateNeutral();
                 break;
             default:
-                writer.printf("invalid driving mode %s; must be %s or %s\n", mode,
-                        DRIVING_STATE_DRIVE, DRIVING_STATE_PARK);
+                writer.printf("invalid driving mode %s; must be %s, %s, %s or %s\n", mode,
+                        DRIVING_STATE_DRIVE, DRIVING_STATE_PARK, DRIVING_STATE_REVERSE,
+                        DRIVING_STATE_NEUTRAL);
+                return RESULT_ERROR;
         }
+        return RESULT_OK;
+    }
+
+    private static String getEmulateDrivingStateUsage() {
+        return COMMAND_EMULATE_DRIVING_STATE + " <drive|park|reverse|neutral>";
     }
 
     private void getDrivingState(IndentingPrintWriter writer) {
@@ -3509,6 +3683,38 @@ class CarShellCommand extends BasicShellCommandHandler {
         return RESULT_ERROR;
     }
 
+    private int removePowerPolicy(String[] args, IndentingPrintWriter writer) {
+        if (args.length < 2) {
+            writer.printf("\nUsage: cmd car_service %s <POLICY_ID>\n",
+                    COMMAND_REMOVE_POWER_POLICY);
+            return RESULT_ERROR;
+        }
+        try {
+            mCarPowerManagementService.removePowerPolicy(args[1]);
+            writer.printf("Power policy(%s) is successfully removed.\n", args[1]);
+            return RESULT_OK;
+        } catch (Exception e) {
+            writer.printf("Failed to remove power policy: %s\n", e.getMessage());
+            return RESULT_ERROR;
+        }
+    }
+
+    private int removePowerPolicyGroup(String[] args, IndentingPrintWriter writer) {
+        if (args.length < 2) {
+            writer.printf("\nUsage: cmd car_service %s <POLICY_GROUP_ID>\n",
+                    COMMAND_REMOVE_POWER_POLICY_GROUP);
+            return RESULT_ERROR;
+        }
+        try {
+            mCarPowerManagementService.removePowerPolicyGroup(args[1]);
+            writer.printf("Power policy group(%s) is successfully removed.\n", args[1]);
+            return RESULT_OK;
+        } catch (Exception e) {
+            writer.printf("Failed to remove power policy group: %s\n", e.getMessage());
+            return RESULT_ERROR;
+        }
+    }
+
     private int applyPowerPolicy(String[] args, IndentingPrintWriter writer) {
         boolean result = mCarPowerManagementService.applyPowerPolicyFromCommand(args, writer);
         if (result) return RESULT_OK;
@@ -3530,6 +3736,16 @@ class CarShellCommand extends BasicShellCommandHandler {
         if (result) return RESULT_OK;
         writer.printf("\nUsage: cmd car_service %s <POLICY_GROUP_ID>\n",
                 COMMAND_SET_POWER_POLICY_GROUP);
+        return RESULT_ERROR;
+    }
+
+    private int unsetPowerPolicyGroup(String[] args, IndentingPrintWriter writer) {
+        if (args.length != 1) {
+            writer.println("unset-power-policy-group takes no arguments");
+            return RESULT_ERROR;
+        }
+        boolean result = mCarPowerManagementService.unsetPowerPolicyGroupFromCommand(writer);
+        if (result) return RESULT_OK;
         return RESULT_ERROR;
     }
 
@@ -3586,135 +3802,291 @@ class CarShellCommand extends BasicShellCommandHandler {
     /**
      * Get config for VHAL property
      *
-     * @param args   the command line arguments to parse for VHAL property details
-     * @param writer IndentingPrintWriter
+     * <p>Note: Passing -1 for property ID invokes special logic and acts as a wildcard (gets all
+     * configs).
+     *
+     * <p>Usage: {@code adb shell cmd car_service get-carpropertyconfig [<property_id>]}
+     *
+     * <p>Example: {@code adb shell cmd car_service get-carpropertyconfig} (gets all configs) or
+     * {@code adb shell cmd car_service get-carpropertyconfig PERF_VEHICLE_SPEED} or
+     * {@code adb shell cmd car_service get-carpropertyconfig 0x11100000}
+     *
+     * @param args   the command line arguments to parse for VHAL property details.
+     * @param writer the IndentingPrintWriter to print output and error messages.
+     * @return       0 for success, and non-zero value for failure.
      */
-    private void getCarPropertyConfig(String[] args, IndentingPrintWriter writer) {
+    private int getCarPropertyConfig(String[] args, IndentingPrintWriter writer) {
+        if (args.length > 2) {
+            return showInvalidArguments(writer);
+        }
         String propertyIdString = args.length < 2 ? PARAM_ALL_PROPERTIES_OR_AREA_IDS : args[1];
-        mHal.dumpPropertyConfigs(writer, decodePropertyId(propertyIdString));
+        int propertyId;
+        try {
+            propertyId = decodePropertyId(propertyIdString);
+        } catch (NumberFormatException e) {
+            writer.printf("Invalid property ID: \"%s\"\n", propertyIdString);
+            return RESULT_ERROR;
+        }
+
+        mHal.dumpPropertyConfigs(writer, propertyId);
+        return RESULT_OK;
     }
 
     /**
-     * Get current value for VHAL property
+     * Get current value for VHAL property.
      *
-     * @param args   the command line arguments to parse for VHAL property details
-     * @param writer IndentingPrintWriter
+     * <p>Notes:
+     * <ul>
+     * <li>This command only works for properties that are readable.</li>
+     * <li>Passing -1 for property ID or area ID invokes special logic and acts as a wildcard.</li>
+     * </ul>
+     *
+     * <p>Usage:
+     * {@code adb shell cmd car_service get-property-value [<property_id>] [<area_id>]}
+     *
+     * <p>Example:
+     * {@code adb shell cmd car_service get-property-value} (gets all properties) or
+     * {@code adb shell cmd car_service get-property-value PERF_VEHICLE_SPEED} or
+     * {@code adb shell cmd car_service get-property-value 0x11100000 1}
+     *
+     * @param args   the command line arguments to parse for VHAL property details.
+     * @param writer the IndentingPrintWriter to print output and error messages.
+     * @return       0 for success, and non-zero value for failure.
      */
-    private void getPropertyValue(String[] args, IndentingPrintWriter writer) {
+    private int getPropertyValue(String[] args, IndentingPrintWriter writer) {
+        if (args.length > 3) {
+            return showInvalidArguments(writer);
+        }
         String propertyIdString =
                 args.length < 2 ? PARAM_ALL_PROPERTIES_OR_AREA_IDS : args[1];
         String areaIdString = args.length < 3 ? PARAM_ALL_PROPERTIES_OR_AREA_IDS : args[2];
-        mHal.dumpPropertyValueByCommand(writer, decodePropertyId(propertyIdString),
-                decodeAreaId(areaIdString));
-    }
-    /**
-     * Inject a fake VHAL event
-     *
-     * @param args   the command line arguments to parse for VHAL event details
-     * @param writer IndentingPrintWriter
-     */
-    private void injectVhalEvent(String[] args, IndentingPrintWriter writer) {
-        int argNum = args.length;
-        if (argNum < 3 || argNum > 6) {
-            showInvalidArguments(writer);
-            return;
+        try {
+            mHal.dumpPropertyValueByCommand(writer, decodePropertyId(propertyIdString),
+                    decodeAreaId(areaIdString));
+        } catch (NumberFormatException e) {
+            writer.printf("Invalid arguments: %s\n", e.getMessage());
+            showHelp(writer);
+            return RESULT_ERROR;
         }
-        int propertyId = decodePropertyId(args[1]);
-        String delayTimeSeconds = Objects.equals(args[argNum - 2], "-t") ? args[argNum - 1] : "0";
-        int areaId;
-        String value;
-        if (argNum == 4 || argNum == 6) {
-            areaId = decodeAreaId(args[2]);
-            value = args[3];
-        } else {
-            // area ID is not specified, assume global area ID
-            if (!isPropertyAreaTypeGlobal(propertyId)) {
-                writer.println("Property " + toPropertyIdString(propertyId)
-                        + " is not a global area type property. The area ID must be specified. "
-                        + "Skipping injection.");
-                return;
-            }
-            areaId = 0;
-            value = args[2];
-        }
-        String debugOutput = "Injecting VHAL event: property=" + toPropertyIdString(propertyId)
-                + ", areaId=" + toAreaIdString(propertyId, areaId) + ", value=" + value + (
-                TextUtils.isEmpty(delayTimeSeconds) ? ""
-                        : ", delayTimeSeconds=" + delayTimeSeconds);
-        Slogf.i(TAG, debugOutput);
-        writer.println(debugOutput);
-        mHal.injectVhalEvent(propertyId, areaId, value, Integer.decode(delayTimeSeconds));
+        return RESULT_OK;
     }
 
     /**
-     * Inject a fake VHAL error error event
+     * Inject a fake VHAL event.
+     *
+     * <p>This command simulates a VHAL event being published by the Vehicle HAL, which is
+     * different from {@link #setPropertyValue(String[], IndentingPrintWriter)}, which
+     * sets a value in the VHAL. Injecting an event bypasses the normal flow of setting a
+     * property and receiving a change event, directly triggering listeners as if the HAL had
+     * emitted the event.
+     *
+     * <p>Usage:
+     * {@code adb shell cmd car_service inject-vhal-event <prop_id> <val> [-t <delay_s>]}
+     * or
+     * {@code adb shell cmd car_service inject-vhal-event <prop_id> <area_id> <val> [-t <delay_s>]}
+     *
+     * <p>Example with Property String ID:
+     * {@code adb shell cmd car_service inject-vhal-event PERF_VEHICLE_SPEED 10.5}
+     *
+     * <p>Example with Property Hex ID and Area ID:
+     * {@code adb shell cmd car_service inject-vhal-event 0x11600207 0 10.5 -t 5}
+     *
+     * @param args   the command line arguments to parse for VHAL event details
+     * @param writer the IndentingPrintWriter to print output and error messages.
+     * @return       0 for success, and non-zero value for failure.
+     */
+    private int injectVhalEvent(String[] args, IndentingPrintWriter writer) {
+        int argNum = args.length;
+        // Check argument count bounds. Valid configurations:
+        // - Minimum without delay: 3 args (command, prop_id, val) for global area
+        // - Maximum with delay: 6 args (command, prop_id, area_id, val, -t, delay)
+        if (argNum < 3 || argNum > 6) {
+            return showInvalidArguments(writer);
+        }
+        // Parse and validate the optional delay time suffix (-t <delay_time>)
+        int delayTimeSeconds;
+        try {
+            delayTimeSeconds = parseDelayTime(args);
+        } catch (IllegalArgumentException e) {
+            writer.println(e.getMessage());
+            return RESULT_ERROR;
+        }
+
+        // If the delay flag is present, adjust the argument count bounds to parse the
+        // main parameters
+        if (argNum >= 5 && Objects.equals(args[argNum - 2], "-t")) {
+            argNum -= 2;
+        }
+
+        int propertyId;
+        int areaId;
+        String value;
+        try {
+            propertyId = decodePropertyId(args[1]);
+            // If we have 4 arguments: <command> <prop_id> <area_id> <value>
+            if (argNum == 4) {
+                areaId = decodeAreaId(args[2]);
+                value = args[3];
+            } else {
+                // If we have 3 arguments: <command> <prop_id> <value>
+                // Check if the property is global, otherwise area ID must be specified
+                if (!isPropertyAreaTypeGlobal(propertyId)) {
+                    writer.println("Property " + toPropertyIdString(propertyId)
+                            + " is not a global area type property. "
+                            + "The area ID must be specified. Skipping injection.");
+                    return RESULT_ERROR;
+                }
+                areaId = GLOBAL_AREA_ID;
+                value = args[2];
+            }
+        } catch (NumberFormatException e) {
+            writer.printf("Invalid arguments: %s\n", e.getMessage());
+            return RESULT_ERROR;
+        }
+        String debugOutput = "Injecting VHAL event: property=" + toPropertyIdString(propertyId)
+                + ", areaId=" + toAreaIdString(propertyId, areaId) + ", value=" + value + (
+                delayTimeSeconds == 0 ? "" : ", delayTimeSeconds=" + delayTimeSeconds);
+        Slogf.i(TAG, debugOutput);
+        writer.println(debugOutput);
+        mHal.injectVhalEvent(propertyId, areaId, value, delayTimeSeconds);
+        return RESULT_OK;
+    }
+
+    /**
+     * Parses the optional delay time from VHAL event injection arguments.
+     * If the delay flag {@code -t} is present, it must be the second-to-last argument.
+     *
+     * @param args the command line arguments
+     * @return the parsed delay time in seconds, or 0 if not specified
+     * @throws IllegalArgumentException if arguments are invalid or delay time format is incorrect
+     */
+    private static int parseDelayTime(String[] args) throws IllegalArgumentException {
+        int argNum = args.length;
+        if (argNum < 5) {
+            return 0;
+        }
+        String potentialFlag = args[argNum - 2];
+        if (!Objects.equals(potentialFlag, "-t")) {
+            if (potentialFlag.startsWith("-")) {
+                throw new IllegalArgumentException(
+                        "Invalid flag: " + potentialFlag + ". Only '-t' is supported.");
+            }
+            return 0;
+        }
+        try {
+            return Integer.decode(args[argNum - 1]);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid arguments: Failed to decode "
+                    + "delay time from: " + args[argNum - 1], e);
+        }
+    }
+
+    /**
+     * Inject a fake VHAL error event.
+     *
+     * <p>Usage:
+     * {@code adb shell cmd car_service inject-error-event <prop_id> <area_id> <error_code>}
+     * where {@code <error_code>} is any valid value from VHAL
+     * {@link android.hardware.automotive.vehicle.StatusCode} (e.g. 10 is
+     * {@code NOT_AVAILABLE_SAFETY}).
+     *
+     * <p>Example with Property String ID:
+     * {@code adb shell cmd car_service inject-error-event PERF_VEHICLE_SPEED 0 10}
+     *
+     * <p>Example with Property Hex ID:
+     * {@code adb shell cmd car_service inject-error-event 0x11600207 0 10}
+     *
+     * <p>Example with Property Decimal ID:
+     * {@code adb shell cmd car_service inject-error-event 291504647 0 10}
      *
      * @param args   the command line arguments to parse for error event details
-     * @param writer IndentingPrintWriter
+     * @param writer the IndentingPrintWriter to print output and error messages.
+     * @return       0 for success, and non-zero value for failure.
      */
-    private void injectErrorEvent(String[] args, IndentingPrintWriter writer) {
+    private int injectErrorEvent(String[] args, IndentingPrintWriter writer) {
         if (args.length != 4) {
-            showInvalidArguments(writer);
-            return;
+            return showInvalidArguments(writer);
         }
-        int propertyId = decodePropertyId(args[1]);
-        int areaId = decodeAreaId(args[2]);
-        int errorCode = Integer.decode(args[3]);
-        Slogf.i(TAG,
-                "Injecting VHAL error event: property=" + toPropertyIdString(
-                        propertyId) + ", areaId=" + toAreaIdString(propertyId, areaId)
-                        + ", errorCode=" + errorCode);
-        VehiclePropError vehiclePropError = new VehiclePropError();
-        vehiclePropError.propId = propertyId;
-        vehiclePropError.areaId = areaId;
-        vehiclePropError.errorCode = errorCode;
-        mHal.onPropertySetError(new ArrayList<VehiclePropError>(List.of(vehiclePropError)));
+        try {
+            int propertyId = decodePropertyId(args[1]);
+            int areaId = decodeAreaId(args[2]);
+            int errorCode = decodeErrorCode(args[3]);
+
+            Slogf.i(TAG,
+                    "Injecting VHAL error event: property=" + toPropertyIdString(
+                            propertyId) + ", areaId=" + toAreaIdString(propertyId, areaId)
+                            + ", errorCode=" + errorCode);
+            VehiclePropError vehiclePropError = new VehiclePropError();
+            vehiclePropError.propId = propertyId;
+            vehiclePropError.areaId = areaId;
+            vehiclePropError.errorCode = errorCode;
+            mHal.onPropertySetError(List.of(vehiclePropError));
+            return RESULT_OK;
+        } catch (NumberFormatException e) {
+            writer.println("Invalid arguments: " + e.getMessage());
+            return RESULT_ERROR;
+        }
     }
 
     // Inject continuous VHAL events.
     // Full command:
     //     adb shell cmd car_service inject-continuous-events <property_id> <value> \
-    //         [-z <area_id>] [-s <sample_rate>] [-d <time_duration>]
+    //         [-z <area_id>] [-s <sample_rate_in_hz>] [-d <time_duration_in_s>]
     // Minimum command:
     //     adb shell cmd car_service inject-continuous-events <property_id> <value>
+    // Example:
+    //     adb shell cmd car_service inject-continuous-events 291504936 10.5 -s 10 -d 5
     //
-    // @param args   the command line arguments to parse for VHAL event details
-    // @param writer IndentingPrintWriter
-    private void injectContinuousEvents(String[] args, IndentingPrintWriter writer) {
-        if (args.length < 3 || args.length > 9) {
-            showInvalidArguments(writer);
-            return;
+    // @param args   the command line arguments to parse for VHAL event details.
+    // @param writer the IndentingPrintWriter to print output and error messages.
+    // @return       0 for success, and non-zero value for failure.
+    private int injectContinuousEvents(String[] args, IndentingPrintWriter writer) {
+        // The shortest acceptable command is: inject-continuous-events <property_id> <value>
+        if (args.length < 3) {
+            return showInvalidArguments(writer);
         }
         String areaId = PARAM_VEHICLE_PROPERTY_GLOBAL_AREA_ID;
-        String sampleRate = PARAM_INJECT_EVENT_DEFAULT_RATE;
-        String durationTime = PARAM_INJECT_EVENT_DEFAULT_DURATION;
-        int propertyId = decodePropertyId(args[1]);
+        String sampleRate = PARAM_INJECT_EVENT_DEFAULT_RATE_HZ;
+        String durationTime = PARAM_INJECT_EVENT_DEFAULT_DURATION_S;
         String data = args[2];
         // scan input
-        for (int i = 3; i < args.length - 1; i++) {
-            switch (args[i]) {
+        for (int i = 3; i < args.length; i += 2) {
+            String flag = args[i];
+            if (!flag.startsWith("-")) {
+                writer.printf("%s is an invalid flag.\n", flag);
+                showHelp(writer);
+                return RESULT_ERROR;
+            }
+            if (i + 1 >= args.length) {
+                writer.println("Missing value for flag: " + flag);
+                showHelp(writer);
+                return RESULT_ERROR;
+            }
+            String value = args[i + 1];
+            switch (flag) {
                 case "-d":
-                    durationTime = args[++i];
+                    durationTime = value;
                     break;
-                case "-z" :
-                    areaId = args[++i];
+                case "-z":
+                    areaId = value;
                     break;
-                case "-s" :
-                    sampleRate = args[++i];
+                case "-s":
+                    sampleRate = value;
                     break;
                 default:
-                    writer.printf("%s is an invalid flag.\n", args[i]);
+                    writer.printf("%s is an invalid flag.\n", flag);
                     showHelp(writer);
-                    return;
+                    return RESULT_ERROR;
             }
         }
         try {
+            int propertyId = decodePropertyId(args[1]);
             float sampleRateFloat = Float.parseFloat(sampleRate);
             if (sampleRateFloat <= 0) {
                 writer.printf("SampleRate: %s is an invalid value. "
                         + "SampleRate must be greater than 0.\n", sampleRate);
                 showHelp(writer);
-                return;
+                return RESULT_ERROR;
             }
             mHal.injectContinuousVhalEvent(
                     propertyId,
@@ -3725,33 +4097,73 @@ class CarShellCommand extends BasicShellCommandHandler {
         } catch (NumberFormatException e) {
             writer.printf("Invalid arguments: %s\n", e);
             showHelp(writer);
+            return RESULT_ERROR;
         }
-
+        return RESULT_OK;
     }
 
-    private void setPropertyValue(String[] args, IndentingPrintWriter writer) {
+    /**
+     * Set value for VHAL property.
+     *
+     * <p>Note: This command only works for properties that are writable.
+     *
+     * <p>Different from {@code inject-vhal-event}, this command directly calls the VHAL to set a
+     * property value, similar to how a real application would. In contrast, {@code
+     * inject-vhal-event} bypasses the normal VHAL set/get flow and injects a fake event into the
+     * system, which is mainly used for testing purposes.
+     *
+     * <p>Usage:
+     * {@code adb shell cmd car_service set-property-value <prop_id> <area_id> <value>}
+     * where {@code <value>} can be comma-separated for vector properties.
+     *
+     * <p>Example with Property String ID:
+     * {@code adb shell cmd car_service set-property-value HVAC_TEMPERATURE_SET 49 21.5}
+     *
+     * <p>Example with Property Hex ID:
+     * {@code adb shell cmd car_service set-property-value 0x15600503 0x31 21.5}
+     *
+     * <p>Example with Property Decimal ID:
+     * {@code adb shell cmd car_service set-property-value 358614275 49 21.5}
+     *
+     * <p>Example with Vector Property:
+     * {@code adb shell cmd car_service set-property-value PER_DISPLAY_BRIGHTNESS 0 100,100}
+     *
+     * @param args   the command line arguments to parse for VHAL property details
+     * @param writer the IndentingPrintWriter to print output and error messages.
+     * @return       0 for success, and non-zero value for failure.
+     */
+    private int setPropertyValue(String[] args, IndentingPrintWriter writer) {
         if (args.length != 4) {
             writer.println("Invalid command syntax:");
-            writer.printf("Usage: %s\n", getSetPropertyValueUsage());
-            return;
+            writer.println("Usage: " + getSetPropertyValueUsage());
+            return RESULT_ERROR;
         }
-        int propertyId = decodePropertyId(args[1]);
-        int areaId = decodeAreaId(args[2]);
+        int propertyId;
+        int areaId;
         String value = args[3];
+        try {
+            propertyId = decodePropertyId(args[1]);
+            areaId = decodeAreaId(args[2]);
+        } catch (NumberFormatException e) {
+            writer.println("Invalid arguments: " + e.getMessage());
+            return RESULT_ERROR;
+        }
         Slogf.i(TAG, "Setting vehicle property ID= %s, areaId= %s, value= %s",
                 toPropertyIdString(propertyId), toAreaIdString(propertyId, areaId), value);
         if (areaId == 0 && !isPropertyAreaTypeGlobal(propertyId)) {
-            writer.printf("Property area type is inconsistent with given area ID: %s\n",
-                    toAreaIdString(propertyId, areaId));
-            return;
+            writer.println("Property area type is inconsistent with given area ID: "
+                    + toAreaIdString(propertyId, areaId));
+            return RESULT_ERROR;
         }
         try {
             mHal.setPropertyFromCommand(propertyId, areaId, value, writer);
             writer.printf("Property %s area ID %s is set to %s successfully\n",
                     toPropertyIdString(propertyId), toAreaIdString(propertyId, areaId), value);
         } catch (Exception e) {
-            writer.printf("Cannot set a property: %s\n", e);
+            writer.println("Cannot set a property: " + e);
+            return RESULT_ERROR;
         }
+        return RESULT_OK;
     }
 
     private static String getSetPropertyValueUsage() {
@@ -4554,6 +4966,12 @@ class CarShellCommand extends BasicShellCommandHandler {
         int propId = Integer.parseInt(args[1]);
         int requestSize = Integer.parseInt(args[2]);
 
+        if (propId != android.hardware.automotive.vehicle.TestVendorProperty.ECHO_REVERSE_BYTES) {
+            writer.println(
+                    "Test Skipped: The property: " + propId + " is not supported");
+            return;
+        }
+
         byte[] byteValues = new byte[requestSize];
         for (int i = 0; i < requestSize; i++) {
             byteValues[i] = (byte) (i);
@@ -4853,5 +5271,10 @@ class CarShellCommand extends BasicShellCommandHandler {
     @UserIdInt
     int getActivityManagerCurrentUser() {
         return ActivityManager.getCurrentUser();
+    }
+
+    @VisibleForTesting
+    int getCallingUid() {
+        return Binder.getCallingUid();
     }
 }

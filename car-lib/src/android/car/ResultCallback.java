@@ -16,19 +16,18 @@
 
 package android.car;
 
+import android.annotation.NonNull;
 import android.annotation.SystemApi;
 
 /**
  * Callback for generic results.
  *
  * @param <V> refer to a Parcelable object.
- *
- * @hide
  */
 @SystemApi
 public interface ResultCallback<V> {
     /**
      * Called when result is available.
      */
-    void onResult(V result);
+    void onResult(@NonNull V result);
 }

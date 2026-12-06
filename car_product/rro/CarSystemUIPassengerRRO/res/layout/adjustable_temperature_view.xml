@@ -43,6 +43,18 @@
         android:textColor="@color/system_bar_text_color"
         android:textSize="@dimen/hvac_temperature_text_size"/>
 
+    <TextView
+        android:id="@+id/hvac_off_text"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingEnd="@dimen/hvac_temperature_text_padding"
+        android:paddingStart="@dimen/hvac_temperature_text_padding"
+        android:textColor="@color/system_bar_text_color"
+        android:textSize="@dimen/hvac_temperature_text_size"
+        android:text="@string/hvac_off"
+        android:visibility="gone"/>
+
     <ImageView
         android:id="@+id/hvac_increase_button"
         android:layout_width="@dimen/hvac_temperature_button_size"

@@ -1469,72 +1469,14 @@ TEST_F(PerformanceProfilerTest, TestOnUserSwitchCollection) {
             << toString(actual);
 
     // Continuation of the previous user switch collection
-    std::vector<UidStats> nextUidStats = {
-            {{.packageInfo = constructPackageInfo("mount", 1009),
-              .ioStats = {/*fgRdBytes=*/0,
-                          /*bgRdBytes=*/5'000,
-                          /*fgWrBytes=*/0,
-                          /*bgWrBytes=*/3'000,
-                          /*fgFsync=*/0, /*bgFsync=*/50}},
-             .cpuTimeMillis = 0,  // No TopNCpuTimes will be registered
-             .procStats = {.cpuTimeMillis = 50,
-                           .cpuCycles = 3'500,
-                           .totalMajorFaults = 6'000,
-                           .totalTasksCount = 1,
-                           .ioBlockedTasksCount = 2,
-                           .processStatsByPid = {{/*pid=*/100,
-                                                  {/*comm=*/"disk I/O", /*startTime=*/234,
-                                                   /*cpuTimeMillis=*/50,
-                                                   /*totalCpuCycle=*/3'500,
-                                                   /*totalMajorFaults=*/6'000,
-                                                   /*totalTasksCount=*/1,
-                                                   /*ioBlockedTasksCount=*/2,
-                                                   /*cpuCyclesByTid=*/{{100, 3'500}}}}}}}};
-
-    UserPackageSummaryStats nextUserPackageSummaryStats = {
-            .topNIoReads = {{1009, "mount",
-                             UserPackageStats::UidIoSingleOpStats{{0, 5'000}, {0, 50}}}},
-            .topNIoWrites = {{1009, "mount",
-                              UserPackageStats::UidIoSingleOpStats{{0, 3'000}, {0, 50}}}},
-            .topNIoBlocked = {{1009, "mount",
-                               UserPackageStats::UidSingleStats{2, {{"disk I/O", 2}}}}},
-            .topNMajorFaults = {{1009, "mount",
-                                 UserPackageStats::UidSingleStats{6'000, {{"disk I/O", 6'000}}}}},
-            .totalIoStats = {{0, 5'000}, {0, 3'000}, {0, 50}},
-            .taskCountByUid = {{1009, 1}},
-            .totalCpuTimeMillis = 48'376,
-            .totalCpuCycles = 3'500,
-            .totalMajorFaults = 6'000,
-            .majorFaultsPercentChange = (6'000.0 - 84'345.0) / 84'345.0 * 100.0,
-    };
-
-    // TODO(b/336835345): Revisit this test and update the below logic to use setupNextCollection
-    //  instead.
-    auto nextPressureLevelDurations = injectPressureLevelTransitions(/*advanceUptimeSec=*/2);
-    advanceTime(/*durationMillis=*/2000);
-
-    const auto statsInfo = getSampleStatsInfo();
-    ProcStatInfo nextProcStatInfo = statsInfo.procStatInfo;
-    SystemSummaryStats nextSystemSummaryStats = statsInfo.systemSummaryStats;
-
-    nextProcStatInfo.contextSwitchesCount = 300;
-    nextSystemSummaryStats.totalCpuCycles = 3'500;
-    nextSystemSummaryStats.contextSwitchesCount = 300;
-
-    EXPECT_CALL(*mMockUidStatsCollector, deltaStats()).WillOnce(Return(nextUidStats));
-    EXPECT_CALL(*mMockProcStatCollector, deltaStats()).WillOnce(Return(nextProcStatInfo));
+    ResourceStats resourceStats = {};
+    setupNextCollection(&expected[0], &resourceStats, /*multiplier=*/2);
 
     ASSERT_RESULT_OK(mCollector->onUserSwitchCollection(getNowMillis(), kTestBaseUserId,
                                                         kTestBaseUserId + 1, mMockUidStatsCollector,
                                                         mMockProcStatCollector));
 
     actual = mCollectorPeer->getUserSwitchCollectionInfos();
-
-    expected[0].records.push_back(
-            PerfStatsRecord{.collectionTimeMillis = getNowMillis(),
-                            .systemSummaryStats = nextSystemSummaryStats,
-                            .userPackageSummaryStats = nextUserPackageSummaryStats,
-                            .memoryPressureLevelDurations = nextPressureLevelDurations});
 
     EXPECT_THAT(actual, UserSwitchCollectionsEq(expected))
             << "User switch collection info after continuation doesn't match.\nExpected:\n"

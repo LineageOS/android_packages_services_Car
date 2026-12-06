@@ -454,6 +454,9 @@ public final class CarAudioContext {
     }
 
     static int getLegacyContextForUsage(int usage) {
+        if (!isValidAudioAttributeUsage(usage)) {
+            return INVALID;
+        }
         AudioAttributesWrapper wrapper = getAudioAttributeWrapperFromUsage(usage);
         return AUDIO_ATTRIBUTE_TO_CONTEXT.getOrDefault(wrapper, INVALID);
     }
@@ -605,8 +608,10 @@ public final class CarAudioContext {
         AudioAttributes.Builder builder = new AudioAttributes.Builder();
         if (AudioAttributes.isSystemUsage(usage)) {
             builder.setSystemUsage(usage);
-        } else {
+        } else if (isValidAudioAttributeUsage(usage)) {
             builder.setUsage(usage);
+        } else {
+            builder.setUsage(AudioAttributes.USAGE_UNKNOWN);
         }
         return builder.build();
     }
@@ -632,10 +637,15 @@ public final class CarAudioContext {
     }
 
     Set<Integer> getUniqueContextsForAudioAttributes(List<AudioAttributes> audioAttributes) {
+        return getUniqueContextsForAudioAttributes(audioAttributes, PRIMARY_AUDIO_ZONE);
+    }
+
+    Set<Integer> getUniqueContextsForAudioAttributes(List<AudioAttributes> audioAttributes,
+            int zoneId) {
         Objects.requireNonNull(audioAttributes, "Audio attributes can not be null");
         Set<Integer> uniqueContexts = new ArraySet<>();
         for (int index = 0; index < audioAttributes.size(); index++) {
-            uniqueContexts.add(getContextForAudioAttribute(audioAttributes.get(index)));
+            uniqueContexts.add(getContextForAudioAttribute(audioAttributes.get(index), zoneId));
         }
 
         uniqueContexts.remove(INVALID);

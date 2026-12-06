@@ -177,7 +177,7 @@ public class CarWatchdogServiceTest extends AbstractExtendedMockitoTestCase {
         mockUmIsUserRunning(mMockUserManager, 101, false);
         mockPackageManager();
 
-        Handler handler = new Handler(CarServiceUtils.getHandlerThread(TAG).getLooper());
+        Handler handler = new Handler(CarServiceUtils.acquireHandlerThread(TAG).getLooper());
         mCarWatchdogService = new CarWatchdogService(mMockContext, mMockBuiltinPackageContext,
                 mMockWatchdogStorage, mTimeSource, handler);
 

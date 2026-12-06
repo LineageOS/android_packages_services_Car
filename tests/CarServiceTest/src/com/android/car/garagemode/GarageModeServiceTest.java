@@ -17,7 +17,9 @@
 package com.android.car.garagemode;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -25,6 +27,13 @@ import static org.mockito.Mockito.when;
 import android.car.test.NoActiveHandlerThreadCheckerRule;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.os.Handler;
+import android.os.HandlerThread;
+
+import com.android.car.CarServiceUtils;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
@@ -47,6 +56,8 @@ import java.util.List;
 @RunWith(AndroidJUnit4.class)
 @SmallTest
 public class GarageModeServiceTest {
+    private static final int HANDLER_THREAD_WAIT_TIMEOUT_SECONDS = 5;
+
     @Rule
     public final MockitoRule rule = MockitoJUnit.rule();
     @Rule
@@ -55,6 +66,7 @@ public class GarageModeServiceTest {
 
     @Mock private Context mMockContext;
     @Mock private GarageModeController mMockController;
+    @Mock private Handler mMockHandler;
     @Mock private ContentResolver mMockContentResolver;
     @Mock private IndentingPrintWriter mMockPrintWriter;
     @Captor private ArgumentCaptor<String> mCaptorString;
@@ -64,7 +76,9 @@ public class GarageModeServiceTest {
     @Before
     public void setUp() {
         when(mMockContext.getContentResolver()).thenReturn(mMockContentResolver);
+        when(mMockController.getHandler()).thenReturn(mMockHandler);
         mService = new GarageModeService(mMockContext, mMockController);
+        when(mMockHandler.getLooper()).thenReturn(mService.handlerThread().getLooper());
     }
 
     @After
@@ -113,10 +127,89 @@ public class GarageModeServiceTest {
     }
 
     @Test
+    public void testForceStartGarageModeSync() {
+        when(mMockHandler.post(any())).thenAnswer(invocation -> {
+            invocation.<Runnable>getArgument(0).run();
+            return true;
+        });
+
+        mService.forceStartGarageModeSync();
+
+        verify(mMockController).initiateGarageMode(null);
+        verify(mMockHandler).post(any(Runnable.class));
+    }
+
+    @Test
+    public void testForceStartGarageModeSync_throwsWhenRunInHandlerThread() throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        final Exception[] targetException = new Exception[1];
+
+        Handler handler = new Handler(mService.handlerThread().getLooper());
+        when(mMockController.getHandler()).thenReturn(handler);
+        handler.post(() -> {
+            try {
+                mService.forceStartGarageModeSync();
+            } catch (IllegalStateException e) {
+                targetException[0] = e;
+            } finally {
+                latch.countDown();
+            }
+        });
+
+        assertWithMessage("Timed out waiting for Handler task to run")
+            .that(latch.await(HANDLER_THREAD_WAIT_TIMEOUT_SECONDS, TimeUnit.SECONDS))
+            .isTrue();
+
+        assertThat(targetException[0]).isInstanceOf(IllegalStateException.class);
+        assertThat(targetException[0])
+            .hasMessageThat()
+            .contains("Cannot call forceStartGarageModeSync from the handler thread");
+    }
+
+    @Test
     public void testStopAndResetGarageMode() {
         mService.stopAndResetGarageMode();
 
         verify(mMockController).resetGarageMode(null);
     }
 
+    @Test
+    public void testStopAndResetGarageModeSync() {
+        when(mMockHandler.post(any())).thenAnswer(invocation -> {
+            invocation.<Runnable>getArgument(0).run();
+            return true;
+        });
+
+        mService.stopAndResetGarageModeSync();
+
+        verify(mMockController).resetGarageMode(null);
+        verify(mMockHandler).post(any(Runnable.class));
+    }
+
+    @Test
+    public void testStopAndResetGarageModeSync_throwsWhenRunInHandlerThread() throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        final Exception[] targetException = new Exception[1];
+
+        Handler handler = new Handler(mService.handlerThread().getLooper());
+        when(mMockController.getHandler()).thenReturn(handler);
+        handler.post(() -> {
+            try {
+                mService.stopAndResetGarageModeSync();
+            } catch (IllegalStateException e) {
+                targetException[0] = e;
+            } finally {
+                latch.countDown();
+            }
+        });
+
+        assertWithMessage("Timed out waiting for Handler task to run")
+            .that(latch.await(HANDLER_THREAD_WAIT_TIMEOUT_SECONDS, TimeUnit.SECONDS))
+            .isTrue();
+
+        assertThat(targetException[0]).isInstanceOf(IllegalStateException.class);
+        assertThat(targetException[0])
+            .hasMessageThat()
+            .contains("Cannot call stopAndResetGarageModeSync from the handler thread");
+    }
 }

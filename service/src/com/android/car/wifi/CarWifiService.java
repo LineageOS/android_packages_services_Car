@@ -78,7 +78,7 @@ public final class CarWifiService extends ICarWifi.Stub implements CarServiceBas
     private final CarPowerManagementService mCarPowerManagementService;
     private final CarUserService mCarUserService;
     private final String mHandlerThreadName = getClass().getSimpleName();
-    private final HandlerThread mHandlerThread = CarServiceUtils.getHandlerThread(
+    private final HandlerThread mHandlerThread = CarServiceUtils.acquireHandlerThread(
             mHandlerThreadName);
     private final Handler mHandler = new Handler(mHandlerThread.getLooper());
     private final FeatureFlags mFeatureFlags = new FeatureFlagsImpl();

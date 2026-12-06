@@ -27,7 +27,6 @@ import com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport;
 
 /**
  * Provide access to {@code android.view.Display} calls.
- * @hide
  */
 @SystemApi
 public final class DisplayHelper {

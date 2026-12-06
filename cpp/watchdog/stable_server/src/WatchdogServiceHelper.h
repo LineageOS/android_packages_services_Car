@@ -46,8 +46,9 @@ class WatchdogServiceHelperPeer;
 
 }  // namespace internal
 
-class WatchdogServiceHelperInterface : virtual public android::RefBase {
+class WatchdogServiceHelperInterface {
 public:
+    virtual ~WatchdogServiceHelperInterface() = default;
     virtual bool isServiceConnected() = 0;
     virtual ndk::ScopedAStatus registerService(
             const std::shared_ptr<
@@ -88,7 +89,9 @@ private:
 // WatchdogServiceHelper implements the helper functions for the outbound API requests to
 // the CarWatchdogService. This class doesn't handle the inbound APIs requests from
 // CarWatchdogService except the registration APIs.
-class WatchdogServiceHelper final : public WatchdogServiceHelperInterface {
+class WatchdogServiceHelper final :
+      public WatchdogServiceHelperInterface,
+      public std::enable_shared_from_this<WatchdogServiceHelper> {
 public:
     WatchdogServiceHelper();
 
@@ -133,7 +136,7 @@ private:
 
     android::sp<WatchdogProcessServiceInterface> mWatchdogProcessService;
     ndk::ScopedAIBinder_DeathRecipient mWatchdogServiceDeathRecipient;
-    android::sp<AIBinderDeathRegistrationWrapperInterface> mDeathRegistrationWrapper;
+    std::shared_ptr<AIBinderDeathRegistrationWrapperInterface> mDeathRegistrationWrapper;
 
     mutable std::shared_mutex mRWMutex;
     std::shared_ptr<aidl::android::automotive::watchdog::internal::ICarWatchdogServiceForSystem>

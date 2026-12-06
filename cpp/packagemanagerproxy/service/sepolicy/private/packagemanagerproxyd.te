@@ -32,3 +32,6 @@ binder_call(packagemanagerproxy_client, packagemanagerproxy_server)
 
 # The packagemanagerproxy client has access to the IPackageMangerProxy Binder IPC service.
 allow packagemanagerproxy_client packagemanagerproxyd_service:service_manager find;
+
+# Allow dumpstate to call packagemanagerproxyd over Binder for bug reports.
+binder_call(dumpstate, packagemanagerproxyd)

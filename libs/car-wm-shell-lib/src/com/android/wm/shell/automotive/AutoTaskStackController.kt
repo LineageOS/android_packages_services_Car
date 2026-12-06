@@ -24,6 +24,7 @@ import android.os.IBinder
 import android.view.SurfaceControl
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
+import android.window.WindowContainerToken
 import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.automotive.CarWmShellProtoLogGroups.CAR_WM_SHELL_TASK_STACK_CONTROLLER
 import com.android.wm.shell.shared.annotations.ShellMainThread
@@ -93,6 +94,16 @@ interface AutoTaskStackTransitionHandlerDelegate {
         mergeTarget: IBinder,
         finishCallback: TransitionFinishCallback
     )
+
+    /**
+     * Checks whether an animation can be started for the given transition.
+     */
+    fun canStartAnimation(
+        transition: IBinder,
+        info: TransitionInfo
+    ): Boolean {
+        return false
+    }
 }
 
 /**
@@ -177,6 +188,22 @@ interface AutoTaskStackController {
      * @param rootTaskStackId The ID of the root task stack, or null to clear the default.
      */
     fun setDefaultRootTaskStackOnDisplay(displayId: Int, rootTaskStackId: Int?)
+
+    /**
+     * Returns the per-root-task visibility barrier token for the given [rootTaskId].
+     */
+    fun getRootTaskBarrierToken(rootTaskId: Int): WindowContainerToken? {
+        return null
+    }
+
+    /**
+     * Moves a task to the specified display. The task and display should be owned by the same user,
+     * unless the task is FLAG_SHOW_FOR_ALL_USERS
+     *
+     * @param taskId The ID of the task to move.
+     * @param displayId The ID of the target display.
+     */
+    fun moveTaskToDisplay(taskId: Int, displayId: Int) {}
 
     /**
      * Starts a transaction with the specified [transaction].
@@ -392,13 +419,14 @@ data class AutoTaskStackTransaction internal constructor(
 data class TaskStackStateChange(
     val taskId: Int,
     internal val taskStackName: String? = AutoTaskStackNameRegistry.get(taskId),
-    val state: AutoTaskStackState
+    val state: AutoTaskStackState,
+    val isBecomingEmpty: Boolean = false
 ) {
     @JvmOverloads
     constructor(taskId: Int, state: AutoTaskStackState) : this(
         taskId = taskId,
         taskStackName = AutoTaskStackNameRegistry.get(taskId),
-        state = state
+        state = state,
+        isBecomingEmpty = false
     )
 }
-

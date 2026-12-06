@@ -108,7 +108,8 @@ public final class VehiclePropertyIdsTest extends CarLessApiTestBase {
                 continue;
             }
             int vhalPropId = getValue(VehicleProperty.class, vhalName);
-            // TODO(b/151168399): VEHICLE_SPEED_DISPLAY_UNITS mismatch between java and hal.
+            // VEHICLE_SPEED_DISPLAY_UNITS is skipped due to a known mismatch between Java and HAL
+            // constants. See b/151168399 for context.
             if (vhalPropId == VehicleProperty.VEHICLE_SPEED_DISPLAY_UNITS) {
                 continue;
             }

@@ -16,6 +16,7 @@
 
 package android.car.vms;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -30,9 +31,8 @@ import java.util.function.Consumer;
 
 /**
  * Internal utility for computing subscription updates.
- *
- * @hide
  */
+@Hide
 public final class VmsSubscriptionHelper {
     private final Consumer<Set<VmsAssociatedLayer>> mUpdateHandler;
 

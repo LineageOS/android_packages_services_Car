@@ -115,11 +115,18 @@ PRODUCT_PACKAGES += \
     CarActivityResolver \
     CarManagedProvisioning \
     SystemUpdater \
-    screenrecord
+    screenrecord \
+    vehicle_binding_util
 
 # Set default Bluetooth profiles
 TARGET_SYSTEM_PROP := \
     packages/services/Car/car_product/properties/bluetooth.prop
+
+# Enable LE Audio profiles if requested
+ifeq ($(AAOS_USE_LE_AUDIO), true)
+TARGET_SYSTEM_PROP += \
+    packages/services/Car/car_product/properties/bluetooth_le_audio.prop
+endif
 
 PRODUCT_SYSTEM_PROPERTIES += \
     config.disable_systemtextclassifier=true
@@ -148,33 +155,10 @@ PRODUCT_SYSTEM_PROPERTIES += \
 # Update with PLATFORM_VERSION_MINOR_INT update
 PRODUCT_SYSTEM_PROPERTIES += ro.android.car.version.platform_minor=0
 
-PRODUCT_PACKAGES += \
-    com.android.wifi \
-    Home \
-    BasicDreams \
-    CaptivePortalLogin \
-    CertInstaller \
-    DownloadProviderUi \
-    FusedLocation \
-    InputDevices \
-    KeyChain \
-    PacProcessor \
-    ProxyHandler \
-    SharedStorageBackup \
-    VpnDialogs \
-    MmsService \
-    ExternalStorageProvider \
-    atrace \
-    libandroidfw \
-    libaudioutils \
-    libpowermanager \
-    PackageInstaller \
-    carbugreportd \
-    vehicle_binding_util \
+PRODUCT_PACKAGES_DEBUG += \
+    carbugreportd
 
 # Device running Android is a car
-PRODUCT_COPY_FILES += \
-    frameworks/native/data/etc/android.hardware.type.automotive.xml:system/etc/permissions/android.hardware.type.automotive.xml
 
 # Default permission grant exceptions
 PRODUCT_COPY_FILES += \
@@ -196,6 +180,9 @@ else
 PRODUCT_PACKAGES += carwatchdogd
 endif
 
+# Enable traced_relay
+PRODUCT_PACKAGES += traced_relay
+
 # Enable car power policy
 PRODUCT_PACKAGES += carpowerpolicyd
 
@@ -212,9 +199,7 @@ PRODUCT_PACKAGES += \
     CarMediaApp \
     CarMessengerApp \
     CarHTMLViewer \
-    CarMapsPlaceholder \
     CarLatinIME \
-    CarSettings \
     CarUsbHandler \
     android.car.builtin \
     libcarservicehelperjni \
@@ -243,8 +228,7 @@ PRODUCT_PACKAGES += \
 
 # RROs
 PRODUCT_PACKAGES += \
-    CarPermissionControllerRRO \
-    CarSystemUIRRO
+    CarPermissionControllerRRO
 
 # System Server components
 # Order is important: if X depends on Y, then Y should precede X on the list.
@@ -292,3 +276,11 @@ $(call inherit-product, packages/services/Car/car_product/displaycompat/display_
 
 # CAL
 $(call inherit-product, packages/services/Car/car_product/templates/product.mk)
+
+# Enable package manager proxy
+include packages/services/Car/cpp/packagemanagerproxy/service/products/packagemanagerproxy.mk
+
+# Conditionally include the system components of the SDV integration
+ifeq ($(ENABLE_SDV_INTEGRATION),true)
+    $(call inherit-product, device/google/sdv/sdv_ivi/sdv_ivi_system.mk)
+endif

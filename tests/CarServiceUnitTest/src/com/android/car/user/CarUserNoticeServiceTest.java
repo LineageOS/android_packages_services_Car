@@ -276,9 +276,15 @@ public class CarUserNoticeServiceTest extends AbstractExtendedMockitoCarServiceT
                 CarUserManager.USER_LIFECYCLE_EVENT_TYPE_SWITCHING, USER_ID));
     }
 
+    private void sendUserUnlockEvent() throws Exception {
+        mUserLifecycleListenerArgumentCaptor.getValue().onEvent(new UserLifecycleEvent(
+                CarUserManager.USER_LIFECYCLE_EVENT_TYPE_UNLOCKED, USER_ID));
+    }
+
     private void setUser() throws Exception {
         setDisplayOn();
         sendUserSwitchEvent();
+        sendUserUnlockEvent();
         waitForHandlerThreadToFinish();
     }
 

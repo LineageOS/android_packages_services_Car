@@ -118,9 +118,12 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
             TelemetryProto.MetricsConfig.newBuilder().setName("Bar").setVersion(
                     1).addSubscribers(SUBSCRIBER_BAR).build();
     private static final String NAME_BAR = METRICS_CONFIG_BAR.getName();
+    private static final CountDownLatch DUMMY_LATCH = new CountDownLatch(0);
 
-    // when count reaches 0, all handler messages are scheduled to be dispatched after current time
-    private CountDownLatch mIdleHandlerLatch = new CountDownLatch(1);
+    // When count reaches 0, all handler messages are scheduled to be dispatched after current time.
+    // Volatile is required to ensure that updates to this latch reference made in runAndAwait()
+    // on the test thread are immediately visible to the telemetry handler thread's IdleHandler.
+    private volatile CountDownLatch mIdleHandlerLatch = DUMMY_LATCH;
     private PersistableBundle mData = new PersistableBundle();
     private DataBrokerImpl mDataBroker;
     private FakeScriptExecutor mFakeScriptExecutor;
@@ -152,7 +155,7 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
 
     @Before
     public void setUp() throws Exception {
-        mHandlerThread = CarServiceUtils.getHandlerThread(HANDLER_THREAD_NAME);
+        mHandlerThread = CarServiceUtils.acquireHandlerThread(HANDLER_THREAD_NAME);
         mockPackageManager();
 
         mFakeScriptExecutor = new FakeScriptExecutor();
@@ -222,18 +225,17 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
 
     @Test
     public void testStopHangingScript_shouldUnbindScriptExecutor() throws Exception {
-        mDataBroker.getTelemetryHandler().sendEmptyMessage(DataBrokerImpl.MSG_STOP_HANGING_SCRIPT);
+        runAndAwait(() -> mDataBroker.getTelemetryHandler()
+                        .sendEmptyMessage(DataBrokerImpl.MSG_STOP_HANGING_SCRIPT));
 
-        waitForTelemetryThreadToFinish();
         verify(mMockContext).unbindService(any());
     }
 
     @Test
     public void testSetTaskExecutionPriority_whenNoTask_shouldNotInvokeScriptExecutor()
             throws Exception {
-        mDataBroker.setTaskExecutionPriority(PRIORITY_HIGH);
+        runAndAwait(() -> mDataBroker.setTaskExecutionPriority(PRIORITY_HIGH));
 
-        waitForTelemetryThreadToFinish();
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(0);
     }
 
@@ -242,9 +244,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
             throws Exception {
         mDataBroker.getTaskQueue().add(mLowPriorityTask);
 
-        mDataBroker.setTaskExecutionPriority(PRIORITY_HIGH);
+        runAndAwait(() -> mDataBroker.setTaskExecutionPriority(PRIORITY_HIGH));
 
-        waitForTelemetryThreadToFinish();
         // task is not polled
         assertThat(mDataBroker.getTaskQueue().peek()).isEqualTo(mLowPriorityTask);
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(0);
@@ -255,9 +256,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
             throws Exception {
         mDataBroker.getTaskQueue().add(mHighPriorityTask);
 
-        mDataBroker.setTaskExecutionPriority(PRIORITY_HIGH);
+        runAndAwait(() -> mDataBroker.setTaskExecutionPriority(PRIORITY_HIGH));
 
-        waitForTelemetryThreadToFinish();
         // task is polled and run
         assertThat(mDataBroker.getTaskQueue().peek()).isNull();
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(1);
@@ -265,9 +265,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
 
     @Test
     public void testScheduleNextTask_whenNoTask_shouldNotInvokeScriptExecutor() throws Exception {
-        mDataBroker.scheduleNextTask();
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
-        waitForTelemetryThreadToFinish();
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(0);
     }
 
@@ -276,14 +275,13 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
             throws Exception {
         PriorityBlockingQueue<ScriptExecutionTask> taskQueue = mDataBroker.getTaskQueue();
         taskQueue.add(mHighPriorityTask);
-        mDataBroker.scheduleNextTask(); // start a task
-        waitForTelemetryThreadToFinish();
+        runAndAwait(() -> mDataBroker.scheduleNextTask()); // start a task
         assertThat(taskQueue.peek()).isNull(); // assert that task is polled and running
         taskQueue.add(mHighPriorityTask); // add another task into the queue
 
-        mDataBroker.scheduleNextTask(); // schedule next task while the last task is in progress
+        // schedule next task while the last task is in progress
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
-        waitForTelemetryThreadToFinish();
         // verify task is not polled
         assertThat(taskQueue.peek()).isEqualTo(mHighPriorityTask);
         // expect one invocation for the task that is running
@@ -296,11 +294,10 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
         mData.putDouble("value of euler's number", 2.71828);
         mDataBroker.getTaskQueue().add(mHighPriorityTask);
 
-        mDataBroker.scheduleNextTask();
-        waitForTelemetryThreadToFinish();
-        mFakeScriptExecutor.notifyScriptSuccess(mData); // posts to telemetry handler
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
+        // posts to telemetry handler
+        runAndAwait(() -> mFakeScriptExecutor.notifyScriptSuccess(mData));
 
-        waitForTelemetryThreadToFinish();
         assertThat(mDataBroker.getTaskQueue().peek()).isNull();
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(1);
         verify(mMockDataBrokerListener).onEventConsumed(
@@ -318,11 +315,10 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
                 .setMessage(errorMessage)
                 .build();
 
-        mDataBroker.scheduleNextTask();
-        waitForTelemetryThreadToFinish();
-        mFakeScriptExecutor.notifyScriptError(errorType.getNumber(), errorMessage);
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
+        runAndAwait(() -> mFakeScriptExecutor
+                        .notifyScriptError(errorType.getNumber(), errorMessage));
 
-        waitForTelemetryThreadToFinish();
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(1);
         verify(mMockDataBrokerListener).onReportFinished(eq(NAME_FOO), eq(expectedError));
     }
@@ -334,11 +330,10 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
         mData.putDouble("value of pi", 3.14159265359);
         mDataBroker.getTaskQueue().add(mHighPriorityTask);
 
-        mDataBroker.scheduleNextTask();
-        waitForTelemetryThreadToFinish();
-        mFakeScriptExecutor.notifyScriptFinish(mData); // posts to telemetry handler
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
+        // posts to telemetry handler
+        runAndAwait(() -> mFakeScriptExecutor.notifyScriptFinish(mData));
 
-        waitForTelemetryThreadToFinish();
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(1);
         verify(mMockDataBrokerListener).onReportFinished(eq(NAME_FOO), eq(mData));
     }
@@ -350,11 +345,10 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
         mData.putDouble("value of pi", 3.14159265359);
         mDataBroker.getTaskQueue().add(mHighPriorityTask);
 
-        mDataBroker.scheduleNextTask();
-        waitForTelemetryThreadToFinish();
-        mFakeScriptExecutor.notifyMetricsReport(mData); // posts to telemetry handler
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
+        // posts to telemetry handler
+        runAndAwait(() -> mFakeScriptExecutor.notifyMetricsReport(mData));
 
-        waitForTelemetryThreadToFinish();
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(1);
         verify(mMockDataBrokerListener).onMetricsReport(
                 eq(mHighPriorityTask.getMetricsConfig().getName()), eq(mData), isNull());
@@ -379,8 +373,7 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
                 TelemetryProto.Publisher.PublisherCase.STATS.getNumber());
         mDataBroker.getTaskQueue().add(bypassTask);
 
-        mDataBroker.scheduleNextTask();
-        waitForTelemetryThreadToFinish();
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(0);
         verify(mMockDataBrokerListener).onMetricsReport(
@@ -395,9 +388,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
         when(mMockResultStore.getInterimResult(mHighPriorityTask.getMetricsConfig().getName()))
                 .thenReturn(mData);
 
-        mDataBroker.scheduleNextTask();
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
-        waitForTelemetryThreadToFinish();
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(1);
         assertThat(mFakeScriptExecutor.getSavedState()).isEqualTo(mData);
     }
@@ -413,9 +405,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
                 TelemetryProto.Publisher.PublisherCase.STATS.getNumber());
         mDataBroker.getTaskQueue().add(highPriorityTask);
 
-        mDataBroker.scheduleNextTask();
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
-        waitForTelemetryThreadToFinish();
         assertThat(mFakeScriptExecutor.getInvokeScriptForLargeInputCount()).isEqualTo(1);
     }
 
@@ -430,9 +421,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
                 TelemetryProto.Publisher.PublisherCase.STATS.getNumber());
         mDataBroker.getTaskQueue().add(highPriorityTask);
 
-        mDataBroker.scheduleNextTask();
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
-        waitForTelemetryThreadToFinish();
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(1);
     }
 
@@ -456,9 +446,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
         when(ParcelFileDescriptor.createPipe()).thenReturn(fds);
         fds[1].close(); // cause IO Exception in invokeScriptForLargeInput() path
 
-        mDataBroker.scheduleNextTask();
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
-        waitForTelemetryThreadToFinish();
         assertThat(mFakeScriptExecutor.getInvokeScriptForLargeInputCount()).isEqualTo(1);
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(1);
         assertThat(taskQueue).isEmpty();
@@ -476,9 +465,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
                 TelemetryProto.Publisher.PublisherCase.STATS.getNumber());
         mDataBroker.getTaskQueue().add(highPriorityTask);
 
-        mDataBroker.scheduleNextTask();
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
-        waitForTelemetryThreadToFinish();
         assertThat(mFakeScriptExecutor.getInvokeScriptForBundleListCount()).isEqualTo(1);
     }
 
@@ -507,9 +495,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
         taskQueue.add(mHighPriorityTask);
 
         // will rebind to ScriptExecutor if it is null
-        mDataBroker.scheduleNextTask();
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
-        waitForTelemetryThreadToFinish();
         assertThat(taskQueue.peek()).isNull();
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(1);
     }
@@ -528,9 +515,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
         taskQueue.add(mHighPriorityTask);
 
         // will rebind to ScriptExecutor if it is null
-        mDataBroker.scheduleNextTask();
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
-        waitForTelemetryThreadToFinish();
         // broker disabled, all subscribers should have been removed
         assertThat(mDataBroker.getSubscriptionMap()).hasSize(0);
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(0);
@@ -543,9 +529,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
         taskQueue.add(mHighPriorityTask);
         mFakeScriptExecutor.failNextApiCalls(1); // fail the next invokeScript() call
 
-        mDataBroker.scheduleNextTask();
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
-        waitForTelemetryThreadToFinish();
         // invokeScript() failed, task is re-queued and re-run
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(2);
         assertThat(taskQueue).isEmpty();
@@ -556,9 +541,8 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
         PriorityBlockingQueue<ScriptExecutionTask> taskQueue = mDataBroker.getTaskQueue();
         taskQueue.add(mHighPriorityTask);
 
-        mDataBroker.scheduleNextTask();
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
 
-        waitForTelemetryThreadToFinish();
         assertThat(mDataBroker.getTelemetryHandler().hasMessages(
                 DataBrokerImpl.MSG_STOP_HANGING_SCRIPT)).isTrue();
     }
@@ -569,20 +553,17 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
         PriorityBlockingQueue<ScriptExecutionTask> taskQueue = mDataBroker.getTaskQueue();
         taskQueue.add(mHighPriorityTask);
 
-        mDataBroker.scheduleNextTask();
-        waitForTelemetryThreadToFinish();
-        mFakeScriptExecutor.notifyScriptSuccess(mData); // script returns
+        runAndAwait(() -> mDataBroker.scheduleNextTask());
+        runAndAwait(() -> mFakeScriptExecutor.notifyScriptSuccess(mData)); // script returns
 
-        waitForTelemetryThreadToFinish();
         assertThat(mDataBroker.getTelemetryHandler().hasMessages(
                 DataBrokerImpl.MSG_STOP_HANGING_SCRIPT)).isFalse();
     }
 
     @Test
     public void testAddTaskToQueue_shouldInvokeScriptExecutor() throws Exception {
-        mDataBroker.addTaskToQueue(mHighPriorityTask);
+        runAndAwait(() -> mDataBroker.addTaskToQueue(mHighPriorityTask));
 
-        waitForTelemetryThreadToFinish();
         assertThat(mFakeScriptExecutor.getInvokeScriptCount()).isEqualTo(1);
     }
 
@@ -590,12 +571,11 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
     public void testAddTaskToQueue_shouldReturnCorrectCount() throws Exception {
         // since addTaskToQueue() calls scheduleNextTask(), script executor will be invoked,
         // which polls a task from the queue
-        mDataBroker.addTaskToQueue(mHighPriorityTask);
+        runAndAwait(() -> mDataBroker.addTaskToQueue(mHighPriorityTask));
         // this will poll the task that was just added, which means stats publisher count will be
         // decremented to 0
         // as long as the test does not make ScriptExecutor return, no other task will be polled
         // because a script is currently running.
-        waitForTelemetryThreadToFinish();
         // StatsPublisher publishes once
         mDataBroker.addTaskToQueue(mHighPriorityTask);
         // MemoryPublisher publishes 3 times
@@ -713,10 +693,15 @@ public final class DataBrokerTest extends AbstractExtendedMockitoCarServiceTestC
         verify(mMockDataBrokerListener).onReportFinished(eq(NAME_FOO));
     }
 
-    private void waitForTelemetryThreadToFinish() throws Exception {
+    private void runAndAwait(Runnable runnable) throws Exception {
+        mIdleHandlerLatch = new CountDownLatch(1);
+        runnable.run();
+        awaitIdle();
+    }
+
+    private void awaitIdle() throws Exception {
         assertWithMessage("handler not idle in %sms", TIMEOUT_MS)
                 .that(mIdleHandlerLatch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS)).isTrue();
-        mIdleHandlerLatch = new CountDownLatch(1); // reset idle handler condition
     }
 
     private static class FakeScriptExecutor implements IScriptExecutor {

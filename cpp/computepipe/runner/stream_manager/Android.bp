@@ -37,7 +37,6 @@ cc_library {
     shared_libs: [
         "libbase",
         "computepipe_runner_component",
-        "libbase",
         "libnativewindow",
     ],
     include_dirs: [

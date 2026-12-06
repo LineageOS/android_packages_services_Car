@@ -18,6 +18,7 @@ package android.car.vms;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -29,9 +30,8 @@ import java.util.Arrays;
 
 /**
  * Hidden data object used to communicate Vehicle Map Service publisher information on registration.
- *
- * @hide
  */
+@Hide
 @DataClass(
         genEqualsHashCode = true,
         genAidl = true)
@@ -111,7 +111,7 @@ public class VmsProviderInfo implements Parcelable {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected VmsProviderInfo(@android.annotation.NonNull Parcel in) {

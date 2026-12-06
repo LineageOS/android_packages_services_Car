@@ -17,4 +17,7 @@
 <overlay>
     <item target="dimen/camera_preview_width" value="@dimen/camera_preview_width"/>
     <item target="dimen/camera_preview_height" value="@dimen/camera_preview_height"/>
+
+    <item target="integer/config_rearviewCameraInPlaneRotationAngle" value="@integer/config_rearviewCameraInPlaneRotationAngle"/>
+    <item target="bool/config_defaultRearViewServiceEnabled" value="@bool/config_defaultRearViewServiceEnabled"/>
 </overlay>

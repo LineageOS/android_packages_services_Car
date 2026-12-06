@@ -39,8 +39,6 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
-import static junit.framework.Assert.assertEquals;
-
 import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyFloat;
@@ -164,7 +162,6 @@ public final class CarEvsServiceUnitTest extends AbstractExtendedMockitoTestCase
     private static final int EVENT_TYPE_ANY = Integer.MAX_VALUE;
 
     private static final int SERVICE_TYPES[] = {
-        // TODO(b/321904058): Add more types.
         SERVICE_TYPE_REARVIEW,
     };
 
@@ -1656,8 +1653,7 @@ public final class CarEvsServiceUnitTest extends AbstractExtendedMockitoTestCase
         };
 
         for (int i = 0; i < expected.length; i++) {
-            assertEquals(CarEvsServiceUtils.convertToStreamEvent(i),
-                    expected[i]);
+            assertThat(CarEvsServiceUtils.convertToStreamEvent(i)).isEqualTo(expected[i]);
         }
     }
 
@@ -1810,7 +1806,7 @@ public final class CarEvsServiceUnitTest extends AbstractExtendedMockitoTestCase
         }
 
         public boolean waitForFrames(int[] from, int[] expected, int timeout) {
-            assertEquals(from.length, expected.length);
+            assertThat(from.length).isEqualTo(expected.length);
             try {
                 boolean done = false;
                 do {

@@ -36,12 +36,12 @@
 #include <android/binder_manager.h>
 #include <gtest/gtest_prod.h>
 #include <utils/Errors.h>
-#include <utils/RefBase.h>
 #include <utils/String16.h>
 #include <utils/StrongPointer.h>
 #include <utils/Vector.h>
 
 #include <functional>
+#include <memory>
 
 namespace android {
 namespace automotive {
@@ -69,7 +69,7 @@ public:
     WatchdogBinderMediator(
             const android::sp<WatchdogProcessServiceInterface>& watchdogProcessService,
             const android::sp<WatchdogPerfServiceInterface>& watchdogPerfService,
-            const android::sp<WatchdogServiceHelperInterface>& watchdogServiceHelper,
+            const std::shared_ptr<WatchdogServiceHelperInterface>& watchdogServiceHelper,
             const android::sp<IoOveruseMonitorInterface>& ioOveruseMonitor,
             const std::function<android::base::Result<void>(const char*, ndk::ICInterface*, bool,
                                                             int)>& addServiceHandler = nullptr);

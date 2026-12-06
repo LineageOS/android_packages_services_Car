@@ -311,7 +311,7 @@ public final class LauncherActivity extends FragmentActivity implements AppPicke
             return;
         }
         UserManager userManager = getSystemService(UserManager.class);
-        if (!userManager.isVisibleBackgroundUsersSupported()) {
+        if (!userManager.isVisibleBackgroundFullUsersSupported()) {
             Log.i(TAG, "No visible background users are supported");
             return;
         }

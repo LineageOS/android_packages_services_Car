@@ -42,7 +42,6 @@ import android.car.builtin.util.AssistUtilsHelper.VoiceInteractionSessionShowCal
 import android.car.builtin.util.Slogf;
 import android.car.builtin.view.InputEventHelper;
 import android.car.builtin.view.KeyEventHelper;
-import android.car.feature.Flags;
 import android.car.input.CarInputManager;
 import android.car.input.CustomInputEvent;
 import android.car.input.ICarInput;
@@ -513,8 +512,6 @@ public class CarInputService extends ICarInput.Stub
         // Special case key code that have special "long press" handling for automotive
         switch (event.getKeyCode()) {
             case KeyEvent.KEYCODE_VOICE_ASSIST:
-                // TODO: b/288107028 - Pass target display type to handleVoiceAssistKey()
-                // when passenger displays support voice assist keys
                 handleVoiceAssistKey(event, targetDisplayType);
                 return;
             case KeyEvent.KEYCODE_CALL:
@@ -784,8 +781,6 @@ public class CarInputService extends ICarInput.Stub
                 return;
             }
 
-            // TODO: b/288107028 - Pass the actual target display type to onKeyEvent
-            // when passenger displays support voice assist keys
             if (mCaptureController.onKeyEvent(targetDisplayType, event)) {
                 return;
             }
@@ -983,12 +978,6 @@ public class CarInputService extends ICarInput.Stub
     }
 
     private boolean launchBluetoothPairing() {
-       //Check feature flag
-        if (!Flags.carInputStartBtpairingLptt()) {
-            Slogf.d(TAG, "Feature flags not enabled");
-            return false;
-        }
-
         //Check configuration
         if (!mContext.getResources().getBoolean(R.bool.config_enableLongPressBluetoothPairing)) {
             Slogf.d(TAG, "config not enabled");

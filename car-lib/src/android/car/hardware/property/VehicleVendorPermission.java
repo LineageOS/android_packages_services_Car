@@ -21,7 +21,6 @@ import android.annotation.SystemApi;
 /**
  * {@code VehicleVendorPermission} lists all vendor permissions for vehicle. Vendors can map the
  * vendor properties with any vendor permission.
- * @hide
  */
 @SystemApi
 public final class VehicleVendorPermission {

@@ -22,10 +22,12 @@ import static android.media.AudioDeviceInfo.TYPE_BLE_BROADCAST;
 import static android.media.AudioDeviceInfo.TYPE_BLE_HEADSET;
 import static android.media.AudioDeviceInfo.TYPE_BLE_SPEAKER;
 import static android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP;
+import static android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO;
 import static android.media.AudioDeviceInfo.TYPE_BUILTIN_MIC;
 import static android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
 import static android.media.AudioDeviceInfo.TYPE_BUS;
 import static android.media.AudioDeviceInfo.TYPE_HDMI;
+import static android.media.AudioDeviceInfo.TYPE_HEARING_AID;
 import static android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY;
 import static android.media.AudioDeviceInfo.TYPE_USB_DEVICE;
 import static android.media.AudioDeviceInfo.TYPE_USB_HEADSET;
@@ -107,19 +109,64 @@ final class CarAudioUtils {
         return null;
     }
 
+    static boolean isUsbDeviceType(int type) {
+        return type == TYPE_USB_HEADSET || type == TYPE_USB_DEVICE || type == TYPE_USB_ACCESSORY;
+    }
+
+    static boolean isUsbDevice(@Nullable AudioDeviceAttributes attributes) {
+        return attributes != null && isUsbDeviceType(attributes.getType());
+    }
+
+    static boolean isUsbDevice(@Nullable AudioDeviceInfo info) {
+        return info != null && isUsbDeviceType(info.getType());
+    }
+
+    static boolean isBluetoothClassicDeviceType(int type) {
+        return type == TYPE_BLUETOOTH_A2DP || type == TYPE_BLUETOOTH_SCO;
+    }
+
+    static boolean isBluetoothClassicDevice(@Nullable AudioDeviceAttributes attributes) {
+        return attributes != null && isBluetoothClassicDeviceType(attributes.getType());
+    }
+
+    static boolean isBluetoothClassicDevice(@Nullable AudioDeviceInfo info) {
+        return info != null && isBluetoothClassicDeviceType(info.getType());
+    }
+
+    static boolean isBluetoothLeDeviceType(int type) {
+        return type == TYPE_BLE_HEADSET || type == TYPE_BLE_SPEAKER
+                || type == TYPE_BLE_BROADCAST || type == TYPE_HEARING_AID;
+    }
+
+    static boolean isBluetoothLeDevice(@Nullable AudioDeviceAttributes attributes) {
+        return attributes != null && isBluetoothLeDeviceType(attributes.getType());
+    }
+
+    static boolean isBluetoothLeDevice(@Nullable AudioDeviceInfo info) {
+        return info != null && isBluetoothLeDeviceType(info.getType());
+    }
+
+    static boolean isBluetoothDeviceType(int type) {
+        return isBluetoothClassicDeviceType(type) || isBluetoothLeDeviceType(type);
+    }
+
+    static boolean isBluetoothDevice(@Nullable AudioDeviceAttributes attributes) {
+        return attributes != null && isBluetoothDeviceType(attributes.getType());
+    }
+
+    static boolean isBluetoothDevice(@Nullable AudioDeviceInfo info) {
+        return info != null && isBluetoothDeviceType(info.getType());
+    }
+
     static boolean isDynamicDeviceType(int type) {
+        if (isUsbDeviceType(type) || isBluetoothDeviceType(type)) {
+            return true;
+        }
         switch (type) {
             case TYPE_WIRED_HEADSET: // fallthrough
             case TYPE_WIRED_HEADPHONES: // fallthrough
-            case TYPE_BLUETOOTH_A2DP: // fallthrough
             case TYPE_HDMI: // fallthrough
-            case TYPE_USB_ACCESSORY: // fallthrough
-            case TYPE_USB_DEVICE: // fallthrough
-            case TYPE_USB_HEADSET: // fallthrough
-            case TYPE_AUX_LINE: // fallthrough
-            case TYPE_BLE_HEADSET: // fallthrough
-            case TYPE_BLE_SPEAKER: // fallthrough
-            case TYPE_BLE_BROADCAST:
+            case TYPE_AUX_LINE:
                 return true;
             case TYPE_BUILTIN_SPEAKER: // fallthrough
             case TYPE_BUS:  // fallthrough

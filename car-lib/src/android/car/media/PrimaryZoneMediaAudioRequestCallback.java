@@ -22,8 +22,6 @@ import android.car.CarOccupantZoneManager;
 
 /**
  * Interface to listen for audio media requests in primary zone
- *
- * @hide
  */
 @SystemApi
 public interface PrimaryZoneMediaAudioRequestCallback {

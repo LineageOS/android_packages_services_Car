@@ -22,9 +22,8 @@
 
 #include <android-base/result.h>
 #include <utils/Mutex.h>
-#include <utils/RefBase.h>
-#include <utils/StrongPointer.h>
 
+#include <memory>
 #include <vector>
 
 namespace android {
@@ -56,8 +55,8 @@ class UidStatsCollector final : public UidStatsCollectorBase, public UidStatsCol
 public:
     UidStatsCollector(const std::shared_ptr<PackageInfoResolverInterface>& packageInfoResolver) :
           UidStatsCollectorBase(packageInfoResolver),
-          mUidCpuStatsCollector(android::sp<UidCpuStatsCollector>::make()),
-          mUidProcStatsCollector(android::sp<UidProcStatsCollector>::make()) {}
+          mUidCpuStatsCollector(std::make_unique<UidCpuStatsCollector>()),
+          mUidProcStatsCollector(std::make_unique<UidProcStatsCollector>()) {}
 
     void init() override {
         Mutex::Autolock lock(mMutex);
@@ -100,9 +99,9 @@ private:
             const std::unordered_map<uid_t, UidProcStats>& uidProcStatsByUid,
             const std::unordered_map<uid_t, int64_t>& cpuTimeMillisByUid) const;
 
-    android::sp<UidCpuStatsCollectorInterface> mUidCpuStatsCollector GUARDED_BY(mMutex);
+    std::unique_ptr<UidCpuStatsCollectorInterface> mUidCpuStatsCollector GUARDED_BY(mMutex);
 
-    android::sp<UidProcStatsCollectorInterface> mUidProcStatsCollector GUARDED_BY(mMutex);
+    std::unique_ptr<UidProcStatsCollectorInterface> mUidProcStatsCollector GUARDED_BY(mMutex);
 
     std::vector<UidStats> mLatestStats GUARDED_BY(mMutex);
 

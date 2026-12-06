@@ -18,6 +18,7 @@ package android.car.content.pm;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.car.builtin.os.ParcelHelper;
 import android.os.Parcel;
@@ -29,7 +30,6 @@ import java.util.Arrays;
 
 /**
  * Contains application blocking policy
- * @hide
  */
 @SystemApi
 public final class CarAppBlockingPolicy implements Parcelable {
@@ -62,7 +62,7 @@ public final class CarAppBlockingPolicy implements Parcelable {
     }
 
     @Override
-    public void writeToParcel(Parcel dest, int flags) {
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
         Parcel payloadParcel = Parcel.obtain();
         payloadParcel.writeTypedArray(whitelists, 0);
         payloadParcel.writeTypedArray(blacklists, 0);

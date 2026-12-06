@@ -32,6 +32,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -45,7 +46,13 @@ import android.car.projection.ProjectionStatus;
 import android.car.projection.ProjectionStatus.MobileDevice;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
+import android.os.UserHandle;
 import android.graphics.Rect;
 import android.net.MacAddress;
 import android.net.wifi.SoftApConfiguration;
@@ -133,8 +140,20 @@ public class CarProjectionServiceTest {
     @Mock
     private FeatureFlags mFeatureFlags;
 
+    @Mock
+    private Context mUserContext;
+
+    @Mock
+    private PackageManager mUserPackageManager;
+
     @Before
     public void setUp() {
+        mContext.getSharedPreferences(
+                "com.android.car.car_projection_service", Context.MODE_PRIVATE)
+                .edit()
+                .clear()
+                .apply();
+
         when(mContext.getSystemService(eq(WifiManager.class)))
                 .thenReturn(mWifiManager);
 
@@ -161,6 +180,9 @@ public class CarProjectionServiceTest {
 
         when(mLohsReservation.getSoftApConfiguration()).thenReturn(AP_CONFIG);
         mService.setAccessPointBssid(AP_CONFIG.getBssid());
+
+        doReturn(mUserContext).when(mContext).createContextAsUser(any(UserHandle.class), anyInt());
+        when(mUserContext.getPackageManager()).thenReturn(mUserPackageManager);
     }
 
     @Test
@@ -833,5 +855,119 @@ public class CarProjectionServiceTest {
 
         verify(mWifiManager)
                 .startTetheredHotspot(null);
+    }
+
+    private void setupServiceResolution(ComponentName componentName, int targetUid,
+            boolean exported, String permission) throws Exception {
+        ResolveInfo resolveInfo = new ResolveInfo();
+        resolveInfo.serviceInfo = new ServiceInfo();
+        resolveInfo.serviceInfo.packageName = componentName.getPackageName();
+        resolveInfo.serviceInfo.name = componentName.getClassName();
+        resolveInfo.serviceInfo.exported = exported;
+        resolveInfo.serviceInfo.permission = permission;
+        resolveInfo.serviceInfo.applicationInfo = new ApplicationInfo();
+        resolveInfo.serviceInfo.applicationInfo.uid = targetUid;
+
+        when(mUserPackageManager.resolveService(
+                any(Intent.class),
+                any(PackageManager.ResolveInfoFlags.class)))
+                .thenReturn(resolveInfo);
+    }
+
+    @Test
+    public void registerProjectionRunner_sameUid_success() throws Exception {
+        ComponentName targetComponent = new ComponentName(
+                "com.example.app", "com.example.app.MyService");
+        Intent intent = new Intent().setComponent(targetComponent);
+        int callingUid = Binder.getCallingUid();
+
+        setupServiceResolution(
+                targetComponent, callingUid, /* exported= */ false, /* permission= */ null);
+
+        mService.registerProjectionRunner(intent);
+    }
+
+    @Test(expected = SecurityException.class)
+    public void registerProjectionRunner_implicitIntent_fails() throws Exception {
+        Intent intent = new Intent("com.example.action");
+        mService.registerProjectionRunner(intent);
+    }
+
+    @Test(expected = SecurityException.class)
+    public void registerProjectionRunner_nullIntent_fails() throws Exception {
+        mService.registerProjectionRunner(null);
+    }
+
+    @Test(expected = SecurityException.class)
+    public void registerProjectionRunner_intentWithSelector_fails() throws Exception {
+        ComponentName targetComponent = new ComponentName(
+                "com.example.app", "com.example.app.MyService");
+        Intent intent = new Intent().setComponent(targetComponent);
+        intent.setSelector(new Intent("com.example.action"));
+        mService.registerProjectionRunner(intent);
+    }
+
+    @Test
+    public void registerProjectionRunner_differentUid_exported_success() throws Exception {
+        ComponentName targetComponent = new ComponentName(
+                "com.example.other", "com.example.other.MyService");
+        Intent intent = new Intent().setComponent(targetComponent);
+        int callingUid = Binder.getCallingUid();
+        int targetUid = callingUid + 1;
+
+        setupServiceResolution(
+                targetComponent, targetUid, /* exported= */ true, /* permission= */ null);
+
+        mService.registerProjectionRunner(intent);
+    }
+
+    @Test(expected = SecurityException.class)
+    public void registerProjectionRunner_differentUid_notExported_fails() throws Exception {
+        ComponentName targetComponent = new ComponentName(
+                "com.example.other", "com.example.other.MyService");
+        Intent intent = new Intent().setComponent(targetComponent);
+        int callingUid = Binder.getCallingUid();
+        int targetUid = callingUid + 1;
+
+        setupServiceResolution(
+                targetComponent, targetUid, /* exported= */ false, /* permission= */ null);
+
+        mService.registerProjectionRunner(intent);
+    }
+
+    @Test
+    public void registerProjectionRunner_differentUid_exported_withPermission_success()
+            throws Exception {
+        ComponentName targetComponent = new ComponentName(
+                "com.example.other", "com.example.other.MyService");
+        Intent intent = new Intent().setComponent(targetComponent);
+        int callingUid = Binder.getCallingUid();
+        int targetUid = callingUid + 1;
+        String permission = "com.example.permission";
+
+        setupServiceResolution(targetComponent, targetUid, /* exported= */ true, permission);
+
+        doReturn(PackageManager.PERMISSION_GRANTED)
+                .when(mContext).checkPermission(eq(permission), anyInt(), eq(callingUid));
+
+        mService.registerProjectionRunner(intent);
+    }
+
+    @Test(expected = SecurityException.class)
+    public void registerProjectionRunner_differentUid_exported_missingPermission_fails()
+            throws Exception {
+        ComponentName targetComponent = new ComponentName(
+                "com.example.other", "com.example.other.MyService");
+        Intent intent = new Intent().setComponent(targetComponent);
+        int callingUid = Binder.getCallingUid();
+        int targetUid = callingUid + 1;
+        String permission = "com.example.permission";
+
+        setupServiceResolution(targetComponent, targetUid, /* exported= */ true, permission);
+
+        doReturn(PackageManager.PERMISSION_DENIED)
+                .when(mContext).checkPermission(eq(permission), anyInt(), eq(callingUid));
+
+        mService.registerProjectionRunner(intent);
     }
 }

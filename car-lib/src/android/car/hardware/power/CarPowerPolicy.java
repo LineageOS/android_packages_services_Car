@@ -20,6 +20,7 @@ import static android.car.hardware.power.PowerComponentUtil.powerComponentsToStr
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcelable;
 
@@ -98,8 +99,8 @@ public final class CarPowerPolicy implements Parcelable {
      * @param disabledComponents
      *   List of disabled componentst. Components are one of
      *   {@code android.frameworks.automotive.powerpolicy.PowerComponent}.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public CarPowerPolicy(
             @NonNull String policyId,
@@ -160,7 +161,7 @@ public final class CarPowerPolicy implements Parcelable {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ CarPowerPolicy(@NonNull android.os.Parcel in) {

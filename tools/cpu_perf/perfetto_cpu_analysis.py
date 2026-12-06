@@ -49,7 +49,7 @@ class CoreLoad:
     self.coreId = coreId
     self.totalCycles = totalCycles
 
-class CPUExecutionInfo:
+class BaseProcessCpuLoadInfo:
   def __init__(self, name):
     self.name = name
     self.perCoreLoads = {} # key: core, value :CoreLoad
@@ -70,7 +70,7 @@ class CPUExecutionInfo:
       sum += l.totalCycles
     return sum
 
-class ThreadInfo(CPUExecutionInfo):
+class ThreadCpuLoadInfo(BaseProcessCpuLoadInfo):
   def print(self, totalCpuCycles, perCoreTotalCycles, loadPercentile):
     indentation = 2
     msgs = []
@@ -90,10 +90,10 @@ class ThreadInfo(CPUExecutionInfo):
 
     print("".join(msgs))
 
-class ProcessInfo(CPUExecutionInfo):
+class ProcessCpuLoadInfo(BaseProcessCpuLoadInfo):
   def __init__(self, name):
     super().__init__(name)
-    self.threads = [] # ThreadInfo
+    self.threads = [] # ThreadCpuLoadInfo
 
   def get_filtered_threads(self, threadNames):
     threads = list(filter(
@@ -135,7 +135,7 @@ class SystemLoad:
   def __init__(self):
     self.totalLoads = [] # TotalCoreLoad
     self.totalLoad = 0.0
-    self.processes = [] # ProcessInfo
+    self.processes = [] # ProcessCpuLoadInfo
 
   def addTimeMeasurements(self, coreData, allCores):
     coreLoads = {} # k: core, v: TotalCoreLoad
@@ -261,12 +261,12 @@ def run_analysis(
 
   cpu_metrics = tp.metric(['android_cpu']).android_cpu
   for p in cpu_metrics.process_info:
-    info = ProcessInfo(p.name)
+    info = ProcessCpuLoadInfo(p.name)
     for c in p.core:
       l = get_core_load(c, cpuConfig)
       info.addCoreLoad(l)
     for t in p.threads:
-      thread_info = ThreadInfo(t.name)
+      thread_info = ThreadCpuLoadInfo(t.name)
       for tc in t.core:
         tl = get_core_load(tc, cpuConfig)
         thread_info.addCoreLoad(tl)

@@ -23,8 +23,6 @@ import android.os.UserHandle;
 
 /**
  * Helper to validate various data from android.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class ValidationHelper {

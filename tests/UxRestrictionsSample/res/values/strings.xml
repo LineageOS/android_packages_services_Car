@@ -44,4 +44,9 @@
     <string name="tab_baseline" translatable="false">Baseline</string>
     <string name="tab_passenger" translatable="false">Passenger</string>
     <string name="current_driver_distraction" translatable="false">Driver Awareness Percentage: %1$s</string>
+    <string name="gear_selection" translatable="false">Current Gear: %1$s</string>
+    <string name="vehicle_speed" translatable="false">Vehicle Speed: %1$s m/s</string>
+    <string name="ignition_status" translatable="false">Ignition State: %1$s</string>
+    <string name="parking_brake_status" translatable="false">Parking Brake Status: %1$s</string>
+    <string name="decision_factors_header" translatable="false"><u>Decision Factors (VHAL Inputs)</u></string>
 </resources>

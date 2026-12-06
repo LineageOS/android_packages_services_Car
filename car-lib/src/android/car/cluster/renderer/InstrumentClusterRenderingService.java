@@ -20,6 +20,7 @@ import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DE
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DUMP_INFO;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -85,17 +86,15 @@ import java.util.stream.Collectors;
  * &lt;/service></pre>
  * <p>Also, you will need to register this service in the following configuration file:
  * {@code packages/services/Car/service/res/values/config.xml}
- *
- * @hide
  */
 @SystemApi
 public abstract class InstrumentClusterRenderingService extends Service {
+
     /**
      * Key to pass IInstrumentClusterHelper binder in onBind call {@link Intent} through extra
      * {@link Bundle). Both extra bundle and binder itself use this key.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUNDLE_KEY_FOR_INSTRUMENT_CLUSTER_HELPER =
             "android.car.cluster.renderer.IInstrumentClusterHelper";
 
@@ -385,9 +384,8 @@ public abstract class InstrumentClusterRenderingService extends Service {
      *
      * @return the {@link ComponentName} of the cluster activity, or null if the given application
      * doesn't have a cluster activity.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public ComponentName getComponentFromPackage(@NonNull String packageName) {
         PackageManager packageManager = getPackageManager();
@@ -446,9 +444,9 @@ public abstract class InstrumentClusterRenderingService extends Service {
     }
 
     /**
-     * @hide
      * @deprecated Use {@link #setClusterActivityLaunchOptions(ActivityOptions)} instead.
      */
+    @Hide
     @Deprecated
     @ExcludeFromCodeCoverageGeneratedReport(reason = DEPRECATED_CODE)
     public void setClusterActivityLaunchOptions(String category, ActivityOptions activityOptions) {
@@ -468,9 +466,9 @@ public abstract class InstrumentClusterRenderingService extends Service {
     }
 
     /**
-     * @hide
      * @deprecated Use {@link #setClusterActivityState(ClusterActivityState)} instead.
      */
+    @Hide
     @Deprecated
     @ExcludeFromCodeCoverageGeneratedReport(reason = DEPRECATED_CODE)
     public void setClusterActivityState(String category, Bundle state) {
@@ -531,7 +529,7 @@ public abstract class InstrumentClusterRenderingService extends Service {
         }
 
         @Override
-        public void onKeyEvent(KeyEvent keyEvent) throws RemoteException {
+        public void onKeyEvent(@NonNull KeyEvent keyEvent) throws RemoteException {
             mUiHandler.post(() -> InstrumentClusterRenderingService.this.onKeyEvent(keyEvent));
         }
     }

@@ -110,6 +110,13 @@ public final class UserHandleHelper {
         return UserManagerHelper.isInitializedUser(mUserManager, user);
     }
 
+    /**
+     * Checks if the user can accept shared tokens.
+     */
+    public boolean hasAcceptSharedTokens(UserHandle user) {
+        return UserManagerHelper.hasAcceptSharedTokens(mUserManager, user);
+    }
+
     private UserManager getUserContextAwareUserManager(@UserIdInt int userId) {
         Context userContext = mContext.createContextAsUser(UserHandle.of(userId), /* flags= */ 0);
         return userContext.getSystemService(UserManager.class);

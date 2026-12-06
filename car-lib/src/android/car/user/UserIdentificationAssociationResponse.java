@@ -18,6 +18,7 @@ package android.car.user;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.car.user.CarUserManager.UserIdentificationAssociationValue;
@@ -32,9 +33,8 @@ import java.util.Objects;
 
 /**
  * Results of a {@link CarUserManager#getUserIdentificationAssociation(int[]) request.
- *
- * @hide
  */
+@Hide
 @DataClass(
         genToString = true,
         genHiddenConstructor = false,
@@ -205,7 +205,7 @@ public final class UserIdentificationAssociationResponse implements Parcelable {
     @ExcludeFromCodeCoverageGeneratedReport(reason = BOILERPLATE_CODE)
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ UserIdentificationAssociationResponse(@NonNull android.os.Parcel in) {

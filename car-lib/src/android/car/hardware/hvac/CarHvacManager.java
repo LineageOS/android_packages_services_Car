@@ -16,6 +16,7 @@
 
 package android.car.hardware.hvac;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.car.Car;
@@ -40,7 +41,6 @@ import java.util.List;
 
 /**
  * API for controlling HVAC system in cars
- * @hide
  * @deprecated Use {@link CarPropertyManager} instead.
  */
 @Deprecated
@@ -166,7 +166,7 @@ public final class CarHvacManager extends CarManagerBase {
      */
     public static final int ID_WINDOW_DEFROSTER_ON = 0x13200504;
 
-    /** @hide */
+    @Hide
     @IntDef({
             ID_MIRROR_DEFROSTER_ON,
             ID_STEERING_WHEEL_HEAT,
@@ -306,9 +306,8 @@ public final class CarHvacManager extends CarManagerBase {
      *
      * Should not be obtained directly by clients, use {@link Car#getCarManager(String)} instead.
      * @param service
-     *
-     * @hide
      */
+    @Hide
     public CarHvacManager(Car car, IBinder service) {
         super(car);
         ICarProperty mCarPropertyService = ICarProperty.Stub.asInterface(service);
@@ -440,7 +439,7 @@ public final class CarHvacManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     public void onCarDisconnected() {
         synchronized (mLock) {
             mCallbacks.clear();

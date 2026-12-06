@@ -21,7 +21,6 @@
 #include "EvsV4lCamera.h"
 
 #include <android-base/file.h>
-#include <android-base/stringprintf.h>
 #include <android-base/strings.h>
 #include <cutils/android_filesystem_config.h>
 #include <hardware_legacy/uevent.h>
@@ -656,7 +655,7 @@ Return<void> EvsEnumerator::closeUltrasonicsArray(
 
 using android::base::EqualsIgnoreCase;
 using android::base::Result;
-using android::base::StringPrintf;
+using android::base::StrCat;
 using android::base::WriteStringToFd;
 Return<void> EvsEnumerator::debug(const hidl_handle& fd, const hidl_vec<hidl_string>& options) {
     if (fd.getNativeHandle() != nullptr && fd->numFds > 0) {
@@ -681,7 +680,7 @@ void EvsEnumerator::parseCommand(int fd, const hidl_vec<hidl_string>& options) {
     } else if (EqualsIgnoreCase(command, "--dump")) {
         cmdDump(fd, options);
     } else {
-        WriteStringToFd(StringPrintf("Invalid option: %s\n", command.c_str()), fd);
+        WriteStringToFd(StrCat("Invalid option: ", command, "\n"), fd);
     }
 }
 
@@ -701,13 +700,13 @@ void EvsEnumerator::cmdDump(int fd, const hidl_vec<hidl_string>& options) {
 
     EvsEnumerator::CameraRecord* pRecord = findCameraById(options[1]);
     if (pRecord == nullptr) {
-        WriteStringToFd(StringPrintf("%s is not active\n", options[1].c_str()), fd);
+        WriteStringToFd(StrCat(options[1].c_str(), " is not active\n"), fd);
         return;
     }
 
     auto device = pRecord->activeInstance.promote();
     if (device == nullptr) {
-        WriteStringToFd(StringPrintf("%s seems dead\n", options[1].c_str()), fd);
+        WriteStringToFd(StrCat(options[1].c_str(), " seems dead\n"), fd);
         return;
     }
 
@@ -723,20 +722,18 @@ void EvsEnumerator::cmdDump(int fd, const hidl_vec<hidl_string>& options) {
         const std::string path = options[3];
         auto ret = device->startDumpFrames(path);
         if (!ret.ok()) {
-            WriteStringToFd(StringPrintf("Failed to start storing frames: %s\n",
-                                         ret.error().message().c_str()),
+            WriteStringToFd(StrCat("Failed to start storing frames: ", ret.error().message(), "\n"),
                             fd);
         }
     } else if (EqualsIgnoreCase(command, "stop")) {
         // --dump [device id] stop
         auto ret = device->stopDumpFrames();
         if (!ret.ok()) {
-            WriteStringToFd(StringPrintf("Failed to stop storing frames: %s\n",
-                                         ret.error().message().c_str()),
+            WriteStringToFd(StrCat("Failed to stop storing frames: ", ret.error().message(), "\n"),
                             fd);
         }
     } else {
-        WriteStringToFd(StringPrintf("Unknown command: %s", command.c_str()), fd);
+        WriteStringToFd(StrCat("Unknown command: ", command), fd);
         cmdHelp(fd);
     }
 

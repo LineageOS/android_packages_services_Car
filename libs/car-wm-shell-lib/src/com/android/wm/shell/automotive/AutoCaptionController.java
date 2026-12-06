@@ -21,12 +21,9 @@ import static com.android.window.flags.Flags.safeRegionLetterboxingV1;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
-import android.car.Car;
 import android.car.content.pm.CarPackageManager;
-import android.car.feature.Flags;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.graphics.Rect;
 import android.os.Build;
 import android.util.Log;
@@ -36,13 +33,10 @@ import android.view.View;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.utils.Slogf;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
-import com.android.wm.shell.ShellTaskOrganizer;
-import com.android.wm.shell.dagger.WMSingleton;
 
 import java.io.PrintWriter;
 import java.util.Objects;
-
-import javax.inject.Inject;
+import java.util.function.Predicate;
 
 /**
  * Manages the caption bar for Automotive.
@@ -52,14 +46,13 @@ import javax.inject.Inject;
  * listens to task changes and updates the caption bar based on
  * {@code CarPackageManager#requiresDisplayCompat}.
  */
-@WMSingleton
 public class AutoCaptionController {
     private static final int DEFAULT_Z_INDEX_CAPTION_BAR = 100001;
     private static final String CAPTION_BAR_NAME_FORMAT = "AutoCaptionControllerBar:%d";
-    private static final String TRANSACTION_NAME_FORMAT = "AutoCaptionControllerTransaction:%d";
+    private static final String TRANSACTION_NAME_FORMAT = "AutoCaptionControllerTransaction:%s:%d";
     private static final String TAG = AutoCaptionController.class.getSimpleName();
     private static final boolean DEBUG = Build.IS_DEBUGGABLE || Log.isLoggable(TAG, Log.DEBUG);
-    private final ShellTaskOrganizer mShellTaskOrganizer;
+
     private final RootTaskDisplayAreaOrganizer mRootTaskDisplayAreaOrganizer;
     private final AutoSurfaceTransactionFactory mAutoSurfaceTransactionFactory;
     private final AutoDecorManager mAutoDecorManager;
@@ -73,13 +66,10 @@ public class AutoCaptionController {
     // To keep the AutoDecor added to the task as caption bar.
     private final SparseArray<AutoDecor> mTaskIdToCaptionBar = new SparseArray<>();
     private final AutoTaskRepository mAutoTaskRepository;
-    private final PackageManager mPackageManager;
 
-    private CarPackageManager mCarPackageManager;
 
-    private boolean mIsCarReady = false;
-
-    private AutoTaskRepository.AutoAppTaskListener mAutoAppTaskListener =
+    @VisibleForTesting
+    AutoTaskRepository.AutoAppTaskListener mAutoAppTaskListener =
             new AutoTaskRepository.AutoAppTaskListener() {
                 public void onTaskAppeared(ActivityManager.RunningTaskInfo taskInfo) {
                     if (taskInfo.parentTaskId != -1) {
@@ -102,31 +92,22 @@ public class AutoCaptionController {
                 }
             };
 
-    @Inject
-    AutoCaptionController(Context context,
-            ShellTaskOrganizer shellTaskOrganizer, AutoTaskRepository autoTaskRepository,
+    private final CarServiceProvider mCarServiceProvider;
+
+
+
+    public AutoCaptionController(Context context,
+            AutoTaskRepository autoTaskRepository,
             RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
             AutoDecorManager autoDecorManager,
+            CarServiceProvider carServiceProvider,
             AutoSurfaceTransactionFactory autoSurfaceTransactionFactory) {
-        mShellTaskOrganizer = shellTaskOrganizer;
         mAutoTaskRepository = autoTaskRepository;
         mRootTaskDisplayAreaOrganizer = rootTaskDisplayAreaOrganizer;
         mAutoDecorManager = autoDecorManager;
         mAutoSurfaceTransactionFactory = autoSurfaceTransactionFactory;
+        mCarServiceProvider = carServiceProvider;
         autoTaskRepository.addAppTaskListener(mAutoAppTaskListener);
-        mPackageManager = context.getPackageManager();
-        // TODO((b/401349206): Add a factory or provider for CarService connection.
-        Car.createCar(context, /* handler= */ null, Car.CAR_WAIT_TIMEOUT_DO_NOT_WAIT,
-                (car, ready) -> {
-                    if (mIsCarReady) {
-                        return;
-                    }
-                    mIsCarReady = ready;
-                    if (ready) {
-                        mCarPackageManager = (CarPackageManager) car.getCarManager(
-                                Car.PACKAGE_SERVICE);
-                    }
-                });
     }
 
     /**
@@ -153,20 +134,26 @@ public class AutoCaptionController {
             return;
         }
 
-        // TODO (b/430955826): Ensure caption bar updates happen when changes occur.
+        boolean isUpdated = false;
         if (mCaptionRegionInfoPerRootTask.contains(rootTaskStack.getId())) {
             Slogf.i(TAG,
                     "Root task already has a caption region. Updating it to new values. caption "
                             + "region [%s], root task stack [%d]",
                     relativeCaptionRegion, rootTaskStack.getId());
+            isUpdated = true;
         } else {
             Slogf.i(TAG, "Defining caption region [%s] for root task stack %d",
                     relativeCaptionRegion, rootTaskStack.getId());
         }
 
-        mCaptionRegionInfoPerRootTask.append(rootTaskStack.getId(),
+        mCaptionRegionInfoPerRootTask.put(rootTaskStack.getId(),
                 new CaptionRegionInfo(relativeCaptionRegion,
                         autoCaptionBarViewController));
+
+        if (isUpdated) {
+            int rootTaskId = rootTaskStack.getId();
+            updateCaptionBars(task -> task.parentTaskId == rootTaskId);
+        }
     }
 
     /**
@@ -211,9 +198,11 @@ public class AutoCaptionController {
             return;
         }
 
+        boolean isUpdated = false;
         if (mCaptionRegionInfoPerDisplay.contains(displayId)) {
             Slogf.i(TAG, "Display already has a caption region. Updating it to new values. "
                     + "caption region [%s] for display %d", captionRegion, displayId);
+            isUpdated = true;
         } else {
             Slogf.i(TAG, "Defining caption region [%s] for display %d",
                     captionRegion, displayId);
@@ -224,8 +213,12 @@ public class AutoCaptionController {
             return;
         }
 
-        mCaptionRegionInfoPerDisplay.append(displayId,
+        mCaptionRegionInfoPerDisplay.put(displayId,
                 new CaptionRegionInfo(captionRegion, autoCaptionBarViewController));
+
+        if (isUpdated) {
+            updateCaptionBars(task -> task.displayId == displayId && task.parentTaskId == -1);
+        }
     }
 
     /**
@@ -242,6 +235,47 @@ public class AutoCaptionController {
 
         Slogf.i(TAG, "Removing caption region for display %d", displayId);
         mCaptionRegionInfoPerDisplay.remove(displayId);
+    }
+
+    private void updateCaptionBars(Predicate<ActivityManager.RunningTaskInfo> taskFilter) {
+        SparseArray<ActivityManager.RunningTaskInfo> tasks = mAutoTaskRepository
+                .getRunningTasks();
+        for (int i = tasks.size() - 1; i >= 0; i--) {
+            ActivityManager.RunningTaskInfo taskInfo = tasks.valueAt(i);
+            if (taskFilter.test(taskInfo)) {
+                AutoDecor captionDecor = mTaskIdToCaptionBar.get(taskInfo.taskId);
+                if (captionDecor != null) {
+                    if (requiresCaptionBar(taskInfo)) {
+                        CaptionRegionInfo captionRegionInfo = taskInfo.parentTaskId != -1
+                                ? mCaptionRegionInfoPerRootTask.get(taskInfo.parentTaskId)
+                                : mCaptionRegionInfoPerDisplay.get(taskInfo.displayId);
+                        if (captionRegionInfo != null) {
+                            updateCaptionBarBounds(taskInfo, captionDecor, captionRegionInfo);
+                        }
+                    } else {
+                        removeCaptionBar(taskInfo);
+                    }
+                }
+            }
+        }
+    }
+
+    private void updateCaptionBarBounds(ActivityManager.RunningTaskInfo taskInfo,
+            AutoDecor captionDecor, CaptionRegionInfo captionRegionInfo) {
+        if (DEBUG) {
+            Slogf.d(TAG, "Updating existing caption bar for task %d to bounds: %s",
+                    taskInfo.taskId, captionRegionInfo.getCaptionRegionBounds());
+        }
+        captionRegionInfo.getAutoCaptionBarViewController().updateView(
+                captionDecor.getView(), taskInfo, captionRegionInfo.getCaptionRegionBounds());
+        String transactionName = String.format(
+                TRANSACTION_NAME_FORMAT, "Bounds", taskInfo.taskId);
+        AutoSurfaceTransaction autoSurfaceTransaction =
+                mAutoSurfaceTransactionFactory.createTransaction(
+                        transactionName);
+        autoSurfaceTransaction.setBounds(captionDecor,
+                captionRegionInfo.getCaptionRegionBounds());
+        autoSurfaceTransaction.apply();
     }
 
     /**
@@ -290,7 +324,7 @@ public class AutoCaptionController {
         AutoCaptionBarViewController autoCaptionBarViewController =
                 captionRegionInfo.getAutoCaptionBarViewController();
         Rect captionBarBounds = captionRegionInfo.getCaptionRegionBounds();
-        View captionView = autoCaptionBarViewController.createView(taskInfo);
+        View captionView = autoCaptionBarViewController.createView(taskInfo, captionBarBounds);
 
         if (captionView == null) {
             Slogf.e(TAG, "Caption view is not provided for task %d", taskInfo.taskId);
@@ -324,7 +358,8 @@ public class AutoCaptionController {
         }
 
         if (captionDecor != null) {
-            String transactionName = String.format(TRANSACTION_NAME_FORMAT, taskInfo.taskId);
+            String transactionName = String.format(
+                    TRANSACTION_NAME_FORMAT, "Visibility", taskInfo.taskId);
 
             AutoSurfaceTransaction autoSurfaceTransaction =
                     mAutoSurfaceTransactionFactory.createTransaction(transactionName);
@@ -388,9 +423,7 @@ public class AutoCaptionController {
     private void handleCaptionBarOnTaskChanged(ActivityManager.RunningTaskInfo task) {
         if (requiresCaptionBar(task)) {
             updateCaptionBarVisibility(task, /* visibility= */ true);
-            if (Flags.displayCompatibilityV2()) {
-                notifyUpdateToViewController(task);
-            }
+            notifyUpdateToViewController(task);
         } else {
             updateCaptionBarVisibility(task, /* visibility= */ false);
         }
@@ -408,7 +441,7 @@ public class AutoCaptionController {
 
         if (captionRegionInfo != null && captionDecor != null) {
             captionRegionInfo.mAutoCaptionBarViewController.updateView(captionDecor.getView(),
-                    task);
+                    task, captionRegionInfo.getCaptionRegionBounds());
         }
     }
 
@@ -424,42 +457,37 @@ public class AutoCaptionController {
             return false;
         }
 
-        if (!mIsCarReady) {
+        CarPackageManager carPackageManager = mCarServiceProvider.getCarPackageManager();
+        if (carPackageManager == null) {
             Slogf.i(TAG, "Car Service is not yet connected.");
             return false;
         }
 
-        try {
-            ComponentName componentName = task.topActivity;
-            if (componentName == null) {
-                if (DEBUG) {
-                    Slogf.d(TAG, "componentName is null. TaskId: %d", task.taskId);
-                }
-                return false;
-            }
-
-            boolean requiresDisplayCompat = mCarPackageManager.requiresDisplayCompatForUser(
-                    componentName.getPackageName(), task.userId);
-
-            // If the activity is not safe region letterboxed, do not attach a caption bar.
-            boolean isTopActivitySafeRegionLetterboxed =
-                    task.appCompatTaskInfo.isTopActivitySafeRegionLetterboxed();
-
+        ComponentName componentName = task.topActivity;
+        if (componentName == null) {
             if (DEBUG) {
-                Slogf.d(TAG,
-                        "Task id %d requires DisplayCompat %b, top activity safe region "
-                                + "letterboxed %b, for user %d and top activity: %s",
-                        task.taskId, requiresDisplayCompat, isTopActivitySafeRegionLetterboxed,
-                        task.userId, componentName);
+                Slogf.d(TAG, "componentName is null. TaskId: %d", task.taskId);
             }
+            return false;
+        }
 
-            if (requiresDisplayCompat && isTopActivitySafeRegionLetterboxed) {
-                return true;
-            }
-        } catch (PackageManager.NameNotFoundException e) {
-            Slogf.e(TAG,
-                    "Package name not found. TaskId %d. PackageName: %s",
-                    task.getTaskId(), task.topActivity.getPackageName());
+        boolean requiresDisplayCompat = CarServiceUtils.requiresDisplayCompat(
+                carPackageManager, componentName.getPackageName(), task.userId);
+
+        // If the activity is not safe region letterboxed, do not attach a caption bar.
+        boolean isTopActivitySafeRegionLetterboxed =
+                task.appCompatTaskInfo.isTopActivitySafeRegionLetterboxed();
+
+        if (DEBUG) {
+            Slogf.d(TAG,
+                    "Task id %d requires DisplayCompat %b, top activity safe region "
+                            + "letterboxed %b, for user %d and top activity: %s",
+                    task.taskId, requiresDisplayCompat, isTopActivitySafeRegionLetterboxed,
+                    task.userId, componentName);
+        }
+
+        if (requiresDisplayCompat && isTopActivitySafeRegionLetterboxed) {
+            return true;
         }
         return false;
     }

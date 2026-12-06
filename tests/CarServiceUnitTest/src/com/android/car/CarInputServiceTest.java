@@ -50,7 +50,6 @@ import android.car.CarProjectionManager;
 import android.car.VehicleAreaSeat;
 import android.car.builtin.util.AssistUtilsHelper;
 import android.car.builtin.util.AssistUtilsHelper.VoiceInteractionSessionShowCallbackHelper;
-import android.car.feature.Flags;
 import android.car.input.CarInputManager;
 import android.car.input.CustomInputEvent;
 import android.car.input.ICarInputCallback;
@@ -66,7 +65,6 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.SystemClock;
 import android.os.UserHandle;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.Settings;
@@ -670,7 +668,6 @@ public final class CarInputServiceTest extends AbstractExtendedMockitoTestCase {
      *     - A intent with ACTION_BLUETOOTH_SETTINGS is sent.
      */
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_CAR_INPUT_START_BTPAIRING_LPTT)
     public void voiceKey_longPress_bluetoothPairingIsEnabled_triggersBluetoothPairing() {
 
         ArgumentCaptor<Intent> intentCaptor = ArgumentCaptor.forClass(Intent.class);
@@ -717,7 +714,6 @@ public final class CarInputServiceTest extends AbstractExtendedMockitoTestCase {
      *     - No intent sent.
      */
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_CAR_INPUT_START_BTPAIRING_LPTT)
     public void voiceKey_longPress_bluetoothPairingIsEnabled_not_triggersBluetoothPairing() {
 
         mockEnableLongPressBluetoothVoiceRecognitionProperty(false);

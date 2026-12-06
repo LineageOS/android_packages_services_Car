@@ -32,7 +32,7 @@ import androidx.test.InstrumentationRegistry;
 
 import com.android.bedstead.harrier.DeviceState;
 import com.android.bedstead.multiuser.annotations.RequireRunOnVisibleBackgroundNonProfileUser;
-import com.android.bedstead.multiuser.annotations.RequireVisibleBackgroundUsers;
+import com.android.bedstead.multiuser.annotations.RequireVisibleBackgroundUsersSupported;
 
 import org.junit.After;
 import org.junit.Before;
@@ -77,7 +77,7 @@ public class GrammaticalInflectionManagerTest extends CarApiTestBase {
     }
 
     @Test
-    @RequireVisibleBackgroundUsers(reason = "Passengers are not allowed to change "
+    @RequireVisibleBackgroundUsersSupported(reason = "Passengers are not allowed to change "
             + "GrammaticalInflection.")
     @RequireRunOnVisibleBackgroundNonProfileUser
     public void testPassengerCantChangeGrammaticalInflection() {

@@ -39,7 +39,6 @@ using ::android::base::EqualsIgnoreCase;
 using ::android::base::Error;
 using ::android::base::Result;
 using ::android::base::StringAppendF;
-using ::android::base::StringPrintf;
 using ::android::base::WriteStringToFd;
 
 constexpr const char kSingleIndent[] = "\t";

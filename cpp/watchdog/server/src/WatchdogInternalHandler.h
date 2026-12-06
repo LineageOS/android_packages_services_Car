@@ -54,7 +54,7 @@ class WatchdogInternalHandlerPeer;
 class WatchdogInternalHandler final : public WatchdogInternalHandlerBase {
 public:
     WatchdogInternalHandler(
-            const android::sp<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
+            const std::shared_ptr<WatchdogServiceHelperBaseInterface>& watchdogServiceHelperBase,
             const android::sp<WatchdogProcessServiceInterface>& watchdogProcessService,
             const android::sp<WatchdogPerfServiceInterface>& watchdogPerfService,
             const android::sp<IoOveruseMonitorInterface>& ioOveruseMonitor) :

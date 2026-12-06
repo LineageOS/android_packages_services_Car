@@ -21,13 +21,23 @@
       ]
     },
     {
-      "name": "android.content.cts.AvailableIntentsTest"
+      "name": "CtsContentTestCases",
+      "options": [
+        {
+          "include-filter": "android.content.cts.AvailableIntentsTest"
+        }
+      ]
     },
     {
       "name": "CtsProviderUiTestCases"
     },
     {
-      "name": "android.app.cts.DownloadManagerTest"
+      "name": "CtsDownloadManagerTestCases",
+      "options": [
+        {
+          "include-filter": "android.app.cts.downloadmanager.DownloadManagerTest"
+        }
+      ]
     }
   ]
 }

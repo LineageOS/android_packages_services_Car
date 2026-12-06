@@ -1,5 +1,6 @@
 android_test {
     name: "CarWMShellUnitTests",
+    team: "trendy_team_aaos_window_triage",
     defaults: [
         // For ExtendedMockito dependencies.
         "modules-utils-testable-device-config-defaults",

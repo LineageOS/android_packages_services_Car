@@ -483,7 +483,7 @@
     <install-in-user-type package="com.android.car.displaycompat.intent">
         <install-in user-type="FULL" />
     </install-in-user-type>
-    <!-- Overlays documentsui with car components (CarDocumentsUIRRO) -->
+    <!-- Overlays documentsui with car components (CarDocumentsUI) -->
     <install-in-user-type package="com.android.car.documentsui">
         <install-in user-type="FULL" />
     </install-in-user-type>

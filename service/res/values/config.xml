@@ -19,7 +19,12 @@
 
 <!-- Resources to configure car service based on each OEM's preference. -->
 
-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" xmlns:android="http://schemas.android.com/apk/res/android">
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+
+    <!-- Controls whether standard guest creation via createGuest() defaults to ephemeral.
+         Needed because the platform-wide config_guestUserEphemeral is set to false in AAOS
+         to enable non-ephemeral guest profiles (Slim Profiles) on passenger displays. -->
+    <bool name="config_carUserDefaultGuestEphemeral">true</bool>
 
     <!--  Configuration to enable usage of dynamic audio routing. If this is set to false,
           dynamic audio routing is disabled and audio works in legacy mode. It may be useful
@@ -528,6 +533,12 @@
          users (unless it's the same as config_driverHomeComponent) -->
     <string name="config_passengerHomeComponent" translatable="false">com.android.car.carlauncher/.CarLauncher</string>
 
+    <!-- Specifies the stub home activity. This component is disabled when
+         config_isUsingAutoTaskStackWindowing is false. When
+         config_isUsingAutoTaskStackWindowing is true, the home activity is instead determined
+         by config_driverHomeComponent and config_passengerHomeComponent. -->
+    <string name="config_stubHomeComponent" translatable="false"></string>
+
     <!-- Configuration to enable media center to autoplay when the media source is changed.
          There are 3 supported configurations:
          0 - never play on change
@@ -541,6 +552,16 @@
          one that is currently playing audio. By default, there is only one active
          source in the car, for both playback and browse. -->
     <bool name="config_mediaSourceIndependentPlayback">true</bool>
+
+    <!-- Configuration to enable background audio support while driving.
+         If set to true, notification-only apps are allowed to be saved/emitted as primary media
+         sources and concurrent playback filtering is enforced.
+         WARNING: Enabling this alters the expected output of MediaSourceChangedListener
+         media sources to include media notification-only apps, which may not be a
+         MediaBrowserService or may not include a class name in their ComponentName (returning
+         package-only ComponentNames). If set to false, legacy behavior (retaining all MBS
+         sources) is maintained. -->
+    <bool name="car_media_service_background_audio_while_driving">false</bool>
 
     <!--
         Specifies optional features that can be enabled by this image. Note that vhal can disable
@@ -563,7 +584,6 @@
         <item>diagnostic</item>
         <item>storage_monitoring</item>
         <item>vehicle_map_service</item>
-        <item android:featureFlag="!android.car.feature.camera2_sample_rear_view_service">car_evs_service</item>
         <item>car_telemetry_service</item>
     </string-array>
 

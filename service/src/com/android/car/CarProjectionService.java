@@ -54,6 +54,8 @@ import android.content.IntentFilter;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.content.pm.ServiceInfo;
 import android.content.res.Resources;
 import android.graphics.Rect;
 import android.net.MacAddress;
@@ -223,6 +225,11 @@ class CarProjectionService extends ICarProjection.Stub implements CarServiceBase
     @Override
     public void registerProjectionRunner(Intent serviceIntent) {
         CarServiceUtils.assertProjectionPermission(mContext);
+        int callingUid = Binder.getCallingUid();
+        if (!isValidProjectionRunner(serviceIntent, callingUid)) {
+            throw new SecurityException("Invalid projection runner intent");
+        }
+        UserHandle userHandle = UserHandle.getUserHandleForUid(callingUid);
         // We assume one active projection app running in the system at one time.
         synchronized (mLock) {
             if (serviceIntent.filterEquals(mRegisteredService) && mBound) {
@@ -234,7 +241,73 @@ class CarProjectionService extends ICarProjection.Stub implements CarServiceBase
             }
             unbindServiceIfBound();
         }
-        bindToService(serviceIntent);
+        bindToService(serviceIntent, userHandle);
+    }
+
+    private boolean isValidProjectionRunner(Intent intent, int callingUid) {
+        if (intent == null) {
+            Slogf.w(TAG, "Projection runner intent cannot be null");
+            return false;
+        }
+        if (intent.getSelector() != null) {
+            Slogf.w(TAG, "Selector intents are not allowed for projection runner");
+            return false;
+        }
+        ComponentName componentName = intent.getComponent();
+        if (componentName == null) {
+            Slogf.w(TAG, "Only explicit intents are allowed for projection runner");
+            return false;
+        }
+
+        UserHandle userHandle = UserHandle.getUserHandleForUid(callingUid);
+        try {
+            Context userContext = mContext.createContextAsUser(userHandle, 0);
+            PackageManager userPm = userContext.getPackageManager();
+
+            // Resolve the service to ensure it exists and to get its info.
+            ResolveInfo resolveInfo = userPm.resolveService(intent,
+                    PackageManager.ResolveInfoFlags.of(PackageManager.GET_META_DATA));
+
+            if (resolveInfo == null || resolveInfo.serviceInfo == null) {
+                Slogf.w(TAG, "Target service not found: " + componentName + " for UID " + callingUid
+                        + " (User " + userHandle + ")");
+                return false;
+            }
+
+            ServiceInfo serviceInfo = resolveInfo.serviceInfo;
+            if (serviceInfo.applicationInfo == null) {
+                Slogf.w(TAG, "Target service ApplicationInfo is null: " + componentName);
+                return false;
+            }
+
+            // 1. Check if it is the same UID.
+            if (serviceInfo.applicationInfo.uid == callingUid) {
+                return true;
+            }
+
+            // 2. If different UID, it must be exported.
+            if (!serviceInfo.exported) {
+                Slogf.w(TAG, "Target service is not exported and belongs to a different UID. "
+                        + "Target UID: " + serviceInfo.applicationInfo.uid
+                        + ", Caller UID: " + callingUid + ", Component: " + componentName);
+                return false;
+            }
+
+            // 3. If it requires a permission, the caller must have it.
+            if (serviceInfo.permission != null) {
+                if (mContext.checkPermission(serviceInfo.permission, -1, callingUid)
+                        != PackageManager.PERMISSION_GRANTED) {
+                    Slogf.w(TAG, "Calling UID " + callingUid + " does not have permission "
+                            + serviceInfo.permission + " required by " + componentName);
+                    return false;
+                }
+            }
+
+            return true;
+        } catch (Exception e) {
+            Slogf.e(TAG, "Error validating projection runner intent: " + componentName, e);
+        }
+        return false;
     }
 
     @Override
@@ -251,11 +324,10 @@ class CarProjectionService extends ICarProjection.Stub implements CarServiceBase
         unbindServiceIfBound();
     }
 
-    private void bindToService(Intent serviceIntent) {
+    private void bindToService(Intent serviceIntent, UserHandle userHandle) {
         synchronized (mLock) {
             mRegisteredService = serviceIntent;
         }
-        UserHandle userHandle = UserHandle.getUserHandleForUid(Binder.getCallingUid());
         mContext.bindServiceAsUser(serviceIntent, mConnection, Context.BIND_AUTO_CREATE,
                 userHandle);
     }

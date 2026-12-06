@@ -20,7 +20,7 @@ import static android.car.user.CarUserManager.USER_LIFECYCLE_EVENT_TYPE_SWITCHIN
 import static android.os.Process.INVALID_UID;
 
 import static com.android.car.CarLog.TAG_AM;
-import static com.android.car.CarServiceUtils.getHandlerThread;
+import static com.android.car.CarServiceUtils.acquireHandlerThread;
 import static com.android.car.CarServiceUtils.isEventOfType;
 import static com.android.car.CarServiceUtils.releaseHandlerThread;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.DUMP_INFO;
@@ -282,7 +282,7 @@ public final class FixedActivityService implements CarServiceBase {
         mContext = context;
         mActivityService = activityService;
         mDm = displayManager;
-        mHandler = new Handler(getHandlerThread(CLASS_NAME).getLooper());
+        mHandler = new Handler(acquireHandlerThread(CLASS_NAME).getLooper());
         mUserHandleHelper = userHandleHelper;
     }
 

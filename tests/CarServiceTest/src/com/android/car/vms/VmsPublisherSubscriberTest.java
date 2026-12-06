@@ -16,11 +16,7 @@
 
 package com.android.car.vms;
 
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
+import static com.google.common.truth.Truth.assertThat;
 
 import android.car.vms.VmsAssociatedLayer;
 import android.car.vms.VmsAvailableLayers;
@@ -74,36 +70,36 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
 
     @Test
     public void testPublisherInfo_Unregistered() {
-        assertEquals(0, mSubscriber.getPublisherInfo(UNKNOWN_PUBLISHER).length);
+        assertThat(mSubscriber.getPublisherInfo(UNKNOWN_PUBLISHER)).isEmpty();
     }
 
     @Test
     public void testPublisherInfo_Registered() {
         int publisherId = mPublisher.getPublisherId(PUBLISHER_INFO);
-        assertArrayEquals(PUBLISHER_INFO, mSubscriber.getPublisherInfo(publisherId));
+        assertThat(mSubscriber.getPublisherInfo(publisherId)).isEqualTo(PUBLISHER_INFO);
     }
 
     @Test
     public void testPublisherId_AlreadyRegistered() {
         int publisherId = mPublisher.getPublisherId(PUBLISHER_INFO);
         int publisherId2 = mPublisher.getPublisherId(PUBLISHER_INFO);
-        assertEquals(publisherId, publisherId2);
+        assertThat(publisherId2).isEqualTo(publisherId);
     }
 
     @Test
     public void testPublisherId_MultiplePublishers() {
         int publisherId = mPublisher.getPublisherId(PUBLISHER_INFO);
         int publisherId2 = mPublisher.getPublisherId(PUBLISHER_INFO_OTHER);
-        assertNotEquals(publisherId, publisherId2);
-        assertArrayEquals(PUBLISHER_INFO, mSubscriber.getPublisherInfo(publisherId));
-        assertArrayEquals(PUBLISHER_INFO_OTHER, mSubscriber.getPublisherInfo(publisherId2));
+        assertThat(publisherId2).isNotEqualTo(publisherId);
+        assertThat(mSubscriber.getPublisherInfo(publisherId)).isEqualTo(PUBLISHER_INFO);
+        assertThat(mSubscriber.getPublisherInfo(publisherId2)).isEqualTo(PUBLISHER_INFO_OTHER);
     }
 
     @Test
     public void testLayerAvailability_Default() {
         VmsAvailableLayers availableLayers = mSubscriber.getAvailableLayers();
-        assertEquals(Collections.emptySet(), availableLayers.getAssociatedLayers());
-        assertEquals(0, availableLayers.getSequence());
+        assertThat(availableLayers.getAssociatedLayers()).isEmpty();
+        assertThat(availableLayers.getSequence()).isEqualTo(0);
     }
 
     @Test
@@ -197,7 +193,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
     @Test
     public void testStartMonitoring() {
         mSubscriber.startMonitoring();
-        assertNull(mPublisher.receiveSubscriptionState());
+        assertThat(mPublisher.receiveSubscriptionState()).isNull();
 
         int publisherId = mPublisher.getPublisherId(PUBLISHER_INFO);
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
@@ -210,7 +206,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
 
         mSubscriber.startMonitoring();
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test
@@ -242,11 +238,11 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
     public void testStopMonitoring() {
         mSubscriber.startMonitoring();
         mSubscriber.stopMonitoring();
-        assertNull(mPublisher.receiveSubscriptionState());
+        assertThat(mPublisher.receiveSubscriptionState()).isNull();
 
         int publisherId = mPublisher.getPublisherId(PUBLISHER_INFO);
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test
@@ -268,7 +264,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
         mSubscriber.subscribe(SUBSCRIPTION_LAYER);
 
         assertSubscriptionState(1, SUBSCRIPTION_LAYER);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test
@@ -321,7 +317,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
 
         int publisherId = mPublisher.getPublisherId(PUBLISHER_INFO);
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test(expected = IllegalStateException.class)
@@ -338,7 +334,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
 
         int publisherId = mPublisher.getPublisherId(PUBLISHER_INFO);
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test
@@ -350,7 +346,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
 
         int publisherId = mPublisher.getPublisherId(PUBLISHER_INFO);
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
 
         mPublisher.publish(SUBSCRIPTION_LAYER_OTHER, publisherId, PAYLOAD_OTHER);
         assertDataMessage(SUBSCRIPTION_LAYER_OTHER, PAYLOAD_OTHER);
@@ -365,21 +361,21 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
 
         int publisherId = mPublisher.getPublisherId(PUBLISHER_INFO);
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
 
         int publisherId2 = mPublisher.getPublisherId(PUBLISHER_INFO_OTHER);
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId2, PAYLOAD_OTHER);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test
     public void testUnsubscribe_NotSubscribed() {
         mSubscriber.unsubscribe(SUBSCRIPTION_LAYER);
-        assertNull(mPublisher.receiveSubscriptionState());
+        assertThat(mPublisher.receiveSubscriptionState()).isNull();
 
         int publisherId = mPublisher.getPublisherId(PUBLISHER_INFO);
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test
@@ -404,7 +400,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
         assertSubscriptionState(1,
                 new VmsAssociatedLayer(SUBSCRIPTION_LAYER, Collections.singleton(publisherId)));
 
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test
@@ -439,7 +435,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
         assertDataMessage(SUBSCRIPTION_LAYER, PAYLOAD);
 
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId2, PAYLOAD_OTHER);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test
@@ -478,7 +474,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
         mSubscriber.clearVmsSubscriberClientCallback();
 
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test(expected = IllegalStateException.class)
@@ -498,7 +494,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
         assertSubscriptionState(2, Collections.emptySet(), Collections.emptySet());
 
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test
@@ -513,7 +509,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
                         Collections.singleton(publisherId)));
 
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
 
         mPublisher.publish(SUBSCRIPTION_LAYER_OTHER, publisherId, PAYLOAD_OTHER);
         assertDataMessage(SUBSCRIPTION_LAYER_OTHER, PAYLOAD_OTHER);
@@ -532,7 +528,7 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
                 new VmsAssociatedLayer(SUBSCRIPTION_LAYER, Collections.singleton(publisherId2)));
 
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
 
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId2, PAYLOAD_OTHER);
         assertDataMessage(SUBSCRIPTION_LAYER, PAYLOAD_OTHER);
@@ -543,16 +539,16 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
         int publisherId = mPublisher.getPublisherId(PUBLISHER_INFO);
 
         mSubscriber.unsubscribe(SUBSCRIPTION_LAYER, publisherId);
-        assertNull(mPublisher.receiveSubscriptionState());
+        assertThat(mPublisher.receiveSubscriptionState()).isNull();
 
         mPublisher.publish(SUBSCRIPTION_LAYER, publisherId, PAYLOAD);
-        assertNull(mSubscriberClient.receiveMessage());
+        assertThat(mSubscriberClient.receiveMessage()).isNull();
     }
 
     @Test
     public void testUnsubscribeToPublisher_UnknownPublisher() {
         mSubscriber.unsubscribe(SUBSCRIPTION_LAYER, UNKNOWN_PUBLISHER);
-        assertNull(mPublisher.receiveSubscriptionState());
+        assertThat(mPublisher.receiveSubscriptionState()).isNull();
     }
 
     private void assertLayerAvailability(int sequenceNumber,
@@ -561,9 +557,9 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
                 getMockSubscriberClient()::receiveLayerAvailability,
                 VmsAvailableLayers::getSequence,
                 sequenceNumber);
-        assertEquals(availableLayers, mSubscriber.getAvailableLayers());
-        assertEquals(new HashSet<>(Arrays.asList(associatedLayers)),
-                availableLayers.getAssociatedLayers());
+        assertThat(mSubscriber.getAvailableLayers()).isEqualTo(availableLayers);
+        assertThat(availableLayers.getAssociatedLayers())
+                .containsExactly((Object[]) associatedLayers);
     }
 
     private void assertSubscriptionState(int sequenceNumber, VmsLayer... layers) {
@@ -583,8 +579,8 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
                 mPublisher::receiveSubscriptionState,
                 VmsSubscriptionState::getSequenceNumber,
                 sequenceNumber);
-        assertEquals(layers, subscriptionState.getLayers());
-        assertEquals(associatedLayers, subscriptionState.getAssociatedLayers());
+        assertThat(subscriptionState.getLayers()).isEqualTo(layers);
+        assertThat(subscriptionState.getAssociatedLayers()).isEqualTo(associatedLayers);
     }
 
     private static <T> T receiveWithSequence(Supplier<T> supplierFunction,
@@ -592,15 +588,15 @@ public class VmsPublisherSubscriberTest extends MockedVmsTestBase {
         T obj = null;
         for (int seq = 1; seq <= sequenceNumber; seq++) {
             obj = supplierFunction.get();
-            assertNotNull(obj);
-            assertEquals(seq, sequenceNumberFn.applyAsInt(obj));
+            assertThat(obj).isNotNull();
+            assertThat(sequenceNumberFn.applyAsInt(obj)).isEqualTo(seq);
         }
         return obj;
     }
 
     private void assertDataMessage(VmsLayer layer, byte[] payload) {
         Pair<VmsLayer, byte[]> message = mSubscriberClient.receiveMessage();
-        assertEquals(layer, message.first);
-        assertArrayEquals(payload, message.second);
+        assertThat(message.first).isEqualTo(layer);
+        assertThat(message.second).isEqualTo(payload);
     }
 }

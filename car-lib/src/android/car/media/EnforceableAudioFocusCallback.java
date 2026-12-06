@@ -28,8 +28,6 @@ import java.util.List;
  *
  * <p>This callback provides information about which client (app/service) are currently being
  * (un)silenced due to audio focus enforcement.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_AUDIO_FOCUS_ENFORCEMENT)

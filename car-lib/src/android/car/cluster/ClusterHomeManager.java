@@ -22,6 +22,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -53,24 +54,23 @@ import java.util.concurrent.Executor;
 
 /**
  * Provides the api to manage {@code ClusterHome}.
- *
- * @hide
  */
 @FlaggedApi(FLAG_CLUSTER_HEALTH_MONITORING)
 @SystemApi
 public final class ClusterHomeManager extends CarManagerBase {
     private static final String TAG = ClusterHomeManager.class.getSimpleName();
+
     /**
      * When the client reports ClusterHome state and if there is no UI in the sub area, it can
      * reports UI_TYPE_CLUSTER_NONE instead.
-     *
-     * @hide
      */
+    @Hide
     public static final int UI_TYPE_CLUSTER_NONE = -1;
-    /** @hide */
+
+    @Hide
     public static final int UI_TYPE_CLUSTER_HOME = 0;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "CONFIG_" }, value = {
             CONFIG_DISPLAY_ON_OFF,
             CONFIG_DISPLAY_BOUNDS,
@@ -81,22 +81,26 @@ public final class ClusterHomeManager extends CarManagerBase {
     public @interface Config {}
 
     /** Bit fields indicates which fields of {@link ClusterState} are changed */
-    /** @hide */
+
+    @Hide
     public static final int CONFIG_DISPLAY_ON_OFF = 0x01;
-    /** @hide */
+
+    @Hide
     public static final int CONFIG_DISPLAY_BOUNDS = 0x02;
-    /** @hide */
+
+    @Hide
     public static final int CONFIG_DISPLAY_INSETS = 0x04;
-    /** @hide */
+
+    @Hide
     public static final int CONFIG_UI_TYPE = 0x08;
-    /** @hide */
+
+    @Hide
     public static final int CONFIG_DISPLAY_ID = 0x10;
 
     /**
      * Callback for ClusterHome to get notifications when cluster state changes.
-     *
-     * @hide
      */
+    @Hide
     public interface ClusterStateListener {
         /**
          * Called when ClusterOS changes the cluster display state, the geometry of cluster display,
@@ -187,7 +191,7 @@ public final class ClusterHomeManager extends CarManagerBase {
 
     private boolean mVisibilityMonitoringStarted = false;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public ClusterHomeManager(ICarBase car, IBinder service) {
         super(car);
@@ -199,9 +203,8 @@ public final class ClusterHomeManager extends CarManagerBase {
 
     /**
      * Registers the callback for ClusterHome.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_CAR_INSTRUMENT_CLUSTER_CONTROL)
     public void registerClusterStateListener(
             @NonNull Executor executor, @NonNull ClusterStateListener callback) {
@@ -251,9 +254,8 @@ public final class ClusterHomeManager extends CarManagerBase {
 
     /**
      * Unregisters the callback.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_CAR_INSTRUMENT_CLUSTER_CONTROL)
     public void unregisterClusterStateListener(@NonNull ClusterStateListener callback) {
         Objects.requireNonNull(callback, "callback cannot be null");
@@ -337,9 +339,8 @@ public final class ClusterHomeManager extends CarManagerBase {
      * @param uiAvailability the byte array to represent the availability of ClusterUI.
      *    0 indicates non-available and 1 indicates available.
      *    Index 0 is reserved for ClusterHome, The other indexes are followed by OEM's definition.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_CAR_INSTRUMENT_CLUSTER_CONTROL)
     public void reportState(int uiTypeMain, int uiTypeSub, @NonNull byte[] uiAvailability) {
         try {
@@ -352,9 +353,8 @@ public final class ClusterHomeManager extends CarManagerBase {
     /**
      * Requests to turn the cluster display on to show some ClusterUI.
      * @param uiType uiType that ClusterHome tries to show in main area
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_CAR_INSTRUMENT_CLUSTER_CONTROL)
     public void requestDisplay(int uiType) {
         try {
@@ -366,9 +366,8 @@ public final class ClusterHomeManager extends CarManagerBase {
 
     /**
      * Returns the current {@code ClusterState}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_CAR_INSTRUMENT_CLUSTER_CONTROL)
     @Nullable
     public ClusterState getClusterState() {
@@ -392,9 +391,8 @@ public final class ClusterHomeManager extends CarManagerBase {
      * @param options additional options for how the Activity should be started
      * @param userId the user the new activity should run as
      * @return true if it launches the given Intent as FixedActivity successfully
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_CAR_INSTRUMENT_CLUSTER_CONTROL)
     public boolean startFixedActivityModeAsUser(
             Intent intent, @Nullable Bundle options, int userId) {
@@ -411,9 +409,8 @@ public final class ClusterHomeManager extends CarManagerBase {
      * finishing should not trigger re-launching any more. Note that Activity for non-current user
      * will be auto-stopped and there is no need to call this for user switching. Note that this
      * does not stop the activity but it will not be re-launched any more.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Car.PERMISSION_CAR_INSTRUMENT_CLUSTER_CONTROL)
     public void stopFixedActivityMode() {
         try {
@@ -514,7 +511,7 @@ public final class ClusterHomeManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void onCarDisconnected() {
         mStateListeners.clear();

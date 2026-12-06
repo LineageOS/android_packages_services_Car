@@ -22,7 +22,6 @@ import android.view.InputEvent;
 
 /**
  * Provides access to {@code android.view.InputEvent} calls.
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class InputEventHelper {

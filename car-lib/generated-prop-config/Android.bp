@@ -22,6 +22,7 @@ filegroup {
     visibility: [
         "//packages/services/Car/service",
         "//cts/tests/tests/car:__subpackages__",
+        "//vendor:__subpackages__",
     ],
     srcs: [
         "CarSvcProps.json",

@@ -56,9 +56,9 @@ final class CarDuckingUtils {
     private static List<String> getAddressesToDuck(List<AudioAttributes> audioAttributesToDuck,
             List<AudioAttributes> activeAudioAttributes, CarAudioZone zone) {
         Set<Integer> uniqueContexts = zone.getCarAudioContext()
-                .getUniqueContextsForAudioAttributes(activeAudioAttributes);
+                .getUniqueContextsForAudioAttributes(activeAudioAttributes, zone.getId());
         Set<Integer> contextsToDuck = zone.getCarAudioContext()
-                .getUniqueContextsForAudioAttributes(audioAttributesToDuck);
+                .getUniqueContextsForAudioAttributes(audioAttributesToDuck, zone.getId());
         Set<String> addressesToDuck = getAddressesForContexts(contextsToDuck, zone);
 
         Set<Integer> unduckedContexts = getUnduckedContexts(uniqueContexts, contextsToDuck);

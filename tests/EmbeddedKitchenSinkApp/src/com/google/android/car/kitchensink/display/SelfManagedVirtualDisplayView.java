@@ -49,6 +49,7 @@ public final class SelfManagedVirtualDisplayView extends LinearLayout {
 
     private final LinearLayout mHeader;
     private final EditText mDisplayIdEditText;
+    private final EditText mDisplayUniqueIdEditText;
     private final Button mCreateDisplayButton;
     private final Button mDeleteDisplayButton;
     private final UsersSpinner mUsersSpinner;
@@ -71,6 +72,7 @@ public final class SelfManagedVirtualDisplayView extends LinearLayout {
         mHeader = findViewById(R.id.header);
         mVirtualDisplayView = findViewById(R.id.virtual_display);
         mDisplayIdEditText = findViewById(R.id.display_id);
+        mDisplayUniqueIdEditText = findViewById(R.id.display_unique_id);
         mCreateDisplayButton = findViewById(R.id.create);
         mDeleteDisplayButton = findViewById(R.id.delete);
 
@@ -156,6 +158,10 @@ public final class SelfManagedVirtualDisplayView extends LinearLayout {
     int createDisplay() {
         mDisplayId = mVirtualDisplayView.createVirtualDisplay();
         mDisplayIdEditText.setText(String.valueOf(mDisplayId));
+        if (mVirtualDisplayView.getVirtualDisplay() != null) {
+            mDisplayUniqueIdEditText.setText(mVirtualDisplayView.getVirtualDisplay()
+                    .getDisplay().getUniqueId());
+        }
         toggleCreateDeleteButtons(/* create= */ false);
         setUserSwitchingVisible(/* visible= */ true);
         return mDisplayId;
@@ -178,6 +184,7 @@ public final class SelfManagedVirtualDisplayView extends LinearLayout {
         mVirtualDisplayView.deleteVirtualDisplay();
         mDisplayId = Display.INVALID_DISPLAY;
         mDisplayIdEditText.setText(NO_ID_TEXT);
+        mDisplayUniqueIdEditText.setText("");
         toggleCreateDeleteButtons(/* create= */ true);
         setUserSwitchingVisible(/* visible= */ false);
     }

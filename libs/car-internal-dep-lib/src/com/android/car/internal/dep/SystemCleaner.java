@@ -16,13 +16,14 @@
 
 package com.android.car.internal.dep;
 
+import android.annotation.Hide;
+
 import java.lang.ref.Cleaner;
 
 /**
  * A wrapper for {@link android.system.SystemCleaner}.
- *
- * @hide
  */
+@Hide
 public final class SystemCleaner {
 
     private SystemCleaner() {

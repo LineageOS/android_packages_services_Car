@@ -18,6 +18,7 @@ package android.car.hardware;
 
 import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BOILERPLATE_CODE;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -136,7 +137,7 @@ public class CarSensorEvent implements Parcelable {
     /** array holding long int type of sensor data */
     public final long[] longValues;
 
-    /** @hide */
+    @Hide
     public CarSensorEvent(Parcel in) {
         sensorType = in.readInt();
         timestamp = in.readLong();
@@ -172,7 +173,7 @@ public class CarSensorEvent implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     public CarSensorEvent(int sensorType, long timestamp, int floatValueSize, int intValueSize,
                           int longValueSize) {
         this.sensorType = sensorType;
@@ -182,7 +183,7 @@ public class CarSensorEvent implements Parcelable {
         longValues = new long[longValueSize];
     }
 
-    /** @hide */
+    @Hide
     CarSensorEvent(int sensorType, long timestamp, float[] floatValues, int[] intValues,
                    long[] longValues) {
         this.sensorType = sensorType;
@@ -208,7 +209,7 @@ public class CarSensorEvent implements Parcelable {
         /** If unsupported by the car, this value is NaN. */
         public float temperature;
 
-        /** @hide */
+        @Hide
         private EnvironmentData() {};
     }
 
@@ -219,8 +220,8 @@ public class CarSensorEvent implements Parcelable {
      * @param outData an optional output parameter which, if non-null, will be used by this method
      *     instead of a newly created object.
      * @return an EnvironmentData object corresponding to the data contained in the CarSensorEvent.
-     * @hide
      */
+    @Hide
     public EnvironmentData getEnvironmentData(EnvironmentData outData) {
         EnvironmentData data = outData;
         checkType(CarSensorManager.SENSOR_TYPE_ENV_OUTSIDE_TEMPERATURE);
@@ -232,12 +233,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide*/
+    @Hide
     public static class IgnitionStateData {
         public long timestamp;
         public int ignitionState;
 
-        /** @hide */
+        @Hide
         private IgnitionStateData() {};
     }
 
@@ -248,8 +249,8 @@ public class CarSensorEvent implements Parcelable {
      * @param dataParam an optional output parameter which, if non-null, will be used by this method
      *     instead of a newly created object.
      * @return a IgnitionStateData object corresponding to the data contained in the CarSensorEvent.
-     * @hide
      */
+    @Hide
     public IgnitionStateData getIgnitionStateData(IgnitionStateData dataParam) {
         IgnitionStateData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_IGNITION_STATE);
@@ -261,12 +262,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class NightData {
         public long timestamp;
         public boolean isNightMode;
 
-        /** @hide */
+        @Hide
         private NightData() {};
     }
 
@@ -277,8 +278,8 @@ public class CarSensorEvent implements Parcelable {
      * @param dataParam an optional output parameter which, if non-null, will be used by this method
      *     instead of a newly created object.
      * @return a NightData object corresponding to the data contained in the CarSensorEvent.
-     * @hide
      */
+    @Hide
     public NightData getNightData(NightData dataParam) {
         NightData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_NIGHT);
@@ -290,12 +291,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class GearData {
         public long timestamp;
         public int gear;
 
-        /** @hide */
+        @Hide
         private GearData() {};
     }
 
@@ -306,8 +307,8 @@ public class CarSensorEvent implements Parcelable {
      * @param dataParam an optional output parameter which, if non-null, will be used by this method
      *     instead of a newly created object.
      * @return a GearData object corresponding to the data contained in the CarSensorEvent.
-     * @hide
      */
+    @Hide
     public GearData getGearData(GearData dataParam) {
         GearData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_GEAR);
@@ -319,12 +320,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class ParkingBrakeData {
         public long timestamp;
         public boolean isEngaged;
 
-        /** @hide */
+        @Hide
         private ParkingBrakeData() {}
     }
 
@@ -335,8 +336,8 @@ public class CarSensorEvent implements Parcelable {
      * @param dataParam an optional output parameter which, if non-null, will be used by this method
      *     instead of a newly created object.
      * @return a ParkingBreakData object corresponding to the data contained in the CarSensorEvent.
-     * @hide
      */
+    @Hide
     public ParkingBrakeData getParkingBrakeData(ParkingBrakeData dataParam) {
         ParkingBrakeData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_PARKING_BRAKE);
@@ -348,13 +349,13 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class FuelLevelData {
         public long timestamp;
         /** Fuel level in milliliters.  Negative values indicate this property is unsupported. */
         public float level;
 
-        /** @hide */
+        @Hide
         private FuelLevelData() {};
     }
 
@@ -365,8 +366,8 @@ public class CarSensorEvent implements Parcelable {
      * @param dataParam an optional output parameter which, if non-null, will be used by this method
      *     instead of a newly created object.
      * @return a FuelLevel object corresponding to the data contained in the CarSensorEvent.
-     * @hide
      */
+    @Hide
     public FuelLevelData getFuelLevelData(FuelLevelData dataParam) {
         FuelLevelData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_FUEL_LEVEL);
@@ -386,12 +387,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class OdometerData {
         public long timestamp;
         public float kms;
 
-        /** @hide */
+        @Hide
         private OdometerData() {};
     }
 
@@ -402,8 +403,8 @@ public class CarSensorEvent implements Parcelable {
      * @param dataParam an optional output parameter which, if non-null, will be used by this method
      *     instead of a newly created object.
      * @return an OdometerData object corresponding to the data contained in the CarSensorEvent.
-     * @hide
      */
+    @Hide
     public OdometerData getOdometerData(OdometerData dataParam) {
         OdometerData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_ODOMETER);
@@ -415,12 +416,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class RpmData {
         public long timestamp;
         public float rpm;
 
-        /** @hide */
+        @Hide
         private RpmData() {};
     }
 
@@ -431,8 +432,8 @@ public class CarSensorEvent implements Parcelable {
      * @param dataParam an optional output parameter which, if non-null, will be used by this method
      *     instead of a newly created object.
      * @return a RpmData object corresponding to the data contained in the CarSensorEvent.
-     * @hide
      */
+    @Hide
     public RpmData getRpmData(RpmData dataParam) {
         RpmData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_RPM);
@@ -444,12 +445,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class CarSpeedData {
         public long timestamp;
         public float carSpeed;
 
-        /** @hide */
+        @Hide
         private CarSpeedData() {};
     }
 
@@ -460,8 +461,8 @@ public class CarSensorEvent implements Parcelable {
      * @param dataParam an optional output parameter which, if non-null, will be used by this method
      *     instead of a newly created object.
      * @return a CarSpeedData object corresponding to the data contained in the CarSensorEvent.
-     * @hide
      */
+    @Hide
     public CarSpeedData getCarSpeedData(CarSpeedData dataParam) {
         CarSpeedData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_CAR_SPEED);
@@ -473,7 +474,7 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class CarWheelTickDistanceData {
         public long timestamp;
         public long sensorResetCount;
@@ -482,7 +483,7 @@ public class CarSensorEvent implements Parcelable {
         public long rearRightWheelDistanceMm;
         public long rearLeftWheelDistanceMm;
 
-        /** @hide */
+        @Hide
         private CarWheelTickDistanceData() {};
     }
 
@@ -493,8 +494,8 @@ public class CarSensorEvent implements Parcelable {
      * @param dataParam an optional output parameter which, if non-null, will be used by this method
      *     instead of a newly created object.
      * @return CarWheelTickDistanceData object corresponding to data contained in the CarSensorEvent
-     * @hide
      */
+    @Hide
     public CarWheelTickDistanceData getCarWheelTickDistanceData(
             CarWheelTickDistanceData dataParam) {
         CarWheelTickDistanceData data = dataParam;
@@ -511,12 +512,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class CarAbsActiveData {
         public long timestamp;
         public boolean absIsActive;
 
-        /** @hide */
+        @Hide
         private CarAbsActiveData() {};
     }
 
@@ -527,8 +528,8 @@ public class CarSensorEvent implements Parcelable {
      * @param dataParam an optional output parameter which, if non-null, will be used by this method
      *     instead of a newly created object.
      * @return a CarAbsActiveData object corresponding to data contained in the CarSensorEvent.
-     * @hide
      */
+    @Hide
     public CarAbsActiveData getCarAbsActiveData(CarAbsActiveData dataParam) {
         CarAbsActiveData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_ABS_ACTIVE);
@@ -540,12 +541,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class CarTractionControlActiveData {
         public long timestamp;
         public boolean tractionControlIsActive;
 
-        /** @hide */
+        @Hide
         private CarTractionControlActiveData() {};
     }
 
@@ -557,8 +558,8 @@ public class CarSensorEvent implements Parcelable {
      *     instead of a newly created object.
      * @return a CarTractionControlActiveData object corresponding to data contained in the
      *     CarSensorEvent.
-     * @hide
      */
+    @Hide
     public CarTractionControlActiveData getCarTractionControlActiveData(
             CarTractionControlActiveData dataParam) {
         CarTractionControlActiveData data = dataParam;
@@ -571,12 +572,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class CarFuelDoorOpenData {
         public long timestamp;
         public boolean fuelDoorIsOpen;
 
-        /** @hide */
+        @Hide
         private CarFuelDoorOpenData() {};
     }
 
@@ -588,8 +589,8 @@ public class CarSensorEvent implements Parcelable {
      *     instead of a newly created object.
      * @return a CarFuelDoorOpenData object corresponding to data contained in the
      *     CarSensorEvent.
-     * @hide
      */
+    @Hide
     public CarFuelDoorOpenData getCarFuelDoorOpenData(CarFuelDoorOpenData dataParam) {
         CarFuelDoorOpenData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_FUEL_DOOR_OPEN);
@@ -601,13 +602,13 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class CarEvBatteryLevelData {
         public long timestamp;
         /** Battery Level in Watt-hours */
         public float evBatteryLevel;
 
-        /** @hide */
+        @Hide
         private CarEvBatteryLevelData() {};
     }
 
@@ -619,8 +620,8 @@ public class CarSensorEvent implements Parcelable {
      *     instead of a newly created object.
      * @return a CarEvBatteryLevelData object corresponding to data contained in the
      *     CarSensorEvent.
-     * @hide
      */
+    @Hide
     public CarEvBatteryLevelData getCarEvBatteryLevelData(CarEvBatteryLevelData dataParam) {
         CarEvBatteryLevelData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_EV_BATTERY_LEVEL);
@@ -640,12 +641,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class CarEvChargePortOpenData {
         public long timestamp;
         public boolean evChargePortIsOpen;
 
-        /** @hide */
+        @Hide
         private CarEvChargePortOpenData() {};
     }
 
@@ -657,8 +658,8 @@ public class CarSensorEvent implements Parcelable {
      *     instead of a newly created object.
      * @return a CarEvChargePortOpenData object corresponding to data contained in the
      *     CarSensorEvent.
-     * @hide
      */
+    @Hide
     public CarEvChargePortOpenData getCarEvChargePortOpenData(CarEvChargePortOpenData dataParam) {
         CarEvChargePortOpenData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_EV_CHARGE_PORT_OPEN);
@@ -670,12 +671,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class CarEvChargePortConnectedData {
         public long timestamp;
         public boolean evChargePortIsConnected;
 
-        /** @hide */
+        @Hide
         private CarEvChargePortConnectedData() {};
     }
 
@@ -687,8 +688,8 @@ public class CarSensorEvent implements Parcelable {
      *     instead of a newly created object.
      * @return a CarEvChargePortConnectedData object corresponding to data contained in the
      *     CarSensorEvent.
-     * @hide
      */
+    @Hide
     public CarEvChargePortConnectedData getCarEvChargePortConnectedData(
             CarEvChargePortConnectedData dataParam) {
         CarEvChargePortConnectedData data = dataParam;
@@ -701,14 +702,14 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class CarEvBatteryChargeRateData {
         public long timestamp;
         /** EV battery charging rate in mW.
          * Positive values indicates battery being charged.  Negative values indicate discharge */
         public float evChargeRate;
 
-        /** @hide */
+        @Hide
         private CarEvBatteryChargeRateData() {};
     }
 
@@ -720,8 +721,8 @@ public class CarSensorEvent implements Parcelable {
      *     instead of a newly created object.
      * @return a CarEvBatteryChargeRateData object corresponding to data contained in the
      *     CarSensorEvent.
-     * @hide
      */
+    @Hide
     public CarEvBatteryChargeRateData getCarEvBatteryChargeRateData(
             CarEvBatteryChargeRateData dataParam) {
         CarEvBatteryChargeRateData data = dataParam;
@@ -734,12 +735,12 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
+    @Hide
     public static class CarEngineOilLevelData {
         public long timestamp;
         public int engineOilLevel;
 
-        /** @hide */
+        @Hide
         private CarEngineOilLevelData() {};
     }
 
@@ -750,8 +751,8 @@ public class CarSensorEvent implements Parcelable {
      * @param dataParam an optional output parameter, which, if non-null, will be used by this
      *      method instead of a newly created object.
      * @return a CarEngineOilLEvelData object corresponding to data contained in the CarSensorEvent.
-     * @hide
      */
+    @Hide
     public CarEngineOilLevelData getCarEngineOilLevelData(CarEngineOilLevelData dataParam) {
         CarEngineOilLevelData data = dataParam;
         checkType(CarSensorManager.SENSOR_TYPE_ENGINE_OIL_LEVEL);
@@ -763,7 +764,6 @@ public class CarSensorEvent implements Parcelable {
         return data;
     }
 
-    /** @hide */
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();

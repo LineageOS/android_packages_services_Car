@@ -455,7 +455,7 @@ public class CarServiceUtilsTest extends AbstractExtendedMockitoTestCase {
     public void testGetHandlerThread() throws Exception {
         var testName = "myName";
         try {
-            Thread thread = CarServiceUtils.getHandlerThread(testName);
+            Thread thread = CarServiceUtils.acquireHandlerThread(testName);
 
             assertThat(thread.isAlive()).isTrue();
         } finally {
@@ -468,9 +468,9 @@ public class CarServiceUtilsTest extends AbstractExtendedMockitoTestCase {
         var testName1 = "myName";
         var testName2 = "myName2";
         try {
-            Thread thread1 = CarServiceUtils.getHandlerThread(testName1);
-            Thread thread2 = CarServiceUtils.getHandlerThread(testName1);
-            Thread thread3 = CarServiceUtils.getHandlerThread(testName2);
+            Thread thread1 = CarServiceUtils.acquireHandlerThread(testName1);
+            Thread thread2 = CarServiceUtils.acquireHandlerThread(testName1);
+            Thread thread3 = CarServiceUtils.acquireHandlerThread(testName2);
 
             assertThat(thread1).isEqualTo(thread2);
             assertThat(thread1).isNotEqualTo(thread3);
@@ -483,16 +483,16 @@ public class CarServiceUtilsTest extends AbstractExtendedMockitoTestCase {
     public void testGetHandlerThread_threadDead() throws Exception {
         var testName = "myName";
         try {
-            HandlerThread thread = CarServiceUtils.getHandlerThread(testName);
+            HandlerThread thread = CarServiceUtils.acquireHandlerThread(testName);
 
             // The client should use releaseHandlerThread but client may still stop the thread
             // explicitly. This will cause a resource leak, but we should still guarantee a new
-            // getHandlerThread returns a valid thread.
+            // acquireHandlerThread returns a valid thread.
             thread.quitSafely();
             thread.join();
 
             // The stored thread is dead, must create a new thread.
-            Thread thread2 = CarServiceUtils.getHandlerThread(testName);
+            Thread thread2 = CarServiceUtils.acquireHandlerThread(testName);
 
             assertThat(thread2.isAlive()).isTrue();
         } finally {
@@ -504,8 +504,8 @@ public class CarServiceUtilsTest extends AbstractExtendedMockitoTestCase {
     public void testReleaseHandleThread_refCount() throws Exception {
         var testName = "myName";
         try {
-            Thread thread1 = CarServiceUtils.getHandlerThread(testName);
-            CarServiceUtils.getHandlerThread(testName);
+            Thread thread1 = CarServiceUtils.acquireHandlerThread(testName);
+            CarServiceUtils.acquireHandlerThread(testName);
 
             // Now ref count should be 1.
             CarServiceUtils.releaseHandlerThread(testName);
@@ -520,7 +520,7 @@ public class CarServiceUtilsTest extends AbstractExtendedMockitoTestCase {
             CarServiceUtils.releaseHandlerThread(testName);
 
             // This must create a new thread.
-            Thread thread2 = CarServiceUtils.getHandlerThread(testName);
+            Thread thread2 = CarServiceUtils.acquireHandlerThread(testName);
 
             assertThat(thread2.isAlive()).isTrue();
         } finally {

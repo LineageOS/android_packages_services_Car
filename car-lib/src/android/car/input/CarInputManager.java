@@ -19,6 +19,7 @@ package android.car.input;
 import static android.car.CarOccupantZoneManager.DisplayTypeEnum;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -63,8 +64,6 @@ public final class CarInputManager extends CarManagerBase {
      * Display types are defined in {@link android.car.CarOccupantZoneManager}. This manager only
      * accepts the driver display types ({@link CarOccupantZoneManager#DISPLAY_TYPE_MAIN} and
      * {@link CarOccupantZoneManager#DISPLAY_TYPE_INSTRUMENT_CLUSTER}).
-     *
-     * @hide
      */
     @SystemApi
     public interface CarInputCaptureCallback {
@@ -109,8 +108,6 @@ public final class CarInputManager extends CarManagerBase {
 
     /**
      * Client will wait for grant if the request is failing due to higher priority client.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CAPTURE_REQ_FLAGS_ALLOW_DELAYED_GRANT = 0x1;
@@ -118,13 +115,11 @@ public final class CarInputManager extends CarManagerBase {
     /**
      * Client wants to capture the keys for the whole display. This is only allowed to system
      * process.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CAPTURE_REQ_FLAGS_TAKE_ALL_EVENTS_FOR_DISPLAY = 0x2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"CAPTURE_REQ_FLAGS_"}, value = {
             CAPTURE_REQ_FLAGS_ALLOW_DELAYED_GRANT,
             CAPTURE_REQ_FLAGS_TAKE_ALL_EVENTS_FOR_DISPLAY,
@@ -135,8 +130,6 @@ public final class CarInputManager extends CarManagerBase {
     /**
      * This is special type to cover all INPUT_TYPE_*. This is used for clients using
      * {@link #CAPTURE_REQ_FLAGS_TAKE_ALL_EVENTS_FOR_DISPLAY} flag.
-     *
-     * @hide
      */
     @SystemApi
     public static final int INPUT_TYPE_ALL_INPUTS = 1;
@@ -153,9 +146,8 @@ public final class CarInputManager extends CarManagerBase {
 
     /**
      * This is for {@code KeyEvent#KEYCODE_VOICE_ASSIST} key.
-     *
-     * @hide
      */
+    @Hide
     public static final int INPUT_TYPE_VOICE_ASSIST = 12;
 
     /**
@@ -193,7 +185,7 @@ public final class CarInputManager extends CarManagerBase {
      */
     public static final int INPUT_TYPE_NONE = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "INPUT_TYPE_", value = {
             INPUT_TYPE_ALL_INPUTS,
@@ -212,8 +204,6 @@ public final class CarInputManager extends CarManagerBase {
 
     /**
      * The client's request has succeeded and capture will start.
-     *
-     * @hide
      */
     @SystemApi
     public static final int INPUT_CAPTURE_RESPONSE_SUCCEEDED = 0;
@@ -221,8 +211,6 @@ public final class CarInputManager extends CarManagerBase {
     /**
      * The client's request has failed due to higher priority client already capturing. If priority
      * for the clients are the same, last client making request will be allowed to capture.
-     *
-     * @hide
      */
     @SystemApi
     public static final int INPUT_CAPTURE_RESPONSE_FAILED = 1;
@@ -232,13 +220,11 @@ public final class CarInputManager extends CarManagerBase {
      * {@code requestFlags} and capturing is blocked due to existing higher priority client.
      * When the higher priority client stops capturing, this client can capture events after
      * getting @link CarInputCaptureCallback#onCaptureStateChanged(int, int[])} call.
-     *
-     * @hide
      */
     @SystemApi
     public static final int INPUT_CAPTURE_RESPONSE_DELAYED = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "INPUT_CAPTURE_RESPONSE_", value = {
             INPUT_CAPTURE_RESPONSE_SUCCEEDED,
@@ -256,9 +242,7 @@ public final class CarInputManager extends CarManagerBase {
     @GuardedBy("mLock")
     private final SparseArray<CallbackHolder> mCarInputCaptureCallbacks = new SparseArray<>(1);
 
-    /**
-     * @hide
-     */
+    @Hide
     public CarInputManager(Car car, IBinder service) {
         super(car);
         mService = ICarInput.Stub.asInterface(service);
@@ -304,8 +288,6 @@ public final class CarInputManager extends CarManagerBase {
      * @param requestFlags the capture request flag
      * @param callback the callback to receive the input events
      * @return the input capture response indicating if registration succeed, failed or delayed
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {PERMISSION_FRAMEWORK_MONITOR_INPUT,
@@ -335,8 +317,6 @@ public final class CarInputManager extends CarManagerBase {
      * @param callback the callback to receive the input events
      * @return the input capture response indicating if registration succeed, failed or delayed
      * @see CarInputManager#requestInputEventCapture(int, int[], int, CarInputCaptureCallback)
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {PERMISSION_FRAMEWORK_MONITOR_INPUT,
@@ -364,8 +344,6 @@ public final class CarInputManager extends CarManagerBase {
 
     /**
      * Stops capturing of given display.
-     *
-     * @hide
      */
     @SystemApi
     public void releaseInputEventCapture(@DisplayTypeEnum int targetDisplayType) {
@@ -393,8 +371,6 @@ public final class CarInputManager extends CarManagerBase {
      * @param event the key event to inject
      * @param targetDisplayType the display type associated with the key event
      * @throws RemoteException in case of failure when invoking car input service
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.INJECT_EVENTS)
@@ -406,7 +382,7 @@ public final class CarInputManager extends CarManagerBase {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void onCarDisconnected() {
         synchronized (mLock) {

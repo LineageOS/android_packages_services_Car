@@ -43,8 +43,8 @@ using ::aidl::android::hardware::automotive::vehicle::VehicleApPowerStateReport;
 using ::android::base::Error;
 using ::android::base::Result;
 using ::android::base::StartsWith;
+using ::android::base::StrCat;
 using ::android::base::StringAppendF;
-using ::android::base::StringPrintf;
 using ::android::base::WriteStringToFd;
 using ::tinyxml2::XML_SUCCESS;
 using ::tinyxml2::XMLDocument;
@@ -212,8 +212,8 @@ Result<void> readComponents(const XMLElement* pPolicy, CarPowerPolicyPtr policy,
         } else if (!strcmp(powerState, kPowerStateOff)) {
             disabledComponents->push_back(componentId);
         } else {
-            return Error() << StringPrintf("XML configuration has invalid value(%s) in |%s| tag",
-                                           safePtrPrint(powerState), kTagComponent);
+            return Error() << "XML configuration has invalid value(" << safePtrPrint(powerState)
+                           << ") in |" << kTagComponent << "| tag";
         }
         return {};
     };
@@ -221,8 +221,8 @@ Result<void> readComponents(const XMLElement* pPolicy, CarPowerPolicyPtr policy,
          pComponent != nullptr; pComponent = pComponent->NextSiblingElement(kTagComponent)) {
         const char* id;
         if (pComponent->QueryStringAttribute(kAttrId, &id) != XML_SUCCESS) {
-            return Error() << StringPrintf("Failed to read |%s| attribute in |%s| tag", kAttrId,
-                                           kTagComponent);
+            return Error() << "Failed to read |" << kAttrId << "| attribute in |" << kTagComponent
+                           << "| tag";
         }
         PowerComponent componentId = toPowerComponent(id, kPowerComponentPrefix);
         int customComponentId = INVALID_CUSTOM_POWER_COMPONENT;
@@ -232,17 +232,16 @@ Result<void> readComponents(const XMLElement* pPolicy, CarPowerPolicyPtr policy,
 
         if (componentId == INVALID_POWER_COMPONENT &&
             customComponentId == INVALID_CUSTOM_POWER_COMPONENT) {
-            return Error() << StringPrintf("XML configuration has invalid value(%s) in |%s| "
-                                           "attribute of |%s| tag",
-                                           safePtrPrint(id), kAttrId, kTagComponent);
+            return Error() << "XML configuration has invalid value(" << safePtrPrint(id)
+                           << ") in |" << kAttrId << "| attribute of |" << kTagComponent << "| tag";
         }
 
         if ((componentId != INVALID_POWER_COMPONENT && visited->count(componentId) > 0) ||
             (customComponentId != INVALID_CUSTOM_POWER_COMPONENT &&
              visitedCustomComponents->count(customComponentId) > 0)) {
-            return Error() << StringPrintf("XML configuration has duplicated component(%s) in |%s| "
-                                           "attribute of |%s| tag",
-                                           toString(componentId).c_str(), kAttrId, kTagComponent);
+            return Error() << "XML configuration has duplicated component("
+                           << toString(componentId) << ") in |" << kAttrId << "| attribute of |"
+                           << kTagComponent << "| tag";
         }
 
         if (componentId != INVALID_POWER_COMPONENT) {
@@ -277,8 +276,8 @@ Result<void> readOtherComponents(const XMLElement* pPolicy, CarPowerPolicyPtr po
     const XMLElement* pElement = pPolicy->FirstChildElement(kTagOtherComponents);
     if (pElement != nullptr) {
         if (pElement->QueryStringAttribute(kAttrBehavior, &otherComponentBehavior) != XML_SUCCESS) {
-            return Error() << StringPrintf("Failed to read |%s| attribute in |%s| tag",
-                                           kAttrBehavior, kTagOtherComponents);
+            return Error() << "Failed to read |" << kAttrBehavior << "| attribute in |"
+                           << kTagOtherComponents << "| tag";
         }
     }
 
@@ -316,10 +315,9 @@ Result<void> readOtherComponents(const XMLElement* pPolicy, CarPowerPolicyPtr po
     } else if (!strcmp(otherComponentBehavior, kPowerStateUntouched)) {
         // Do nothing
     } else {
-        return Error() << StringPrintf("XML configuration has invalid value(%s) in |%s| attribute "
-                                       "of |%s| tag",
-                                       safePtrPrint(otherComponentBehavior), kAttrBehavior,
-                                       kTagOtherComponents);
+        return Error() << "XML configuration has invalid value("
+                       << safePtrPrint(otherComponentBehavior) << ") in |" << kAttrBehavior
+                       << "| attribute of |" << kTagOtherComponents << "| tag";
     }
     return {};
 }
@@ -339,8 +337,8 @@ Result<std::vector<CarPowerPolicyPtr>> readPolicies(
 
         const char* policyId;
         if (pPolicy->QueryStringAttribute(kAttrId, &policyId) != XML_SUCCESS) {
-            return Error() << StringPrintf("Failed to read |%s| attribute in |%s| tag", kAttrId,
-                                           kTagPolicy);
+            return Error() << "Failed to read |" << kAttrId << "| attribute in |" << kTagPolicy
+                           << "| tag";
         }
         if (includeOtherComponents && isSystemPowerPolicy(policyId)) {
             return Error() << "Policy ID should not start with \"system_power_policy_\"";
@@ -374,20 +372,20 @@ Result<PolicyGroup> readPolicyGroup(
          pDefaultPolicy = pDefaultPolicy->NextSiblingElement(kTagDefaultPolicy)) {
         const char* state;
         if (pDefaultPolicy->QueryStringAttribute(kAttrState, &state) != XML_SUCCESS) {
-            return Error() << StringPrintf("Failed to read |%s| attribute in |%s| tag", kAttrState,
-                                           kTagDefaultPolicy);
+            return Error() << "Failed to read |" << kAttrState << "| attribute in |"
+                           << kTagDefaultPolicy << "| tag";
         }
         int32_t powerState = toVehiclePowerState(state);
         if (!isValidPowerState(powerState)) {
-            return Error() << StringPrintf("Target state(%s) is not valid", state);
+            return Error() << "Target state(" << state << ") is not valid";
         }
         const char* policyId;
         if (pDefaultPolicy->QueryStringAttribute(kAttrId, &policyId) != XML_SUCCESS) {
-            return Error() << StringPrintf("Failed to read |%s| attribute in |%s| tag", kAttrId,
-                                           kTagDefaultPolicy);
+            return Error() << "Failed to read |" << kAttrId << "| attribute in |"
+                           << kTagDefaultPolicy << "| tag";
         }
         if (registeredPowerPolicies.count(policyId) == 0) {
-            return Error() << StringPrintf("Policy(id: %s) is not registered", policyId);
+            return Error() << "Policy(id: " << policyId << ") is not registered";
         }
         policyGroup.emplace(powerState, policyId);
     }
@@ -395,17 +393,16 @@ Result<PolicyGroup> readPolicyGroup(
          pNoPolicy != nullptr; pNoPolicy = pNoPolicy->NextSiblingElement(kTagNoDefaultPolicy)) {
         const char* state;
         if (pNoPolicy->QueryStringAttribute(kAttrState, &state) != XML_SUCCESS) {
-            return Error() << StringPrintf("Failed to read |%s| attribute in |%s| tag", kAttrState,
-                                           kTagNoDefaultPolicy);
+            return Error() << "Failed to read |" << kAttrState << "| attribute in |"
+                           << kTagNoDefaultPolicy << "| tag";
         }
         int32_t powerState = toVehiclePowerState(state);
         if (!isValidPowerState(powerState)) {
-            return Error() << StringPrintf("Target state(%s) is not valid", state);
+            return Error() << "Target state(" << state << ") is not valid";
         }
         if (policyGroup.count(powerState) > 0) {
-            return Error()
-                    << StringPrintf("Target state(%s) is specified both in |%s| and |%s| tags",
-                                    state, kTagDefaultPolicy, kTagNoDefaultPolicy);
+            return Error() << "Target state(" << state << ") is specified both in |"
+                           << kTagDefaultPolicy << "| and |" << kTagNoDefaultPolicy << "| tags";
         }
     }
     return policyGroup;
@@ -438,8 +435,8 @@ Result<PolicyGroups> readPolicyGroups(
          pPolicyGroup = pPolicyGroup->NextSiblingElement(kTagPolicyGroup)) {
         const char* policyGroupId;
         if (pPolicyGroup->QueryStringAttribute(kAttrId, &policyGroupId) != XML_SUCCESS) {
-            return Error() << StringPrintf("Failed to read |%s| attribute in |%s| tag", kAttrId,
-                                           kTagPolicyGroup);
+            return Error() << "Failed to read |" << kAttrId << "| attribute in |" << kTagPolicyGroup
+                           << "| tag";
         }
         const auto& policyGroup = readPolicyGroup(pPolicyGroup, registeredPowerPolicies);
         if (!policyGroup.ok()) {
@@ -457,9 +454,8 @@ bool isConfigurableComponent(PowerComponent component) {
 Result<void> checkConfigurableComponents(const std::vector<PowerComponent>& components) {
     for (auto component : components) {
         if (!isConfigurableComponent(component)) {
-            return Error()
-                    << StringPrintf("Component(%s) is not configurable in system power policy.",
-                                    toString(component).c_str());
+            return Error() << "Component(" << toString(component)
+                           << ") is not configurable in system power policy.";
         }
     }
     return {};
@@ -474,8 +470,7 @@ Result<std::vector<CarPowerPolicyPtr>> readSystemPolicyOverrides(
     }
     for (auto policy : *systemPolicyOverrides) {
         if (policy->policyId != kSystemPolicyIdNoUserInteraction) {
-            return Error() << StringPrintf("System power policy(%s) is not supported.",
-                                           policy->policyId.c_str());
+            return Error() << "System power policy(" << policy->policyId << ") is not supported.";
         }
         auto ret = checkConfigurableComponents(policy->enabledComponents);
         if (!ret.ok()) {
@@ -508,10 +503,9 @@ Result<std::unordered_map<std::string, int>> readCustomComponents(const XMLEleme
 
         if (value < MINIMUM_CUSTOM_COMPONENT_VALUE) {
             // log error
-            logXmlError(StringPrintf("Component value is not in allowed range. componentName =  "
-                                     "%s, value = %d",
-                                     componentName, value));
-            return Error() << StringPrintf("Component value is not in allowed range");
+            logXmlError(StrCat("Component value is not in allowed range. componentName =  ",
+                               safePtrPrint(componentName), ", value = ", std::to_string(value)));
+            return Error() << "Component value is not in allowed range";
         }
         customComponentsMap.insert({componentName, value});
     }
@@ -545,7 +539,7 @@ Result<void> stringsToComponents(const std::vector<std::string>& arr,
             int customComponentId = 0;
             bool result = android::base::ParseInt(component, &customComponentId);
             if (!result || customComponentId < MINIMUM_CUSTOM_COMPONENT_VALUE) {
-                return Error() << StringPrintf("%s is not a valid component", component);
+                return Error() << component << " is not a valid component";
             }
             customComponents->push_back(customComponentId);
         } else {
@@ -584,9 +578,8 @@ std::string toString(const std::vector<PowerComponent>& components) {
 }
 
 std::string toString(const CarPowerPolicy& policy) {
-    return StringPrintf("%s(enabledComponents: %s, disabledComponents: %s)",
-                        policy.policyId.c_str(), toString(policy.enabledComponents).c_str(),
-                        toString(policy.disabledComponents).c_str());
+    return StrCat(policy.policyId, "(enabledComponents: ", toString(policy.enabledComponents),
+                  ", disabledComponents: ", toString(policy.disabledComponents), ")");
 }
 
 bool isSystemPowerPolicy(const std::string& policyId) {
@@ -613,7 +606,7 @@ Result<CarPowerPolicyMeta> PolicyManager::getPowerPolicy(const std::string& poli
                 .isPreemptive = true,
         };
     }
-    return Error() << StringPrintf("Power policy(id: %s) is not found", policyId.c_str());
+    return Error() << "Power policy(id: " << policyId << ") is not found";
 }
 
 Result<std::string> PolicyManager::getDefaultPowerPolicyIdForState(
@@ -624,9 +617,8 @@ Result<std::string> PolicyManager::getDefaultPowerPolicyIdForState(
         case VehicleApPowerStateReport::ON:
             return kSystemPolicyIdAllOn;
         default:
-            return Error()
-                    << StringPrintf("Default power policy is not defined for power state(%s)",
-                                    toString((state)).c_str());
+            return Error() << "Default power policy is not defined for power state("
+                           << toString(state) << ")";
     }
 }
 
@@ -635,13 +627,13 @@ Result<CarPowerPolicyPtr> PolicyManager::getDefaultPowerPolicyForState(
     auto groupIdToUse = groupId.empty() ? mDefaultPolicyGroup : groupId;
 
     if (mPolicyGroups.count(groupIdToUse) == 0) {
-        return Error() << StringPrintf("Power policy group %s is not found", groupIdToUse.c_str());
+        return Error() << "Power policy group " << groupIdToUse << " is not found";
     }
 
     PolicyGroup policyGroup = mPolicyGroups.at(groupIdToUse);
     int32_t key = static_cast<int32_t>(state);
     if (policyGroup.count(key) == 0) {
-        return Error() << StringPrintf("Policy for %s is not found", toString(state).c_str());
+        return Error() << "Policy for " << toString(state) << " is not found";
     }
     return mRegisteredPowerPolicies.at(policyGroup.at(key));
 }
@@ -658,7 +650,7 @@ Result<void> PolicyManager::definePowerPolicy(const std::string& policyId,
                                               const std::vector<std::string>& enabledComponents,
                                               const std::vector<std::string>& disabledComponents) {
     if (mRegisteredPowerPolicies.count(policyId) > 0) {
-        return Error() << StringPrintf("%s is already registered", policyId.c_str());
+        return Error() << policyId << " is already registered";
     }
     auto policy = std::make_shared<CarPowerPolicy>();
     policy->policyId = policyId;
@@ -679,11 +671,10 @@ Result<void> PolicyManager::definePowerPolicy(const std::string& policyId,
 Result<void> PolicyManager::definePowerPolicyGroup(
         const std::string& policyGroupId, const std::vector<std::string>& powerPolicyPerState) {
     if (isPowerPolicyGroupAvailable(policyGroupId)) {
-        return Error() << StringPrintf("%s is already registered", policyGroupId.c_str());
+        return Error() << policyGroupId << " is already registered";
     }
     if (powerPolicyPerState.size() != 2) {
-        return Error() << StringPrintf(
-                       "Power policies for both WaitForVHAL and On should be given");
+        return Error() << "Power policies for both WaitForVHAL and On should be given";
     }
     PolicyGroup policyGroup;
     int32_t i = 0;
@@ -691,12 +682,42 @@ Result<void> PolicyManager::definePowerPolicyGroup(
         if (const auto& policy = getPowerPolicy(powerPolicyPerState[i]); policy.ok()) {
             policyGroup[powerState] = powerPolicyPerState[i];
         } else if (!powerPolicyPerState[i].empty()) {
-            return Error() << StringPrintf(
-                           "Power policy group with unregistered policy cannot be registered");
+            return Error() << "Power policy group with unregistered policy cannot be registered";
         }
         i++;
     }
     mPolicyGroups.emplace(policyGroupId, policyGroup);
+    return {};
+}
+
+bool PolicyManager::isPolicyReferencedByAnyGroup(const std::string& policyId) const {
+    for (const auto& groupIt : mPolicyGroups) {
+        for (const auto& stateIt : groupIt.second) {
+            if (stateIt.second == policyId) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+Result<void> PolicyManager::removePowerPolicy(const std::string& policyId) {
+    if (isSystemPowerPolicy(policyId)) {
+        return Error() << "System power policy cannot be removed";
+    }
+    if (isPolicyReferencedByAnyGroup(policyId)) {
+        return Error() << "Power policy " << policyId
+                       << " is referenced by a group and cannot be removed";
+    }
+    mRegisteredPowerPolicies.erase(policyId);
+    return {};
+}
+
+Result<void> PolicyManager::removePowerPolicyGroup(const std::string& policyGroupId) {
+    if (policyGroupId == mDefaultPolicyGroup) {
+        return Error() << "Default power policy group cannot be removed";
+    }
+    mPolicyGroups.erase(policyGroupId);
     return {};
 }
 
@@ -705,29 +726,28 @@ Result<void> PolicyManager::dump(int fd, const Vector<String16>& /*args*/) {
     const char* doubleIndent = "    ";
     const char* tripleIndent = "      ";
 
-    WriteStringToFd(StringPrintf("%sRegistered power policies:%s\n", indent,
-                                 mRegisteredPowerPolicies.size() ? "" : " none"),
+    WriteStringToFd(StrCat(indent, "Registered power policies:",
+                           mRegisteredPowerPolicies.empty() ? " none" : "", "\n"),
                     fd);
     for (auto& it : mRegisteredPowerPolicies) {
-        WriteStringToFd(StringPrintf("%s- %s\n", doubleIndent, toString(*it.second).c_str()), fd);
+        WriteStringToFd(StrCat(doubleIndent, "- ", toString(*it.second), "\n"), fd);
     }
-    WriteStringToFd(StringPrintf("%sPower policy groups:%s\n", indent,
-                                 mPolicyGroups.size() ? "" : " none"),
+    WriteStringToFd(StrCat(indent, "Power policy groups:", mPolicyGroups.empty() ? " none" : "",
+                           "\n"),
                     fd);
     for (auto& itGroup : mPolicyGroups) {
-        WriteStringToFd(StringPrintf("%s%s\n", doubleIndent, itGroup.first.c_str()), fd);
+        WriteStringToFd(StrCat(doubleIndent, itGroup.first, "\n"), fd);
         for (auto& itMapping : itGroup.second) {
             VehicleApPowerStateReport state =
                     static_cast<VehicleApPowerStateReport>(itMapping.first);
-            WriteStringToFd(StringPrintf("%s- %s --> %s\n", tripleIndent, toString(state).c_str(),
-                                         itMapping.second.c_str()),
+            WriteStringToFd(StrCat(tripleIndent, "- ", toString(state), " --> ", itMapping.second,
+                                   "\n"),
                             fd);
         }
     }
-    WriteStringToFd(StringPrintf("%sNo user interaction power policy: %s\n", indent,
-                                 toString(*mPreemptivePowerPolicies.at(
-                                                  kSystemPolicyIdNoUserInteraction))
-                                         .c_str()),
+    WriteStringToFd(StrCat(indent, "No user interaction power policy: ",
+                           toString(*mPreemptivePowerPolicies.at(kSystemPolicyIdNoUserInteraction)),
+                           "\n"),
                     fd);
     return {};
 }
@@ -764,7 +784,7 @@ void PolicyManager::readPowerPolicyConfiguration() {
     XMLDocument xmlDoc;
     xmlDoc.LoadFile(kVendorPolicyFile);
     if (xmlDoc.ErrorID() != XML_SUCCESS) {
-        logXmlError(StringPrintf("Failed to read and/or parse %s", kVendorPolicyFile));
+        logXmlError(StrCat("Failed to read and/or parse ", kVendorPolicyFile));
         return;
     }
     readPowerPolicyFromXml(xmlDoc);
@@ -773,14 +793,14 @@ void PolicyManager::readPowerPolicyConfiguration() {
 void PolicyManager::readPowerPolicyFromXml(const XMLDocument& xmlDoc) {
     const XMLElement* pRootElement = xmlDoc.RootElement();
     if (!pRootElement || strcmp(pRootElement->Name(), kTagRoot)) {
-        logXmlError(StringPrintf("XML file is not in the required format"));
+        logXmlError("XML file is not in the required format");
         return;
     }
 
     const auto& customComponents = readCustomComponents(pRootElement);
     if (!customComponents.ok()) {
-        logXmlError(StringPrintf("Reading custom components failed: %s",
-                                 customComponents.error().message().c_str()));
+        logXmlError(StrCat("Reading custom components failed: ",
+                           customComponents.error().message()));
         return;
     }
 
@@ -789,8 +809,7 @@ void PolicyManager::readPowerPolicyFromXml(const XMLDocument& xmlDoc) {
             readPolicies(pRootElement, kTagPolicies, true, mCustomComponents);
 
     if (!registeredPolicies.ok()) {
-        logXmlError(StringPrintf("Reading policies failed: %s",
-                                 registeredPolicies.error().message().c_str()));
+        logXmlError(StrCat("Reading policies failed: ", registeredPolicies.error().message()));
         return;
     }
     std::unordered_map<std::string, CarPowerPolicyPtr> registeredPoliciesMap;
@@ -800,14 +819,14 @@ void PolicyManager::readPowerPolicyFromXml(const XMLDocument& xmlDoc) {
 
     const auto& policyGroups = readPolicyGroups(pRootElement, registeredPoliciesMap);
     if (!policyGroups.ok()) {
-        logXmlError(StringPrintf("Reading power policy groups for power state failed: %s",
-                                 policyGroups.error().message().c_str()));
+        logXmlError(StrCat("Reading power policy groups for power state failed: ",
+                           policyGroups.error().message()));
         return;
     }
     const auto& systemPolicyOverrides = readSystemPolicyOverrides(pRootElement, mCustomComponents);
     if (!systemPolicyOverrides.ok()) {
-        logXmlError(StringPrintf("Reading system power policy overrides failed: %s",
-                                 systemPolicyOverrides.error().message().c_str()));
+        logXmlError(StrCat("Reading system power policy overrides failed: ",
+                           systemPolicyOverrides.error().message()));
         return;
     }
 
@@ -815,7 +834,6 @@ void PolicyManager::readPowerPolicyFromXml(const XMLDocument& xmlDoc) {
     initRegularPowerPolicy(/*override=*/false);
     mPolicyGroups = policyGroups->groups;
     mDefaultPolicyGroup = policyGroups->defaultGroup;
-    // TODO(b/273315694) check if custom components in policies are defined
     reconstructNoUserInteractionPolicy(*systemPolicyOverrides);
 }
 

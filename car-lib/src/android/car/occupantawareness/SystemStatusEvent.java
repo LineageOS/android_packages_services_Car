@@ -20,6 +20,7 @@ import static com.android.car.internal.ExcludeFromCodeCoverageGeneratedReport.BO
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -33,9 +34,8 @@ import java.lang.annotation.Retention;
  * Current system status.
  *
  * <p>Detection system may be ready, not-supported, in a failure mode or not-yet-ready.
- *
- * @hide
  */
+@Hide
 public final class SystemStatusEvent implements Parcelable {
     /** The system is ready to provide data. */
     public static final int SYSTEM_STATUS_READY = 0;
@@ -57,9 +57,8 @@ public final class SystemStatusEvent implements Parcelable {
 
     /**
      * System state status values.
-     *
-     * @hide
      */
+    @Hide
     @Retention(SOURCE)
     @IntDef({
         SYSTEM_STATUS_READY,
@@ -83,9 +82,8 @@ public final class SystemStatusEvent implements Parcelable {
 
     /**
      * Detection types.
-     *
-     * @hide
      */
+    @Hide
     @Retention(SOURCE)
     @IntDef(
             flag = true,

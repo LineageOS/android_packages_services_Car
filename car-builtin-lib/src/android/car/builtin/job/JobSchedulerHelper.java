@@ -27,8 +27,6 @@ import java.util.List;
 
 /**
  * Helper for JobScheduler related operations.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class JobSchedulerHelper {

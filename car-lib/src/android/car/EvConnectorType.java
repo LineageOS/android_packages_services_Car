@@ -15,6 +15,7 @@
  */
 package android.car;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -63,7 +64,7 @@ public final class EvConnectorType {
      */
     public static final int OTHER = 101;
 
-    /** @hide */
+    @Hide
     @IntDef({
         UNKNOWN,
         J1772,

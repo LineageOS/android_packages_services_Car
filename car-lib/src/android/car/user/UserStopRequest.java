@@ -16,6 +16,7 @@
 
 package android.car.user;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcelable;
@@ -25,8 +26,6 @@ import com.android.car.internal.util.DataClass;
 
 /**
  * User stop request.
- *
- * @hide
  */
 @DataClass(
         genParcelable = true,
@@ -132,7 +131,7 @@ public final class UserStopRequest implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ UserStopRequest(@NonNull android.os.Parcel in) {

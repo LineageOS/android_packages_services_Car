@@ -223,7 +223,8 @@ public final class VirtualDisplayView extends SurfaceView {
         mVirtualDisplay = displayManager.createVirtualDisplay(mName,
                 getWidth(), getHeight(), (int) metrics.xdpi, mSurface, flags);
         int displayId = mVirtualDisplay.getDisplay().getDisplayId();
-        Log.i(TAG, "Created display with id " + displayId);
+        Log.i(TAG, "Created display with id " + displayId + ", uniqueId="
+                + mVirtualDisplay.getDisplay().getUniqueId());
         boolean created = false;
         try {
             created = latch.await(WAIT_TIMEOUT_MS, TimeUnit.SECONDS);

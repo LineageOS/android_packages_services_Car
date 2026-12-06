@@ -21,7 +21,7 @@ import android.annotation.SystemApi;
 import android.annotation.UserIdInt;
 import android.content.Context;
 import android.content.pm.UserInfo;
-import android.os.SystemProperties;
+import android.content.pm.UserProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 
@@ -29,8 +29,6 @@ import java.util.List;
 
 /**
  * Helper for User related operations.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class UserManagerHelper {
@@ -156,26 +154,39 @@ public final class UserManagerHelper {
         return UserHandle.getUserId(uid);
     }
 
-    /** Check {@link UserManager#isVisibleBackgroundUsersSupported()}. */
+    /** Check {@link UserManager#isVisibleBackgroundFullUsersSupported()}. */
     public static boolean isVisibleBackgroundUsersSupported(@NonNull UserManager userManager) {
-        return userManager.isVisibleBackgroundUsersSupported();
+        return userManager.isVisibleBackgroundFullUsersSupported();
     }
 
-    /** Check {@link UserManager#isVisibleBackgroundUsersOnDefaultDisplaySupported()}. */
+    /** Check {@link UserManager#isVisibleBackgroundFullUsersOnDefaultDisplaySupported()}. */
     public static boolean isVisibleBackgroundUsersOnDefaultDisplaySupported(
             @NonNull UserManager userManager) {
-        return userManager.isVisibleBackgroundUsersOnDefaultDisplaySupported();
-    }
-
-    /** Check {@link UserManager#getMaxSupportedUsers()}. */
-    public static int getMaxSupportedUsers(@NonNull Context context) {
-        return Math.max(1, SystemProperties.getInt("fw.max_users",
-                context.getResources().getSystem().getInteger(
-                        com.android.internal.R.integer.config_multiuserMaximumUsers)));
+        return userManager.isVisibleBackgroundFullUsersOnDefaultDisplaySupported();
     }
 
     /** Check {@link UserManager#getMainDisplayIdAssignedToUser()}. */
     public static int getMainDisplayIdAssignedToUser(@NonNull UserManager userManager) {
         return userManager.getMainDisplayIdAssignedToUser();
+    }
+
+    /**
+     * Sets the value of a specific restriction on a specific user.
+     */
+    public static void setUserRestriction(@NonNull UserManager userManager,
+            @NonNull String key, boolean value, @NonNull UserHandle userHandle) {
+        userManager.setUserRestriction(key, value, userHandle);
+    }
+
+    /**
+     * Checks if the user has the accept_shared_tokens UserProperty enabled.
+     */
+    public static boolean hasAcceptSharedTokens(@NonNull UserManager userManager,
+            @NonNull UserHandle user) {
+        if (!android.multiuser.Flags.addUserPropertyAcceptSharedTokens()) {
+            return false;
+        }
+        UserProperties properties = userManager.getUserProperties(user);
+        return properties != null && properties.getAcceptSharedTokens();
     }
 }

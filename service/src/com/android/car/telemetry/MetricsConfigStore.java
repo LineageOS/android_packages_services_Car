@@ -60,7 +60,6 @@ public class MetricsConfigStore {
                         new AtomicFile(file).readFully());
                 mActiveConfigs.put(config.getName(), config);
             } catch (IOException e) {
-                // TODO(b/197336655): record failure
                 file.delete();
             }
         }
@@ -98,7 +97,6 @@ public class MetricsConfigStore {
         try {
             IoUtils.writeProto(mConfigDirectory, metricsConfig.getName(), metricsConfig);
         } catch (IOException e) {
-            // TODO(b/197336655): record failure
             Slogf.w(CarLog.TAG_TELEMETRY, "Failed to write metrics config to disk", e);
             return STATUS_ADD_METRICS_CONFIG_UNKNOWN;
         }

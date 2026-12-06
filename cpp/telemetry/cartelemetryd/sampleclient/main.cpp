@@ -18,7 +18,7 @@
 
 #include <aidl/android/frameworks/automotive/telemetry/BnCarTelemetryCallback.h>
 #include <aidl/android/frameworks/automotive/telemetry/ICarTelemetry.h>
-#include <android-base/stringprintf.h>
+#include <android-base/strings.h>
 #include <android/binder_manager.h>
 #include <utils/SystemClock.h>
 
@@ -38,7 +38,7 @@ namespace {
 using ::aidl::android::frameworks::automotive::telemetry::CallbackConfig;
 using ::aidl::android::frameworks::automotive::telemetry::CarData;
 using ::aidl::android::frameworks::automotive::telemetry::ICarTelemetry;
-using ::android::base::StringPrintf;
+using ::android::base::StrCat;
 
 constexpr int32_t GET_SERVICE_TIMEOUT_S = 5;
 constexpr int32_t GET_SERVICE_SLEEP_INTERVAL_MS = 100;
@@ -121,7 +121,7 @@ int main(int argc, char* argv[]) {
 
     // The name of the service is described in
     // https://source.android.com/devices/architecture/aidl/aidl-hals#instance-names
-    const std::string instance = StringPrintf("%s/default", ICarTelemetry::descriptor);
+    const std::string instance = StrCat(ICarTelemetry::descriptor, "/default");
     std::cout << "Obtaining: " << instance << std::endl;
     std::shared_ptr<ICarTelemetry> service = nullptr;
     const auto startTime = std::chrono::steady_clock::now();

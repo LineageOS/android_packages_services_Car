@@ -14,13 +14,39 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<shape
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <corners android:radius="?oemShapeCornerFull"/>
-    <solid android:color="@color/car_seekbar_thumb_selector" />
-    <size
-        android:width="48dp"
-        android:height="48dp" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Transparent container to define full width including gaps -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <size
+                android:width="@dimen/car_seekbar_thumb_full_width"
+                android:height="@dimen/car_seekbar_thumb_height" />
+        </shape>
+    </item>
+    <!-- Visible handle -->
+    <item
+        android:gravity="center">
+        <selector>
+            <item android:state_pressed="true">
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/car_seekbar_thumb_radius"/>
+                    <solid android:color="@color/car_seekbar_thumb_selector" />
+                    <size
+                        android:width="@dimen/car_seekbar_thumb_pressed_width"
+                        android:height="@dimen/car_seekbar_thumb_pressed_height" />
+                </shape>
+            </item>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="@dimen/car_seekbar_thumb_radius"/>
+                    <solid android:color="@color/car_seekbar_thumb_selector" />
+                    <size
+                        android:width="@dimen/car_seekbar_thumb_width"
+                        android:height="@dimen/car_seekbar_thumb_height" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</layer-list>
 
