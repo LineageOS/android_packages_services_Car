@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6e253835_7f4aaf00",
+        "filename": "car_product/car_ui_portrait/apps/car_ui_portrait_apps.mk",
+        "patchSetId": 1
+      },
+      "lineNbr": 20,
+      "author": {
+        "id": 13648
+      },
+      "writtenOn": "2026-12-27T19:20:55Z",
+      "side": 1,
+      "message": "It\u0027s here again, tho",
+      "range": {
+        "startLine": 20,
+        "startChar": 4,
+        "endLine": 20,
+        "endChar": 14
+      },
+      "revId": "b4354fc6b4179887956da713364a9c81021b8895",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    }
+  ]
+}
