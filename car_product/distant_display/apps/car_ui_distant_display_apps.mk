@@ -18,7 +18,6 @@
 PRODUCT_PACKAGES += \
     CarDistantDisplaySystemUI \
     DriverUIPrebuilt \
-    PaintBooth \
     displaycompat-service-sharedlibrary \
     CarDistantDisplayPanoManager \
 
