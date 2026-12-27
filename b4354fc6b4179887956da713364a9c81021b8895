@@ -70,6 +70,30 @@
       },
       "revId": "b4354fc6b4179887956da713364a9c81021b8895",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8e8c9053_70530b9f",
+        "filename": "car_product/car_ui_portrait/apps/car_ui_portrait_apps.mk",
+        "patchSetId": 1
+      },
+      "lineNbr": 20,
+      "author": {
+        "id": 4550
+      },
+      "writtenOn": "2026-12-27T21:03:59Z",
+      "side": 1,
+      "message": "https://review.lineageos.org/c/LineageOS/android_packages_services_Car/+/524409",
+      "parentUuid": "664b3f7f_ae1c53f7",
+      "range": {
+        "startLine": 20,
+        "startChar": 4,
+        "endLine": 20,
+        "endChar": 14
+      },
+      "revId": "b4354fc6b4179887956da713364a9c81021b8895",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
