@@ -22,6 +22,30 @@
       },
       "revId": "2ba3569b585e4e313d9f95259b2c639bfc3cbfcb",
       "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a191a0fa_c41c89d2",
+        "filename": "car_product/dewd/car_dewd_common.mk",
+        "patchSetId": 1
+      },
+      "lineNbr": 21,
+      "author": {
+        "id": 4550
+      },
+      "writtenOn": "2026-12-27T19:19:16Z",
+      "side": 0,
+      "message": "It was removed in I15f943e37b81fa72a09563ce2e564daaddf93c23",
+      "parentUuid": "994e797e_c33bf90c",
+      "range": {
+        "startLine": 21,
+        "startChar": 4,
+        "endLine": 21,
+        "endChar": 16
+      },
+      "revId": "2ba3569b585e4e313d9f95259b2c639bfc3cbfcb",
+      "serverId": "1ec6b3db-b2c1-4fa4-84a2-4c7efe89ba71"
     }
   ]
 }
